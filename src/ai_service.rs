@@ -1,0 +1,135 @@
+use crate::data::{PRODUCTS, Product};
+use crate::formatters::iso_date_plus_days;
+use crate::nutrition::product_details_data;
+
+/// Clean local AI assistant grounded in the static product catalog
+/// (replaces hardcoded legacy `app-apis` calls with zero runtime crash risk).
+pub fn product_summary(product: &Product) -> String {
+    let info = product_details_data(product);
+    let expiry = iso_date_plus_days(product.category.expiry_days());
+    format!(
+        "**PRICE:** ₹{} ({} off applied at cart if discounted)\n**SOURCE:** {}\n**VOLUME:** {}\n**STORAGE:** {}\n**EXPIRY:** {}\n\n**NUTRITIONAL BREAKDOWN:**\n*Calories:* {} kcal\n*Protein:* {}g\n*Carbs:* {}g\n*Fat:* {}g\n*Fiber:* {}g\n\n**DESCRIPTION:** *{}*",
+        product.discounted_price(),
+        if product.discount_percent() > 0 {
+            format!("{}%", product.discount_percent())
+        } else {
+            "0%".to_owned()
+        },
+        product.origin,
+        product.volume,
+        product.storage,
+        expiry,
+        info.nutrition.calories,
+        info.nutrition.protein,
+        info.nutrition.carbs,
+        info.nutrition.fat,
+        info.nutrition.fiber,
+        product.description
+    )
+}
+
+pub fn answer_product_question(product: &Product, question: &str) -> String {
+    let q = question.to_ascii_lowercase();
+    let info = product_details_data(product);
+    let expiry = iso_date_plus_days(product.category.expiry_days());
+    if q.contains("store") || q.contains("keep") || q.contains("fridge") || q.contains("temp") {
+        format!(
+            "{} storage guide: {}. Estimated expiry: {}.",
+            product.name, product.storage, expiry
+        )
+    } else if q.contains("origin") || q.contains("where") || q.contains("from") || q.contains("country") {
+        format!(
+            "{} is sourced from {} and comes in a {} pack.",
+            product.name, product.origin, product.volume
+        )
+    } else if q.contains("price") || q.contains("cost") || q.contains("how much") || q.contains("discount") {
+        if product.discount_percent() > 0 {
+            format!(
+                "{} is ₹{} ({}% off from ₹{}) for {}.",
+                product.name,
+                product.discounted_price(),
+                product.discount_percent(),
+                product.price,
+                product.volume
+            )
+        } else {
+            format!("{} is priced at ₹{} for {}.", product.name, product.price, product.volume)
+        }
+    } else if q.contains("calor") || q.contains("protein") || q.contains("nutri") || q.contains("carb") || q.contains("fat") || q.contains("fiber") {
+        format!(
+            "Per serving for {}: {} kcal, {}g protein, {}g carbs, {}g fat, {}g fiber.",
+            product.name,
+            info.nutrition.calories,
+            info.nutrition.protein,
+            info.nutrition.carbs,
+            info.nutrition.fat,
+            info.nutrition.fiber
+        )
+    } else {
+        format!(
+            "{} ({}) — ₹{}, sourced from {}. {}",
+            product.name,
+            product.volume,
+            product.discounted_price(),
+            product.origin,
+            product.description
+        )
+    }
+}
+
+/// Matches a visual description / keyword prompt against the full 211-item catalog
+/// (fixes the JS fallback that always returned "French Lemons").
+pub fn match_product_by_description(query: &str) -> Vec<&'static Product> {
+    let words: Vec<String> = query
+        .to_ascii_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| w.len() >= 2)
+        .map(str::to_owned)
+        .collect();
+    if words.is_empty() {
+        return Vec::new();
+    }
+    let mut scored: Vec<(usize, &'static Product)> = PRODUCTS
+        .iter()
+        .filter_map(|p| {
+            let hay = format!("{} {} {} {}", p.name, p.category.label(), p.origin, p.description)
+                .to_ascii_lowercase();
+            let score = words.iter().filter(|w| hay.contains(w.as_str())).count();
+            (score > 0).then_some((score, p))
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name.cmp(b.1.name)));
+    scored.into_iter().take(6).map(|(_, p)| p).collect()
+}
+
+pub fn suggest_ai_theme_hex(prompt: &str) -> &'static str {
+    let lower = prompt.to_ascii_lowercase();
+    let table: &[(&[&str], &str)] = &[
+        (&["ocean", "sea", "aqua", "blue", "ice", "winter", "glacier"], "#00BCD4"),
+        (&["forest", "green", "nature", "emerald", "jungle", "leaf"], "#4CAF50"),
+        (&["sunset", "fire", "orange", "warm", "lava", "autumn"], "#FF5722"),
+        (&["gold", "luxury", "royal", "amber", "marble", "brass"], "#B8860B"),
+        (&["pink", "sakura", "rose", "candy", "blossom", "pastel"], "#FF69B4"),
+        (&["cyber", "neon", "tech", "matrix", "laser"], "#2196F3"),
+        (&["desert", "sand", "dune", "sahara"], "#DEB887"),
+    ];
+    for (keys, hex) in table {
+        if keys.iter().any(|k| lower.contains(k)) {
+            return hex;
+        }
+    }
+    "#8B5CF6"
+}
+
+pub fn ai_theme_image_url(prompt: &str) -> String {
+    let encoded: String = prompt
+        .trim()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join("+");
+    format!(
+        "{}{}+digital+art",
+        crate::data::constants::IMAGE_BASE_URL,
+        if encoded.is_empty() { "abstract+art" } else { &encoded }
+    )
+}

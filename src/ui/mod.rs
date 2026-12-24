@@ -1,0 +1,224 @@
+mod analytics_tests;
+mod cart_checkout;
+mod home;
+pub mod icons;
+mod product_details;
+mod profile;
+mod quake_plus;
+mod qwik_wallet;
+mod settings;
+mod wallet_flows;
+pub mod widgets;
+
+use std::sync::Arc;
+
+use egui::{FontData, FontDefinitions, FontFamily, Visuals};
+
+use crate::data::AppTab;
+use crate::image_loader::ImageLoader;
+use crate::state::{AppState, Overlay};
+use crate::ui::widgets::{render_success_overlay, toast_overlay};
+
+pub struct QuakeApp {
+    pub state: AppState,
+    pub loader: ImageLoader,
+    fonts_loaded: bool,
+    #[cfg(not(target_os = "android"))]
+    screenshot_target: Option<(String, std::time::Duration, bool)>,
+    #[cfg(not(target_os = "android"))]
+    screenshot_saved: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl QuakeApp {
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let mut app = Self {
+            state: AppState::load(),
+            loader: ImageLoader::new(),
+            fonts_loaded: false,
+            #[cfg(not(target_os = "android"))]
+            screenshot_target: None,
+            #[cfg(not(target_os = "android"))]
+            screenshot_saved: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        };
+        app.install_fonts(&cc.egui_ctx);
+        app.loader.bind_context(&cc.egui_ctx);
+        app
+    }
+
+    pub fn with_state(cc: &eframe::CreationContext<'_>, state: AppState) -> Self {
+        let mut app = Self {
+            state,
+            loader: ImageLoader::new(),
+            fonts_loaded: false,
+            #[cfg(not(target_os = "android"))]
+            screenshot_target: None,
+            #[cfg(not(target_os = "android"))]
+            screenshot_saved: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        };
+        app.install_fonts(&cc.egui_ctx);
+        app.loader.bind_context(&cc.egui_ctx);
+        app
+    }
+
+    #[cfg(not(target_os = "android"))]
+    pub fn with_screenshot(mut self, path: String, wait_ms: u64) -> Self {
+        self.screenshot_target = Some((path, std::time::Duration::from_millis(wait_ms), false));
+        self
+    }
+
+    /// Bundles Noto Sans + Devanagari + Tamil + Bengali so every glyph (₹, Hindi, Tamil, Bangla, Cyrillic, accents) renders crisply.
+    fn install_fonts(&mut self, ctx: &egui::Context) {
+        if self.fonts_loaded {
+            return;
+        }
+        let mut fonts = FontDefinitions::default();
+        let bundled: &[(&str, &[u8])] = &[
+            ("noto_regular", include_bytes!("../../assets/fonts/NotoSans-Regular.ttf")),
+            ("noto_bold", include_bytes!("../../assets/fonts/NotoSans-Bold.ttf")),
+            ("noto_deva", include_bytes!("../../assets/fonts/NotoSansDevanagari-Regular.ttf")),
+            ("noto_tamil", include_bytes!("../../assets/fonts/NotoSansTamil-Regular.ttf")),
+            ("noto_beng", include_bytes!("../../assets/fonts/NotoSansBengali-Regular.ttf")),
+        ];
+        for (name, bytes) in bundled {
+            fonts
+                .font_data
+                .insert((*name).to_owned(), Arc::new(FontData::from_static(bytes)));
+        }
+        if let Some(prop) = fonts.families.get_mut(&FontFamily::Proportional) {
+            prop.insert(0, "noto_regular".to_owned());
+            prop.insert(1, "noto_deva".to_owned());
+            prop.insert(2, "noto_tamil".to_owned());
+            prop.insert(3, "noto_beng".to_owned());
+        }
+        if let Some(mono) = fonts.families.get_mut(&FontFamily::Monospace) {
+            mono.push("noto_regular".to_owned());
+        }
+        ctx.set_fonts(fonts);
+        self.fonts_loaded = true;
+    }
+}
+
+impl eframe::App for QuakeApp {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.loader.drain_uploads(&ctx);
+        self.state.tick_timers();
+
+        let palette = self.state.palette();
+        let mut visuals = if palette.is_dark {
+            Visuals::dark()
+        } else {
+            Visuals::light()
+        };
+        visuals.panel_fill = palette.bg;
+        visuals.window_fill = palette.surface;
+        ctx.set_visuals(visuals);
+
+        // Request periodic repaint while transient banners/toasts or Aurora animation are visible.
+        if self.state.toast.is_some()
+            || self.state.success.is_some()
+            || self.state.net_test_running_since.is_some()
+            || (self.state.active_tab == AppTab::QuakePlus
+                && self.state.data.selected_animation == crate::data::AnimationStyle::Aurora)
+        {
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        }
+
+        let has_overlay = !matches!(self.state.overlay, Overlay::None);
+
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().fill(palette.bg))
+            .show(ui, |ui| {
+                let full_rect = ui.max_rect();
+
+                if !has_overlay {
+                    home::render_header(ui, &mut self.state, &mut self.loader, &palette);
+                    match self.state.active_tab {
+                        AppTab::Home => home::render_home(ui, &mut self.state, &mut self.loader, &palette),
+                        AppTab::QuakePlus => quake_plus::render_quake_plus(ui, &self.state),
+                        AppTab::Qwik => qwik_wallet::render_qwik_wallet(ui, &mut self.state, &mut self.loader),
+                    }
+                    home::render_bottom_bar(ui, full_rect, &mut self.state, &palette);
+                } else {
+                    let current = self.state.overlay.clone();
+                    match current {
+                        Overlay::None => {}
+                        Overlay::ProductDetails(id) => {
+                            product_details::render_product_details(ui, id, &mut self.state, &mut self.loader, &palette);
+                        }
+                        Overlay::Cart => cart_checkout::render_cart(ui, &mut self.state, &mut self.loader, &palette),
+                        Overlay::Checkout => cart_checkout::render_checkout(ui, &mut self.state, &mut self.loader, &palette),
+                        Overlay::OrderDetails(idx) => {
+                            cart_checkout::render_order_details(ui, idx, &mut self.state, &mut self.loader, &palette);
+                        }
+                        Overlay::Profile(tab) => {
+                            profile::render_profile(ui, tab, &mut self.state, &mut self.loader, &palette);
+                        }
+                        Overlay::ThemeOptions => settings::render_theme_options(ui, &mut self.state, &palette),
+                        Overlay::ThemeGallery => {
+                            settings::render_theme_gallery(ui, &mut self.state, &mut self.loader, &palette);
+                        }
+                        Overlay::AiTheme => settings::render_ai_theme_modal(ui, &mut self.state, &palette),
+                        Overlay::TradeQwik(mode) => wallet_flows::render_trade_qwik(ui, mode, &mut self.state),
+                        Overlay::SendQwik => wallet_flows::render_send_qwik(ui, &mut self.state, &mut self.loader),
+                        Overlay::TransactionHistory => {
+                            wallet_flows::render_transaction_history(ui, &mut self.state, &palette);
+                        }
+                        Overlay::QwikGraph => analytics_tests::render_qwik_graph(ui, &mut self.state),
+                        Overlay::VerificationTest => analytics_tests::render_verification_test(ui, &mut self.state),
+                        Overlay::NetworkTest => analytics_tests::render_network_test(ui, &mut self.state),
+                        Overlay::Language => settings::render_language_screen(ui, &mut self.state, &palette),
+                        Overlay::Notifications => settings::render_notifications_screen(ui, &mut self.state, &palette),
+                        Overlay::Signup => profile::render_signup(ui, &mut self.state, &palette),
+                        Overlay::EmailLogin => profile::render_email_login(ui, &mut self.state, &palette),
+                        Overlay::VisualSearch => {
+                            settings::render_visual_search_modal(ui, &mut self.state, &mut self.loader, &palette);
+                        }
+                        Overlay::EditProfile => profile::render_edit_profile(ui, &mut self.state, &palette),
+                        Overlay::LogoutConfirm => profile::render_logout_confirm(ui, &mut self.state, &palette),
+                    }
+                }
+
+                if let Some(ref banner) = self.state.success {
+                    render_success_overlay(ui, full_rect, &banner.title, &banner.subtitle);
+                }
+                if let Some(ref toast) = self.state.toast {
+                    toast_overlay(ui, full_rect, &toast.title, &toast.message, toast.is_error);
+                }
+            });
+
+        #[cfg(not(target_os = "android"))]
+        if let Some((ref path, delay, ref mut sent)) = self.screenshot_target {
+            if self.screenshot_saved.load(std::sync::atomic::Ordering::SeqCst) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            } else if self.state.app_started_at.elapsed() >= delay {
+                if !*sent {
+                    *sent = true;
+                    let out_path = path.clone();
+                    let saved = Arc::clone(&self.screenshot_saved);
+                    let ctx_cb = ctx.clone();
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(
+                        egui::ScreenshotCallback::new(move |img| {
+                            let w = img.width() as u32;
+                            let h = img.height() as u32;
+                            let mut bytes = Vec::with_capacity((w * h * 4) as usize);
+                            for c in img.pixels() {
+                                bytes.extend_from_slice(&c.to_srgba_unmultiplied());
+                            }
+                            if let Err(e) = image::save_buffer(&out_path, &bytes, w, h, image::ColorType::Rgba8) {
+                                eprintln!("screenshot save error: {e}");
+                            } else {
+                                eprintln!("saved screenshot: {out_path} ({w}x{h})");
+                            }
+                            saved.store(true, std::sync::atomic::Ordering::SeqCst);
+                            ctx_cb.request_repaint();
+                        }),
+                    ));
+                }
+                ctx.request_repaint_after(std::time::Duration::from_millis(50));
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
+        }
+    }
+}

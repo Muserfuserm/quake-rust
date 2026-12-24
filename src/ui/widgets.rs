@@ -1,0 +1,410 @@
+use egui::{
+    Align2, Color32, CornerRadius, FontId, Mesh, Painter, Rect, Response, RichText, Sense, Shape,
+    Stroke, Ui, pos2, vec2,
+};
+
+use crate::data::UiStyle;
+use crate::formatters::{format_card_expiry, format_card_number};
+use crate::image_loader::ImageLoader;
+use crate::theme::{Palette, alpha};
+use crate::ui::icons::{Icon, paint_icon};
+
+pub fn paint_vertical_gradient(painter: &Painter, rect: Rect, top: Color32, bottom: Color32) {
+    let mut mesh = Mesh::default();
+    mesh.colored_vertex(rect.left_top(), top);
+    mesh.colored_vertex(rect.right_top(), top);
+    mesh.colored_vertex(rect.right_bottom(), bottom);
+    mesh.colored_vertex(rect.left_bottom(), bottom);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    painter.add(Shape::mesh(mesh));
+}
+
+pub fn paint_radial_circle(painter: &Painter, center: egui::Pos2, radius: f32, inner: Color32, outer: Color32) {
+    let steps = 36;
+    let mut mesh = Mesh::default();
+    mesh.colored_vertex(center, inner);
+    for i in 0..=steps {
+        let a = (i as f32 / steps as f32) * std::f32::consts::TAU;
+        let pt = pos2(center.x + a.cos() * radius, center.y + a.sin() * radius);
+        mesh.colored_vertex(pt, outer);
+    }
+    for i in 1..=steps {
+        mesh.add_triangle(0, i, i + 1);
+    }
+    painter.add(Shape::mesh(mesh));
+}
+
+/// Draws a cover-cropped cached image with smooth shimmer skeleton while loading and 220ms fade-in.
+pub fn paint_cached_image(
+    ui: &Ui,
+    loader: &mut ImageLoader,
+    url: &str,
+    rect: Rect,
+    rounding: f32,
+    tint_alpha: u8,
+    max_dim: u32,
+    fallback_bg: Color32,
+) -> bool {
+    let painter = ui.painter();
+    let cr = CornerRadius::same(rounding as u8);
+    painter.rect_filled(rect, cr, fallback_bg);
+
+    if let Some((tex_id, (tw, th), fade)) = loader.get_or_request(url, max_dim, ui.ctx()) {
+        // Exact center cover-crop UV math (matches React Native resizeMode="cover").
+        let img_aspect = (tw / th.max(1.0)).max(0.01);
+        let rect_aspect = (rect.width() / rect.height().max(1.0)).max(0.01);
+        let uv = if img_aspect > rect_aspect {
+            let visible_w = rect_aspect / img_aspect;
+            let pad = (1.0 - visible_w) * 0.5;
+            egui::Rect::from_min_max(pos2(pad, 0.0), pos2(1.0 - pad, 1.0))
+        } else {
+            let visible_h = img_aspect / rect_aspect;
+            let pad = (1.0 - visible_h) * 0.5;
+            egui::Rect::from_min_max(pos2(0.0, pad), pos2(1.0, 1.0 - pad))
+        };
+        let final_alpha = ((tint_alpha as f32) * fade).clamp(0.0, 255.0) as u8;
+        let tint = Color32::from_rgba_unmultiplied(255, 255, 255, final_alpha);
+        painter.add(
+            egui::epaint::RectShape::filled(rect, cr, tint)
+                .with_texture(tex_id, uv),
+        );
+        true
+    } else {
+        // Subtle animated shimmer bar while loading on worker thread.
+        let t = ui.input(|i| i.time) as f32;
+        let pulse = 0.5 + 0.5 * (t * 3.0).sin();
+        let shim = Color32::from_rgba_unmultiplied(255, 255, 255, (14.0 + pulse * 18.0) as u8);
+        painter.rect_filled(rect, cr, shim);
+        false
+    }
+}
+
+pub fn icon_button(ui: &mut Ui, icon: Icon, size: f32, bg: Color32, fg: Color32) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
+    let draw_bg = if resp.hovered() { alpha(bg, bg.a().saturating_add(18)) } else { bg };
+    ui.painter().circle_filled(rect.center(), size * 0.5, draw_bg);
+    paint_icon(ui.painter(), icon, rect.center(), size * 0.54, fg);
+    resp
+}
+
+pub fn pill_button(
+    ui: &mut Ui,
+    width: f32,
+    height: f32,
+    bg: Color32,
+    fg: Color32,
+    border: Option<Color32>,
+    icon: Option<Icon>,
+    label: &str,
+    rounding: f32,
+) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+    let painter = ui.painter();
+    let cr = CornerRadius::same(rounding as u8);
+    let fill = if resp.is_pointer_button_down_on() {
+        alpha(bg, bg.a().saturating_sub(35))
+    } else {
+        bg
+    };
+    painter.rect_filled(rect, cr, fill);
+    if let Some(bc) = border {
+        painter.rect_stroke(rect, cr, Stroke::new(1.5, bc), egui::StrokeKind::Inside);
+    }
+
+    let font = FontId::proportional(15.0);
+    let galley = painter.layout_no_wrap(label.to_owned(), font, fg);
+    let gap = if icon.is_some() { 8.0 } else { 0.0 };
+    let icon_sz = if icon.is_some() { 18.0 } else { 0.0 };
+    let total_w = icon_sz + gap + galley.size().x;
+    let start_x = rect.center().x - total_w * 0.5;
+    if let Some(ic) = icon {
+        paint_icon(painter, ic, pos2(start_x + icon_sz * 0.5, rect.center().y), icon_sz, fg);
+    }
+    painter.galley(
+        pos2(start_x + icon_sz + gap, rect.center().y - galley.size().y * 0.5),
+        galley,
+        fg,
+    );
+    resp
+}
+
+pub fn screen_header(
+    ui: &mut Ui,
+    title: &str,
+    bg: Color32,
+    fg: Color32,
+    border: Option<Color32>,
+    right_icon: Option<Icon>,
+) -> (bool, bool) {
+    let mut back_clicked = false;
+    let mut right_clicked = false;
+    let width = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 56.0), Sense::hover());
+    ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
+    if let Some(bc) = border {
+        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, bc));
+    }
+
+    let back_rect = Rect::from_center_size(pos2(rect.left() + 28.0, rect.center().y), vec2(40.0, 40.0));
+    let back_resp = ui.interact(back_rect, ui.scope_id().with("hdr_back"), Sense::click());
+    if back_resp.hovered() {
+        ui.painter().circle_filled(back_rect.center(), 18.0, alpha(fg, 25));
+    }
+    paint_icon(ui.painter(), Icon::Back, back_rect.center(), 22.0, fg);
+    if back_resp.clicked() {
+        back_clicked = true;
+    }
+
+    ui.painter().text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        title,
+        FontId::proportional(19.0),
+        fg,
+    );
+
+    if let Some(ric) = right_icon {
+        let rr = Rect::from_center_size(pos2(rect.right() - 28.0, rect.center().y), vec2(40.0, 40.0));
+        let r_resp = ui.interact(rr, ui.scope_id().with("hdr_right"), Sense::click());
+        if r_resp.hovered() {
+            ui.painter().circle_filled(rr.center(), 18.0, alpha(fg, 25));
+        }
+        paint_icon(ui.painter(), ric, rr.center(), 21.0, fg);
+        if r_resp.clicked() {
+            right_clicked = true;
+        }
+    }
+    (back_clicked, right_clicked)
+}
+
+pub fn card_frame(palette: &Palette, ui_style: UiStyle, fill: Color32, rounding: u8) -> egui::Frame {
+    let border_w = if ui_style == UiStyle::Pro { 1.4 } else { 1.0 };
+    let border_c = if ui_style == UiStyle::Pro {
+        alpha(palette.accent, 90)
+    } else {
+        palette.border
+    };
+    egui::Frame::new()
+        .fill(fill)
+        .corner_radius(CornerRadius::same(rounding))
+        .stroke(Stroke::new(border_w, border_c))
+        .inner_margin(16.0)
+}
+
+/// Shared credit/debit card details form used in both Checkout and Buy Qwik (zero duplication).
+pub fn render_card_form(
+    ui: &mut Ui,
+    number: &mut String,
+    name: &mut String,
+    expiry: &mut String,
+    cvv: &mut String,
+    dark: bool,
+) {
+    let text_c = if dark { Color32::WHITE } else { Color32::from_rgb(30, 30, 30) };
+    let lbl_c = if dark { Color32::from_rgba_unmultiplied(255, 255, 255, 180) } else { Color32::from_rgb(90, 90, 90) };
+    let fill = if dark { Color32::from_rgba_unmultiplied(255, 255, 255, 22) } else { Color32::WHITE };
+
+    egui::Frame::new()
+        .fill(if dark { Color32::from_rgba_unmultiplied(255, 255, 255, 14) } else { Color32::from_rgb(245, 245, 245) })
+        .corner_radius(14.0)
+        .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 26)))
+        .inner_margin(14.0)
+        .show(ui, |ui| {
+            ui.label(RichText::new("Card Details").size(16.0).strong().color(Color32::from_rgb(76, 175, 80)));
+            ui.add_space(8.0);
+
+            ui.label(RichText::new("Card Number").size(12.0).color(lbl_c));
+            let resp = ui.add(
+                egui::TextEdit::singleline(number)
+                    .hint_text("1234 5678 9012 3456")
+                    .text_color(text_c)
+                    .desired_width(f32::INFINITY)
+                    .background_color(fill),
+            );
+            if resp.changed() {
+                *number = format_card_number(number);
+            }
+            ui.add_space(8.0);
+
+            ui.label(RichText::new("Cardholder Name").size(12.0).color(lbl_c));
+            ui.add(
+                egui::TextEdit::singleline(name)
+                    .hint_text("JOHN DOE")
+                    .text_color(text_c)
+                    .desired_width(f32::INFINITY)
+                    .background_color(fill),
+            );
+            ui.add_space(8.0);
+
+            ui.columns(2, |cols| {
+                cols[0].label(RichText::new("Expiry Date").size(12.0).color(lbl_c));
+                let er = cols[0].add(
+                    egui::TextEdit::singleline(expiry)
+                        .hint_text("MM/YY")
+                        .text_color(text_c)
+                        .desired_width(f32::INFINITY)
+                        .background_color(fill),
+                );
+                if er.changed() {
+                    *expiry = format_card_expiry(expiry);
+                }
+
+                cols[1].label(RichText::new("CVV").size(12.0).color(lbl_c));
+                let cr = cols[1].add(
+                    egui::TextEdit::singleline(cvv)
+                        .hint_text("123")
+                        .password(true)
+                        .text_color(text_c)
+                        .desired_width(f32::INFINITY)
+                        .background_color(fill),
+                );
+                if cr.changed() {
+                    *cvv = cvv.chars().filter(|c| c.is_ascii_digit()).take(3).collect();
+                }
+            });
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                let (ir, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                paint_icon(ui.painter(), Icon::Shield, ir.center(), 16.0, Color32::from_rgb(76, 175, 80));
+                ui.label(
+                    RichText::new("Your card details are validated locally and kept safe")
+                        .size(12.0)
+                        .color(Color32::from_rgb(76, 175, 80)),
+                );
+            });
+        });
+}
+
+/// Renders lightweight **bold** and *italic* segments inside AI chat bubbles.
+pub fn render_formatted_text(ui: &mut Ui, text: &str, color: Color32) {
+    let mut job = egui::text::LayoutJob::default();
+    let mut remaining = text;
+    while !remaining.is_empty() {
+        if let Some(rest) = remaining.strip_prefix("**") {
+            if let Some(end) = rest.find("**") {
+                job.append(
+                    &rest[..end],
+                    0.0,
+                    egui::TextFormat {
+                        font_id: FontId::proportional(13.0),
+                        color,
+                        ..Default::default()
+                    },
+                );
+                remaining = &rest[end + 2..];
+                continue;
+            }
+        }
+        if let Some(rest) = remaining.strip_prefix('*') {
+            if let Some(end) = rest.find('*') {
+                job.append(
+                    &rest[..end],
+                    0.0,
+                    egui::TextFormat {
+                        font_id: FontId::proportional(13.0),
+                        italics: true,
+                        color,
+                        ..Default::default()
+                    },
+                );
+                remaining = &rest[end + 1..];
+                continue;
+            }
+        }
+        let next = remaining
+            .char_indices()
+            .skip(1)
+            .find(|(_, c)| *c == '*')
+            .map(|(i, _)| i)
+            .unwrap_or(remaining.len());
+        job.append(
+            &remaining[..next],
+            0.0,
+            egui::TextFormat {
+                font_id: FontId::proportional(13.0),
+                color,
+                ..Default::default()
+            },
+        );
+        remaining = &remaining[next..];
+    }
+    ui.label(job);
+}
+
+pub fn render_success_overlay(ui: &Ui, rect: Rect, title: &str, subtitle: &str) {
+    let painter = ui.painter();
+    painter.rect_filled(rect, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, 228));
+    let badge_center = pos2(rect.center().x, rect.center().y - 36.0);
+    painter.circle_filled(badge_center, 40.0, Color32::from_rgb(76, 175, 80));
+    paint_icon(painter, Icon::Check, badge_center, 46.0, Color32::WHITE);
+    painter.text(
+        pos2(rect.center().x, rect.center().y + 28.0),
+        Align2::CENTER_CENTER,
+        title,
+        FontId::proportional(23.0),
+        Color32::WHITE,
+    );
+    painter.text(
+        pos2(rect.center().x, rect.center().y + 58.0),
+        Align2::CENTER_CENTER,
+        subtitle,
+        FontId::proportional(15.0),
+        Color32::from_rgba_unmultiplied(255, 255, 255, 190),
+    );
+}
+
+pub fn metric_tile(ui: &mut Ui, width: f32, icon: Icon, color: Color32, value: &str, label: &str, dark: bool) {
+    let bg = if dark { Color32::from_rgba_unmultiplied(255, 255, 255, 14) } else { Color32::from_rgb(248, 248, 248) };
+    egui::Frame::new()
+        .fill(bg)
+        .corner_radius(14.0)
+        .stroke(Stroke::new(1.0, alpha(color, 45)))
+        .inner_margin(12.0)
+        .show(ui, |ui| {
+            ui.set_width((width - 24.0).max(80.0));
+            ui.horizontal(|ui| {
+                let (ir, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
+                ui.painter().circle_filled(ir.center(), 17.0, alpha(color, 40));
+                paint_icon(ui.painter(), icon, ir.center(), 18.0, color);
+                ui.vertical(|ui| {
+                    ui.label(
+                        RichText::new(label)
+                            .size(11.0)
+                            .color(if dark { Color32::from_rgba_unmultiplied(255, 255, 255, 160) } else { Color32::from_rgb(105, 105, 105) }),
+                    );
+                    ui.label(
+                        RichText::new(value)
+                            .size(14.0)
+                            .strong()
+                            .color(if dark { Color32::WHITE } else { Color32::from_rgb(35, 35, 35) }),
+                    );
+                });
+            });
+        });
+}
+
+pub fn toast_overlay(ui: &Ui, full_rect: Rect, title: &str, message: &str, is_error: bool) {
+    let painter = ui.painter();
+    let w = (full_rect.width() - 32.0).min(380.0);
+    let box_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.top() + 86.0), vec2(w, 60.0));
+    let accent = if is_error { Color32::from_rgb(244, 67, 54) } else { Color32::from_rgb(76, 175, 80) };
+    painter.rect_filled(box_rect, CornerRadius::same(14), Color32::from_rgba_unmultiplied(24, 24, 24, 242));
+    painter.rect_stroke(box_rect, CornerRadius::same(14), Stroke::new(1.5, accent), egui::StrokeKind::Inside);
+    let ic_pos = pos2(box_rect.left() + 24.0, box_rect.center().y);
+    paint_icon(painter, if is_error { Icon::Warning } else { Icon::CheckCircle }, ic_pos, 22.0, accent);
+    painter.text(
+        pos2(box_rect.left() + 44.0, box_rect.top() + 19.0),
+        Align2::LEFT_CENTER,
+        title,
+        FontId::proportional(14.0),
+        Color32::WHITE,
+    );
+    painter.text(
+        pos2(box_rect.left() + 44.0, box_rect.top() + 40.0),
+        Align2::LEFT_CENTER,
+        message,
+        FontId::proportional(12.0),
+        Color32::from_rgba_unmultiplied(255, 255, 255, 200),
+    );
+}

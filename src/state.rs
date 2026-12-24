@@ -1,0 +1,569 @@
+use std::collections::HashMap;
+use std::time::Instant;
+
+use crate::data::constants::{DELIVERY_FEE, FREQUENT_PRODUCT_IDS};
+use crate::data::*;
+use crate::formatters::{date_from_secs, fnv1a_64, now_millis, now_secs, time_from_secs, validate_card};
+use crate::storage::{load_state, save_state};
+use crate::theme::Palette;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TradeMode {
+    Buy,
+    Sell,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphTab {
+    Overview,
+    Analytics,
+    Network,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphPeriod {
+    H1,
+    H24,
+    D7,
+    D30,
+    Y1,
+}
+
+impl GraphPeriod {
+    pub const ALL: [Self; 5] = [Self::H1, Self::H24, Self::D7, Self::D30, Self::Y1];
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::H1 => "1H",
+            Self::H24 => "24H",
+            Self::D7 => "7D",
+            Self::D30 => "30D",
+            Self::Y1 => "1Y",
+        }
+    }
+    pub const fn step_secs(self) -> u64 {
+        match self {
+            Self::H1 => 90,
+            Self::H24 => 1800,
+            Self::D7 => 10_800,
+            Self::D30 => 64_800,
+            Self::Y1 => 788_400,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProfileTab {
+    Orders,
+    Wishlist,
+    Account,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoginStep {
+    Email,
+    Otp,
+    Setup,
+}
+
+#[derive(Debug, Clone)]
+pub enum Overlay {
+    None,
+    ProductDetails(&'static str),
+    Cart,
+    Checkout,
+    OrderDetails(usize),
+    Profile(ProfileTab),
+    ThemeOptions,
+    ThemeGallery,
+    AiTheme,
+    TradeQwik(TradeMode),
+    SendQwik,
+    TransactionHistory,
+    QwikGraph,
+    VerificationTest,
+    NetworkTest,
+    Language,
+    Notifications,
+    Signup,
+    EmailLogin,
+    VisualSearch,
+    EditProfile,
+    LogoutConfirm,
+}
+
+pub struct Toast {
+    pub title: String,
+    pub message: String,
+    pub is_error: bool,
+    pub created_at: Instant,
+}
+
+pub struct SuccessBanner {
+    pub title: String,
+    pub subtitle: String,
+    pub started_at: Instant,
+    pub auto_close_overlay: bool,
+}
+
+pub struct AppState {
+    pub data: PersistedData,
+    pub active_tab: AppTab,
+    pub overlay: Overlay,
+    pub prev_overlay: Option<Overlay>,
+
+    // Home / Search / Product AI chat
+    pub search_query: String,
+    pub visual_search_input: String,
+    pub banner_index: usize,
+    pub details_image_index: usize,
+    pub expanded_ai_product: Option<&'static str>,
+    pub product_chats: HashMap<&'static str, Vec<ChatMessage>>,
+    pub product_chat_input: String,
+
+    // Scroll & bottom bar auto-hide
+    pub bottom_bar_visible: bool,
+    pub last_home_scroll_y: f32,
+    pub last_qwik_scroll_y: f32,
+
+    // Checkout form
+    pub checkout_delivery_day_offset: i64,
+    pub card_number: String,
+    pub card_name: String,
+    pub card_expiry: String,
+    pub card_cvv: String,
+
+    // Trade (Buy/Sell) & Send forms
+    pub trade_amount: String,
+    pub trade_method: String,
+    pub bank_account: String,
+    pub bank_ifsc: String,
+    pub bank_holder: String,
+    pub send_address: String,
+    pub send_amount: String,
+    pub success: Option<SuccessBanner>,
+
+    // Graph / analytics
+    pub graph_tab: GraphTab,
+    pub graph_period: GraphPeriod,
+    pub graph_selected_idx: Option<usize>,
+    pub qwik_value: f64,
+    pub qwik_change_pct: f64,
+    pub last_tick_at: Instant,
+
+    // Verification & Network tests
+    pub verif_history: Vec<VerificationRun>,
+    pub verif_show_history: bool,
+    pub verif_last_run: Option<VerificationRun>,
+    pub net_test_running_since: Option<Instant>,
+    pub net_test_result: Option<bool>,
+
+    // Auth / Profile edit / AI theme
+    pub login_step: LoginStep,
+    pub login_email: String,
+    pub login_otp_input: String,
+    pub login_otp_expected: String,
+    pub login_name: String,
+    pub login_avatar_url: String,
+    pub edit_name_buf: String,
+    pub edit_avatar_buf: String,
+    pub ai_theme_prompt: String,
+
+    // Transient UI feedback
+    pub toast: Option<Toast>,
+    pub app_started_at: Instant,
+    pub prefetched_categories: Vec<FilterCategory>,
+    pub prefetched_themes: bool,
+    pub pending_screenshot_setup: bool,
+}
+
+impl AppState {
+    pub fn load() -> Self {
+        let data = load_state();
+        Self {
+            edit_name_buf: data.account_name.clone(),
+            edit_avatar_buf: data.avatar_url.clone().unwrap_or_default(),
+            data,
+            active_tab: AppTab::Home,
+            overlay: Overlay::None,
+            prev_overlay: None,
+            search_query: String::new(),
+            visual_search_input: String::new(),
+            banner_index: 0,
+            details_image_index: 0,
+            expanded_ai_product: None,
+            product_chats: HashMap::new(),
+            product_chat_input: String::new(),
+            bottom_bar_visible: true,
+            last_home_scroll_y: 0.0,
+            last_qwik_scroll_y: 0.0,
+            checkout_delivery_day_offset: 1,
+            card_number: String::new(),
+            card_name: String::new(),
+            card_expiry: String::new(),
+            card_cvv: String::new(),
+            trade_amount: String::new(),
+            trade_method: "UPI".to_owned(),
+            bank_account: String::new(),
+            bank_ifsc: String::new(),
+            bank_holder: String::new(),
+            send_address: String::new(),
+            send_amount: String::new(),
+            success: None,
+            graph_tab: GraphTab::Overview,
+            graph_period: GraphPeriod::H1,
+            graph_selected_idx: None,
+            qwik_value: 1.0,
+            qwik_change_pct: 0.0,
+            last_tick_at: Instant::now(),
+            verif_history: Vec::new(),
+            verif_show_history: false,
+            verif_last_run: None,
+            net_test_running_since: None,
+            net_test_result: None,
+            login_step: LoginStep::Email,
+            login_email: String::new(),
+            login_otp_input: String::new(),
+            login_otp_expected: String::new(),
+            login_name: String::new(),
+            login_avatar_url: String::new(),
+            ai_theme_prompt: String::new(),
+            toast: None,
+            app_started_at: Instant::now(),
+            prefetched_categories: Vec::new(),
+            prefetched_themes: false,
+            pending_screenshot_setup: false,
+        }
+    }
+
+    pub fn palette(&self) -> Palette {
+        Palette::build(self.data.selected_design, self.data.is_dark_theme, self.data.ai_theme.as_ref())
+    }
+
+    pub fn persist(&self) {
+        save_state(&self.data);
+    }
+
+    pub fn show_toast(&mut self, title: impl Into<String>, message: impl Into<String>, is_error: bool) {
+        self.toast = Some(Toast {
+            title: title.into(),
+            message: message.into(),
+            is_error,
+            created_at: Instant::now(),
+        });
+    }
+
+    pub fn open_overlay(&mut self, next: Overlay) {
+        if !matches!(self.overlay, Overlay::None) {
+            self.prev_overlay = Some(self.overlay.clone());
+        } else {
+            self.prev_overlay = None;
+        }
+        if matches!(next, Overlay::ProductDetails(_)) {
+            self.details_image_index = 0;
+        }
+        if matches!(next, Overlay::TradeQwik(_)) {
+            self.trade_amount.clear();
+            self.trade_method = "UPI".to_owned();
+        }
+        if matches!(next, Overlay::EditProfile) {
+            self.edit_name_buf = self.data.account_name.clone();
+            self.edit_avatar_buf = self.data.avatar_url.clone().unwrap_or_default();
+        }
+        self.overlay = next;
+    }
+
+    pub fn close_overlay(&mut self) {
+        if let Some(prev) = self.prev_overlay.take() {
+            self.overlay = prev;
+        } else {
+            self.overlay = Overlay::None;
+        }
+    }
+
+    pub fn cart_total_qty(&self) -> u32 {
+        self.data.cart.iter().map(|i| i.quantity).sum()
+    }
+
+    pub fn cart_subtotal(&self) -> u32 {
+        self.data.cart.iter().map(CartItem::line_total).sum()
+    }
+
+    pub fn is_in_cart(&self, id: &str) -> bool {
+        self.data.cart.iter().any(|i| i.product_id == id)
+    }
+
+    pub fn toggle_cart_product(&mut self, p: &Product) {
+        if let Some(idx) = self.data.cart.iter().position(|i| i.product_id == p.id) {
+            self.data.cart.remove(idx);
+            self.show_toast("Cart", format!("Removed {}", p.name), false);
+        } else {
+            self.data.cart.push(CartItem::from_product(p, 1));
+            self.show_toast("Added to Cart", format!("{} — ₹{}", p.name, p.discounted_price()), false);
+        }
+        self.persist();
+    }
+
+    pub fn add_or_increment_cart(&mut self, p: &Product) {
+        if let Some(item) = self.data.cart.iter_mut().find(|i| i.product_id == p.id) {
+            item.quantity += 1;
+        } else {
+            self.data.cart.push(CartItem::from_product(p, 1));
+        }
+        self.show_toast("Added to Cart", format!("{} (₹{})", p.name, p.discounted_price()), false);
+        self.persist();
+    }
+
+    pub fn update_cart_qty(&mut self, idx: usize, delta: i32) {
+        if let Some(item) = self.data.cart.get_mut(idx) {
+            let next = (item.quantity as i32 + delta).max(1) as u32;
+            item.quantity = next;
+            self.persist();
+        }
+    }
+
+    pub fn remove_cart_index(&mut self, idx: usize) {
+        if idx < self.data.cart.len() {
+            self.data.cart.remove(idx);
+            self.persist();
+        }
+    }
+
+    pub fn is_wishlisted(&self, id: &str) -> bool {
+        self.data.wishlist_ids.iter().any(|x| x == id)
+    }
+
+    pub fn toggle_wishlist(&mut self, p: &Product) {
+        if let Some(pos) = self.data.wishlist_ids.iter().position(|x| x == p.id) {
+            self.data.wishlist_ids.remove(pos);
+            self.show_toast("Wishlist", format!("Removed {}", p.name), false);
+        } else {
+            self.data.wishlist_ids.push(p.id.to_owned());
+            self.show_toast("Wishlist", format!("Saved {}", p.name), false);
+        }
+        self.persist();
+    }
+
+    pub fn filtered_products(&self) -> Vec<&'static Product> {
+        let q = self.search_query.trim().to_ascii_lowercase();
+        if !q.is_empty() {
+            return PRODUCTS
+                .iter()
+                .filter(|p| p.name.to_ascii_lowercase().contains(&q))
+                .collect();
+        }
+        match self.data.selected_category {
+            FilterCategory::FrequentlyPurchased => FREQUENT_PRODUCT_IDS
+                .iter()
+                .filter_map(|id| find_product(id))
+                .collect(),
+            FilterCategory::All => PRODUCTS.iter().collect(),
+            FilterCategory::Premium => PRODUCTS.iter().filter(|p| p.category == Category::Premium).collect(),
+            FilterCategory::NewCollection => PRODUCTS.iter().filter(|p| p.category == Category::NewCollection).collect(),
+            FilterCategory::Casual => PRODUCTS.iter().filter(|p| p.category == Category::Casual).collect(),
+            FilterCategory::Daily => PRODUCTS.iter().filter(|p| p.category == Category::Daily).collect(),
+        }
+    }
+
+    pub fn place_order(&mut self) -> Result<String, &'static str> {
+        if self.data.cart.is_empty() {
+            return Err("Your cart is empty");
+        }
+        if self.data.delivery_location.trim().is_empty() {
+            return Err("Please enter a delivery address");
+        }
+        if self.data.selected_payment == PaymentMethod::Card {
+            validate_card(&self.card_number, &self.card_name, &self.card_expiry, &self.card_cvv)?;
+        }
+        let total = self.cart_subtotal() + DELIVERY_FEE;
+        if self.data.selected_payment == PaymentMethod::Qwik && (total as i64) > self.data.qwik_balance {
+            return Err("Insufficient Qwik Coin balance. Top up or pick another method.");
+        }
+
+        let now = now_secs();
+        let order_id = format!("ORDER-{}", now_millis());
+        let order = Order {
+            id: order_id.clone(),
+            timestamp_secs: now,
+            date_label: date_from_secs(now),
+            delivery_date_label: date_from_secs(now + (self.checkout_delivery_day_offset as u64) * 86_400),
+            total,
+            items: self.data.cart.clone(),
+            payment_method: self.data.selected_payment,
+            crypto_type: (self.data.selected_payment == PaymentMethod::Crypto)
+                .then(|| self.data.selected_crypto.clone()),
+            delivery_location: self.data.delivery_location.trim().to_owned(),
+        };
+
+        if self.data.selected_payment == PaymentMethod::Qwik {
+            self.data.qwik_balance -= total as i64;
+            let count = order.items.len();
+            self.data.qwik_transactions.insert(
+                0,
+                QwikTransaction {
+                    timestamp_secs: now,
+                    date_label: order.date_label.clone(),
+                    amount_delta: -(total as i64),
+                    description: format!("Purchase: {count} {}", if count == 1 { "item" } else { "items" }),
+                    wallet_address: order.delivery_location.clone(),
+                },
+            );
+        }
+
+        self.data.orders.insert(0, order);
+        self.data.cart.clear();
+        self.persist();
+        Ok(order_id)
+    }
+
+    pub fn record_qwik_trade(&mut self, mode: TradeMode) -> Result<i64, &'static str> {
+        let amt: i64 = self.trade_amount.trim().parse::<f64>().ok().filter(|v| *v > 0.0).map(|v| v.round() as i64).ok_or("Enter a valid positive amount")?;
+        if mode == TradeMode::Buy && self.trade_method == "CARD" {
+            validate_card(&self.card_number, &self.card_name, &self.card_expiry, &self.card_cvv)?;
+        }
+        if mode == TradeMode::Sell && amt > self.data.qwik_balance {
+            return Err("Insufficient Qwik Coin balance");
+        }
+        if mode == TradeMode::Sell && self.trade_method == "BANK" && (self.bank_account.trim().is_empty() || self.bank_ifsc.trim().is_empty()) {
+            return Err("Enter your bank account number and IFSC code");
+        }
+        let delta = if mode == TradeMode::Buy { amt } else { -amt };
+        let now = now_secs();
+        self.data.qwik_balance += delta;
+        self.data.qwik_transactions.insert(
+            0,
+            QwikTransaction {
+                timestamp_secs: now,
+                date_label: date_from_secs(now),
+                amount_delta: delta,
+                description: if mode == TradeMode::Buy { "Qwik Received".to_owned() } else { "Qwik Sold".to_owned() },
+                wallet_address: if mode == TradeMode::Buy { "Qwik Purchase".to_owned() } else { "Qwik Sale".to_owned() },
+            },
+        );
+        self.persist();
+        Ok(amt)
+    }
+
+    pub fn send_qwik(&mut self) -> Result<i64, &'static str> {
+        if self.send_address.trim().len() < 3 {
+            return Err("Enter a valid recipient wallet address");
+        }
+        let amt: i64 = self.send_amount.trim().parse::<f64>().ok().filter(|v| *v > 0.0).map(|v| v.round() as i64).ok_or("Enter a valid positive amount")?;
+        if amt > self.data.qwik_balance {
+            return Err("Insufficient balance");
+        }
+        let now = now_secs();
+        self.data.qwik_balance -= amt;
+        self.data.qwik_transactions.insert(
+            0,
+            QwikTransaction {
+                timestamp_secs: now,
+                date_label: date_from_secs(now),
+                amount_delta: -amt,
+                description: "Qwik Sent".to_owned(),
+                wallet_address: self.send_address.trim().to_owned(),
+            },
+        );
+        self.persist();
+        Ok(amt)
+    }
+
+    pub fn run_verification_test(&mut self) {
+        let seed = now_millis();
+        let r1 = ((fnv1a_64(&format!("b{seed}")) % 1200) as f64) / 100.0 + 4.5; // 4.5..16.5ms
+        let r2 = ((fnv1a_64(&format!("n{seed}")) % 200) as f64) / 100.0 + 0.4;  // 0.4..2.4ms
+        let r3 = ((fnv1a_64(&format!("p{seed}")) % 250) as f64) / 100.0 + 0.5;  // 0.5..3.0ms
+        let total = r1 + r2 + r3;
+        let run = VerificationRun {
+            total_ms: total,
+            base_ms: r1,
+            network_ms: r2,
+            processing_ms: r3,
+            success: total <= 20.0,
+            time_label: time_from_secs(now_secs()),
+        };
+        self.verif_last_run = Some(run.clone());
+        self.verif_history.insert(0, run);
+        self.verif_history.truncate(100);
+    }
+
+    /// Deterministic seeded chart series (fixes JS bug where random data flickered on every render).
+    pub fn graph_series(&self) -> Vec<(f64, u64)> {
+        let count = match self.graph_period {
+            GraphPeriod::H1 => 40,
+            GraphPeriod::H24 => 48,
+            GraphPeriod::D7 => 56,
+            GraphPeriod::D30 | GraphPeriod::Y1 => 60,
+        };
+        let step = self.graph_period.step_secs();
+        let now = now_secs();
+        let phase = match self.graph_period {
+            GraphPeriod::H1 => 0.0,
+            GraphPeriod::H24 => 1.1,
+            GraphPeriod::D7 => 2.4,
+            GraphPeriod::D30 => 3.7,
+            GraphPeriod::Y1 => 5.0,
+        };
+        (0..count)
+            .map(|i| {
+                let t = i as f64;
+                let wave = (t * 0.34 + phase).sin() * 0.00007 + (t * 0.16 - phase).cos() * 0.00004;
+                let val = if i == count - 1 {
+                    self.qwik_value
+                } else {
+                    (1.0 + wave).clamp(0.99985, 1.00015)
+                };
+                (val, now.saturating_sub((count - i) as u64 * step))
+            })
+            .collect()
+    }
+
+    pub fn logout(&mut self) {
+        self.data.account_email.clear();
+        self.data.account_name = "Hashmelons".to_owned();
+        self.data.avatar_url = None;
+        self.data.cart.clear();
+        self.data.orders.clear();
+        self.data.qwik_transactions.clear();
+        self.data.selected_category = FilterCategory::FrequentlyPurchased;
+        self.data.show_categories = true;
+        self.persist();
+        self.show_toast("Logged Out", "Your account details and cart were cleared.", false);
+    }
+
+    pub fn tick_timers(&mut self) {
+        if self.last_tick_at.elapsed().as_secs() >= 60 {
+            self.last_tick_at = Instant::now();
+            let roll = now_millis() % 10;
+            if roll < 6 {
+                self.qwik_change_pct = 0.0;
+                self.qwik_value = 1.0;
+            } else if roll < 8 {
+                self.qwik_change_pct = 0.1;
+                self.qwik_value = 1.001;
+            } else {
+                self.qwik_change_pct = -0.1;
+                self.qwik_value = 0.999;
+            }
+        }
+        if let Some(started) = self.net_test_running_since {
+            if started.elapsed().as_secs_f32() >= 1.8 {
+                self.net_test_running_since = None;
+                self.net_test_result = Some((now_millis() % 10) != 0);
+            }
+        }
+        if let Some(ref banner) = self.success {
+            if banner.started_at.elapsed().as_secs_f32() >= 1.8 {
+                let close = banner.auto_close_overlay;
+                self.success = None;
+                if close {
+                    self.close_overlay();
+                }
+            }
+        }
+        if let Some(ref toast) = self.toast {
+            if toast.created_at.elapsed().as_secs_f32() >= 3.2 {
+                self.toast = None;
+            }
+        }
+    }
+}

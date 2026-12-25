@@ -459,7 +459,7 @@ fn render_search_banner(
                 }
                 let thumb = Rect::from_min_size(pos2(rr.left() + 6.0, rr.center().y - 20.0), vec2(40.0, 40.0));
                 paint_cached_image(ui, loader, &query_url(p.image_query, palette.is_dark), thumb, 8.0, 255, 160, palette.surface_elevated);
-                ui.painter().text(pos2(thumb.right() + 10.0, rr.center().y - 9.0), Align2::LEFT_CENTER, p.name, bold_font(14.0), palette.text);
+                ui.painter().text(pos2(thumb.right() + 10.0, rr.center().y - 9.0), Align2::LEFT_CENTER, crate::lang_packs::prod_name(state.data.selected_language, p), bold_font(14.0), palette.text);
                 ui.painter().text(pos2(thumb.right() + 10.0, rr.center().y + 10.0), Align2::LEFT_CENTER, format!("₹{}", p.discounted_price()), bold_font(13.0), palette.accent);
                 if i + 1 < dd_matches.len() {
                     ui.painter().line_segment([pos2(rr.left() + 6.0, rr.bottom()), pos2(rr.right() - 6.0, rr.bottom())], Stroke::new(1.0, palette.border));
@@ -574,7 +574,7 @@ fn render_product_card(
     let title_clip = Rect::from_min_max(pos2(ov_rect.left() + 14.0, ov_rect.top() + 8.0), pos2(ov_rect.right() - 14.0, ov_rect.top() + 42.0));
     ui.painter()
         .with_clip_rect(title_clip)
-        .text(pos2(ov_rect.left() + 15.0, ov_rect.top() + 26.0), Align2::LEFT_CENTER, product.name, bold_font(19.0), Color32::WHITE);
+        .text(pos2(ov_rect.left() + 15.0, ov_rect.top() + 26.0), Align2::LEFT_CENTER, crate::lang_packs::prod_name(state.data.selected_language, product), bold_font(19.0), Color32::WHITE);
 
     let price_label = if product.discount_percent() > 0 {
         format!("₹{} ({}% off)", product.discounted_price(), product.discount_percent())

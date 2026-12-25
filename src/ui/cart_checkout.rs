@@ -112,8 +112,8 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                 let (ir, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
                 paint_icon(ui.painter(), Icon::Cart, ir.center(), 60.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 51) } else { Color32::from_rgb(221, 221, 221) });
                 ui.add_space(12.0);
-                ui.label(bold_text("Your cart is empty", 20.0, palette.text));
-                ui.label(RichText::new("Add items from the store to start shopping").size(14.0).color(palette.text_subtle));
+                ui.label(bold_text(s.empty_cart, 20.0, palette.text));
+                ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "Add items from the store to start shopping")).size(14.0).color(palette.text_subtle));
             });
         } else {
             ScrollArea::vertical().id_salt("cart_items_scroll").show(ui, |ui| {
@@ -245,7 +245,7 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                                 ui.painter().rect_stroke(tr, CornerRadius::same(12), Stroke::new(1.0, palette.border), egui::StrokeKind::Inside);
                                 ui.add_space(6.0);
                                 ui.vertical(|ui| {
-                                    ui.label(bold_text(&item.name, 16.0, palette.text));
+                                    ui.label(bold_text(crate::lang_packs::prod_name_by_id(state.data.selected_language, &item.product_id, &item.name), 16.0, palette.text));
                                     ui.horizontal(|ui| {
                                         egui::Frame::new()
                                             .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgb(238, 238, 238) })

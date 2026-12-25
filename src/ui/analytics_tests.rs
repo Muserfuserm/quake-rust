@@ -253,7 +253,7 @@ pub fn render_qwik_graph(ui: &mut Ui, state: &mut AppState) {
                     if state.graph_tab == GraphTab::Network {
                         lines.extend([
                             ("Block Time", "3s", Color32::WHITE),
-                            ("Uptime", "99.99%", GREEN),
+                            (crate::lang_packs::tx(state.data.selected_language, "Uptime"), "99.99%", GREEN),
                             ("Consensus", "Proof of Stake (PoS)", Color32::WHITE),
                             ("Hash Rate", "128.5 TH/s", Color32::WHITE),
                             ("Validators", "1,024", Color32::WHITE),
@@ -365,7 +365,7 @@ pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
                         None => Icon::Timer,
                     };
                     paint_icon(ui.painter(), ic, pos2(cr.center().x, cr.center().y - 18.0), 48.0, Color32::WHITE);
-                    let lbl = state.verif_last_run.as_ref().map(|r| format!("{:.2}ms", r.total_ms)).unwrap_or_else(|| "Run Test".to_owned());
+                    let lbl = state.verif_last_run.as_ref().map(|r| format!("{:.2}ms", r.total_ms)).unwrap_or_else(|| crate::lang_packs::tx(state.data.selected_language, "Run Test").to_owned());
                     ui.painter().text(pos2(cr.center().x, cr.center().y + 30.0), Align2::CENTER_CENTER, lbl, bold_font(20.0), Color32::WHITE);
                     if resp.clicked() {
                         state.haptic(HapticEvent::Strong);
@@ -394,7 +394,7 @@ pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
                     let cw = ((ui.available_width() - 10.0) * 0.5).max(100.0);
                     for pair in [
                         [("Average Time", format!("{avg:.2}ms"), Icon::Speedometer, PURPLE), ("Fastest", format!("{fast:.2}ms"), Icon::Flash, GREEN)],
-                        [("Success Rate", format!("{ok_pct:.1}%"), Icon::CheckCircle, BLUE), ("Total Tests", n.to_string(), Icon::Analytics, Color32::from_rgb(156, 39, 176))],
+                        [(crate::lang_packs::tx(state.data.selected_language, "Success Rate"), format!("{ok_pct:.1}%"), Icon::CheckCircle, BLUE), ("Total Tests", n.to_string(), Icon::Analytics, Color32::from_rgb(156, 39, 176))],
                     ] {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
@@ -446,16 +446,16 @@ pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
             // Network Status 2x3 grid
             egui::Frame::new().fill(Color32::from_rgba_unmultiplied(255, 255, 255, 20)).corner_radius(24.0).inner_margin(20.0).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(bold_text("Network Status", 18.0, Color32::WHITE));
+                ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Network Status"), 18.0, Color32::WHITE));
                 ui.add_space(12.0);
                 let cw = ((ui.available_width() - 10.0) * 0.5).max(100.0);
                 let status = [
-                    ("Active Nodes", "1,245", Icon::GitNetwork),
-                    ("Uptime", "99.99%", Icon::Clock),
-                    ("Latency", "12ms", Icon::Flash),
-                    ("Success Rate", "99.999%", Icon::CheckCircle),
-                    ("Current Load", "38%", Icon::Pulse),
-                    ("Error Rate", "0.001%", Icon::Warning),
+                    (crate::lang_packs::tx(state.data.selected_language, "Active Nodes"), "1,245", Icon::GitNetwork),
+                    (crate::lang_packs::tx(state.data.selected_language, "Uptime"), "99.99%", Icon::Clock),
+                    (crate::lang_packs::tx(state.data.selected_language, "Latency"), "12ms", Icon::Flash),
+                    (crate::lang_packs::tx(state.data.selected_language, "Success Rate"), "99.999%", Icon::CheckCircle),
+                    (crate::lang_packs::tx(state.data.selected_language, "Current Load"), "38%", Icon::Pulse),
+                    (crate::lang_packs::tx(state.data.selected_language, "Error Rate"), "0.001%", Icon::Warning),
                 ];
                 for pair in (0..status.len()).step_by(2) {
                     ui.horizontal(|ui| {
@@ -484,9 +484,9 @@ pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
 
             egui::Frame::new().fill(Color32::from_rgba_unmultiplied(255, 255, 255, 20)).corner_radius(24.0).inner_margin(20.0).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(bold_text("About This Test", 18.0, Color32::WHITE));
+                ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "About This Test"), 18.0, Color32::WHITE));
                 ui.add_space(8.0);
-                ui.label(RichText::new("This test simulates a micro-transaction where two accounts exchange 0.0000001 Qwik.\nThe timer measures three components:\n• Base transaction time\n• Network latency\n• Processing time\n\nFor optimal performance, total verification should complete within 20ms.").size(14.5).color(Color32::from_rgba_unmultiplied(255, 255, 255, 184)));
+                ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "This test simulates a micro-transaction where two accounts exchange 0.0000001 Qwik.\nThe timer measures three components:\n• Base transaction time\n• Network latency\n• Processing time\n\nFor optimal performance, total verification should complete within 20ms.")).size(14.5).color(Color32::from_rgba_unmultiplied(255, 255, 255, 184)));
             });
             ui.add_space(28.0 + bot_in);
         });

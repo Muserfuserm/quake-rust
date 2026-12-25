@@ -164,21 +164,35 @@ fn all_themes_and_languages_present() {
     assert!(Language::Bonjio.is_system_tier());
     assert!(Language::Vangla.is_system_tier());
     assert!(!Language::Bangla.is_system_tier());
-    assert!(!Language::Bonjio.has_translation_pack());
-    assert!(!Language::Vangla.has_translation_pack());
-    assert!(Language::Bangla.has_translation_pack());
+    for lang in Language::ALL {
+        assert!(lang.has_translation_pack(), "{lang:?} should have live pack");
+    }
 
     // Standard tier translates content (shopping_cart) while preserving system headers in English
     assert_ne!(tr(Language::Bangla).shopping_cart, tr(Language::English).shopping_cart);
     assert_eq!(tr(Language::Bangla).verification_test_header, "Verification Test");
     assert_eq!(tr(Language::Hindi).aurora_header, "Aurora Animations");
 
+    // Full System tier (Bonjio & Vangla) translates EVERYTHING including system headers, Aurora 540, and 3,000 products!
+    for lang in [Language::Bonjio, Language::Vangla] {
+        let (ui_n, anim_n, prod_n) = quake_rust::lang_packs::pack_counts(lang);
+        assert!(ui_n >= 1020, "{lang:?} UI count too low: {ui_n}");
+        assert_eq!(anim_n, 540, "{lang:?} Aurora anim count mismatch: {anim_n}");
+        assert_eq!(prod_n, 3000, "{lang:?} catalog count mismatch: {prod_n}");
+        assert_ne!(tr(lang).shopping_cart, tr(Language::English).shopping_cart);
+        assert_ne!(tr(lang).verification_test_header, "Verification Test");
+        assert_ne!(tr(lang).aurora_header, "Aurora Animations");
+        let p = find_product("1p").unwrap();
+        assert_ne!(quake_rust::lang_packs::prod_name(lang, p), p.name);
+        assert_ne!(quake_rust::lang_packs::prod_desc(lang, p), p.description);
+    }
+
     let mut profiles = HashSet::new();
     for lang in Language::ALL {
         profiles.insert(tr(lang).shopping_cart);
     }
-    // 7 distinct shopping_cart translations across 9 entries (Bonjio & Vangla fall back to English until translated)
-    assert_eq!(profiles.len(), 7);
+    // All 9 languages now have distinct live shopping_cart translations!
+    assert_eq!(profiles.len(), 9);
 }
 
 #[test]

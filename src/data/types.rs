@@ -335,7 +335,8 @@ impl Language {
     }
 
     pub const fn has_translation_pack(self) -> bool {
-        !matches!(self, Self::Bonjio | Self::Vangla)
+        let _ = self;
+        true
     }
 
     pub const fn code(self) -> &'static str {
@@ -369,8 +370,8 @@ impl Language {
     pub const fn region(self) -> &'static str {
         match self {
             Self::English => "English (US) • Full System",
-            Self::Bonjio => "Bonjio • Full System (pack pending)",
-            Self::Vangla => "Vangla • Full System (pack pending)",
+            Self::Bonjio => "বঞ্জিও • Full System",
+            Self::Vangla => "Vangla • Full System",
             Self::Hindi => "हिंदी (भारत)",
             Self::Tamil => "தமிழ் (இந்தியா)",
             Self::Bangla => "বাংলা (বাংলাদেশ / ভারত)",

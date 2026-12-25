@@ -1897,6 +1897,7 @@ dependencies = [
  "android_logger",
  "eframe",
  "egui",
+ "flate2",
  "image",
  "jni 0.21.1",
  "log",

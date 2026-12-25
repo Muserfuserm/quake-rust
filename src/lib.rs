@@ -6,6 +6,7 @@ pub mod email_service;
 pub mod formatters;
 pub mod i18n;
 pub mod image_loader;
+pub mod lang_packs;
 pub mod nutrition;
 pub mod platform;
 pub mod state;

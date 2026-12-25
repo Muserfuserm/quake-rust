@@ -439,8 +439,11 @@ impl AppState {
             return PRODUCTS
                 .iter()
                 .filter(|p| {
+                    let lang = self.data.selected_language;
                     p.name.to_ascii_lowercase().contains(&q)
                         || p.origin.to_ascii_lowercase().contains(&q)
+                        || crate::lang_packs::prod_name(lang, p).to_lowercase().contains(&q)
+                        || crate::lang_packs::prod_origin(lang, p).to_lowercase().contains(&q)
                 })
                 .collect();
         }

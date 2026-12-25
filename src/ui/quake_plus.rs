@@ -43,7 +43,7 @@ pub fn render_quake_plus(ui: &mut Ui, state: &mut AppState) {
         ui.painter().text(
             pos2(hero_rect.center().x, hero_rect.center().y + 38.0),
             Align2::CENTER_CENTER,
-            "Coming Soon",
+            crate::lang_packs::tx(state.data.selected_language, "Coming Soon"),
             FontId::proportional(24.0),
             Color32::from_rgba_unmultiplied(255, 255, 255, 204),
         );
@@ -63,6 +63,7 @@ pub fn render_quake_plus(ui: &mut Ui, state: &mut AppState) {
             .inner_margin(egui::Margin::symmetric(20, 0))
             .show(ui, |ui| {
                 let col_w = ((ui.available_width() - 12.0) * 0.5).max(120.0);
+                let lang = state.data.selected_language;
                 for pair_idx in (0..QUAKE_PLUS_FEATURES.len()).step_by(2) {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
@@ -83,10 +84,10 @@ pub fn render_quake_plus(ui: &mut Ui, state: &mut AppState) {
                                             ui.painter().circle_filled(ir.center(), 24.0, alpha(c, (34.0 * opacity_scale) as u8));
                                             paint_icon(ui.painter(), icons[pair_idx + offset], ir.center(), 26.0, alpha(c, a));
                                             ui.add_space(12.0);
-                                            ui.label(bold_text(title, 16.0, Color32::from_rgba_unmultiplied(255, 255, 255, a)));
+                                            ui.label(bold_text(crate::lang_packs::tx(lang, title), 16.0, Color32::from_rgba_unmultiplied(255, 255, 255, a)));
                                             ui.add_space(4.0);
                                             ui.label(
-                                                RichText::new(desc)
+                                                RichText::new(crate::lang_packs::tx(lang, desc))
                                                     .size(13.0)
                                                     .color(Color32::from_rgba_unmultiplied(255, 255, 255, (166.0 * opacity_scale) as u8)),
                                             );

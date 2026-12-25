@@ -307,7 +307,7 @@ fn render_orders_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader
                                     ui.vertical_centered(|ui| {
                                         let (tr, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
                                         paint_cached_image(ui, loader, &query_url(&item.image_query, palette.is_dark), tr, 10.0, 255, 160, Color32::WHITE);
-                                        ui.add(egui::Label::new(RichText::new(&item.name).size(11.0).color(palette.text_subtle)).truncate());
+                                        ui.add(egui::Label::new(RichText::new(crate::lang_packs::prod_name_by_id(state.data.selected_language, &item.product_id, &item.name)).size(11.0).color(palette.text_subtle)).truncate());
                                     });
                                 });
                             }
@@ -356,7 +356,7 @@ fn render_wishlist_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
             paint_icon(ui.painter(), Icon::HeartOutline, ir.center(), 58.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 51) } else { Color32::from_rgb(221, 221, 221) });
             ui.add_space(12.0);
             ui.label(bold_text(tr(state.data.selected_language).empty_wishlist, 18.0, palette.text));
-            ui.label(RichText::new("Add items to your wishlist by tapping the heart icon on products you love").size(14.0).color(palette.text_subtle));
+            ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "Add items to your wishlist by tapping the heart icon on products you love")).size(14.0).color(palette.text_subtle));
         });
         return;
     }
@@ -377,7 +377,7 @@ fn render_wishlist_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                         state.open_overlay(Overlay::ProductDetails(p.id));
                     }
                     egui::Frame::new().inner_margin(14.0).show(ui, |ui| {
-                        ui.label(bold_text(p.name, 18.0, palette.text));
+                        ui.label(bold_text(crate::lang_packs::prod_name(state.data.selected_language, p), 18.0, palette.text));
                         ui.add_space(4.0);
                         ui.label(bold_text(format!("₹{}", p.discounted_price()), 16.0, palette.accent));
                         ui.add_space(12.0);
@@ -473,7 +473,7 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
         .inner_margin(20.0)
         .show(ui, |ui| {
             ui.set_width(card_w);
-            ui.label(bold_text("Login or Sign Up", 19.0, palette.text));
+            ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Login or Sign Up"), 19.0, palette.text));
             ui.add_space(14.0);
             let bw = ((card_w - 12.0) * 0.5).max(100.0);
             ui.horizontal(|ui| {
@@ -538,16 +538,16 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
                                 ui.vertical(|ui| {
                                     ui.set_width(txt_w);
                                     ui.horizontal_wrapped(|ui| {
-                                        ui.label(bold_text(title, 15.0, palette.text));
+                                        ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, title), 15.0, palette.text));
                                         egui::Frame::new()
                                             .fill(palette.accent_tint15)
                                             .corner_radius(10.0)
                                             .inner_margin(egui::Margin::symmetric(8, 2))
                                             .show(ui, |ui| {
-                                                ui.label(bold_text(badge, 11.0, palette.accent));
+                                                ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, badge), 11.0, palette.accent));
                                             });
                                     });
-                                    ui.add(egui::Label::new(RichText::new(sub).size(12.0).color(palette.text_subtle)).wrap());
+                                    ui.add(egui::Label::new(RichText::new(crate::lang_packs::tx(state.data.selected_language, sub)).size(12.0).color(palette.text_subtle)).wrap());
                                 });
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -685,7 +685,7 @@ pub fn render_edit_profile(ui: &mut Ui, state: &mut AppState, palette: &Palette)
         return;
     }
     egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
-        ui.label(RichText::new("Display Name").size(13.0).color(palette.text_muted));
+        ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "Display Name")).size(13.0).color(palette.text_muted));
         ui.add_space(4.0);
         ui.add(egui::TextEdit::singleline(&mut state.edit_name_buf).hint_text("Your name").desired_width(f32::INFINITY));
         ui.add_space(14.0);
@@ -720,20 +720,20 @@ pub fn render_logout_confirm(ui: &mut Ui, state: &mut AppState, palette: &Palett
 
     ui.scope_builder(egui::UiBuilder::new().max_rect(card_r.shrink(20.0)), |ui| {
         ui.vertical_centered(|ui| {
-            ui.label(bold_text("Are you sure you want to logout?", 20.0, palette.text));
+            ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Are you sure you want to logout?"), 20.0, palette.text));
             ui.add_space(10.0);
-            ui.label(RichText::new("This will clear your email and account settings.").size(14.0).color(palette.text_subtle));
+            ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "This will clear your email and account settings.")).size(14.0).color(palette.text_subtle));
             ui.add_space(20.0);
             let bw = ((ui.available_width() - 12.0) * 0.5).max(90.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
-                if ui.add(egui::Button::new(bold_text("Yes", 15.0, Color32::WHITE)).fill(palette.accent).corner_radius(10.0).min_size(vec2(bw, 44.0))).clicked() {
+                if ui.add(egui::Button::new(bold_text(crate::lang_packs::tx(state.data.selected_language, "Yes"), 15.0, Color32::WHITE)).fill(palette.accent).corner_radius(10.0).min_size(vec2(bw, 44.0))).clicked() {
                     state.haptic(HapticEvent::Strong);
                     state.logout();
                     state.overlay = Overlay::None;
                     state.overlay_stack.clear();
                 }
-                if ui.add(egui::Button::new(bold_text("No", 15.0, palette.text)).fill(if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(240, 240, 240) }).corner_radius(10.0).min_size(vec2(bw, 44.0))).clicked() {
+                if ui.add(egui::Button::new(bold_text(crate::lang_packs::tx(state.data.selected_language, "No"), 15.0, palette.text)).fill(if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(240, 240, 240) }).corner_radius(10.0).min_size(vec2(bw, 44.0))).clicked() {
                     state.haptic(HapticEvent::Light);
                     state.close_overlay();
                 }

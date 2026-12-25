@@ -535,7 +535,9 @@ pub fn render_formatted_text(ui: &mut Ui, text: &str, color: Color32) {
     ui.label(job);
 }
 
-pub fn render_success_overlay(ui: &Ui, rect: Rect, title: &str, subtitle: &str) {
+pub fn render_success_overlay(ui: &Ui, rect: Rect, lang: crate::data::Language, title: &str, subtitle: &str) {
+    let title = crate::lang_packs::tx(lang, title);
+    let subtitle = crate::lang_packs::tx(lang, subtitle);
     let painter = ui.painter();
     painter.rect_filled(rect, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, 228));
     let badge_center = pos2(rect.center().x, rect.center().y - 36.0);
@@ -587,7 +589,9 @@ pub fn metric_tile(ui: &mut Ui, width: f32, icon: Icon, color: Color32, value: &
         });
 }
 
-pub fn toast_overlay(ui: &Ui, full_rect: Rect, title: &str, message: &str, is_error: bool) {
+pub fn toast_overlay(ui: &Ui, full_rect: Rect, lang: crate::data::Language, title: &str, message: &str, is_error: bool) {
+    let title = crate::lang_packs::tx(lang, title);
+    let message = crate::lang_packs::tx(lang, message);
     let painter = ui.painter();
     let w = (full_rect.width() - 32.0).min(380.0);
     let top_in = safe_top(ui);

@@ -334,10 +334,10 @@ impl eframe::App for QuakeApp {
                 }
 
                 if let Some(ref banner) = self.state.success {
-                    render_success_overlay(ui, full_rect, &banner.title, &banner.subtitle);
+                    render_success_overlay(ui, full_rect, self.state.data.selected_language, &banner.title, &banner.subtitle);
                 }
                 if let Some(ref toast) = self.state.toast {
-                    toast_overlay(ui, full_rect, &toast.title, &toast.message, toast.is_error);
+                    toast_overlay(ui, full_rect, self.state.data.selected_language, &toast.title, &toast.message, toast.is_error);
                 }
             });
 

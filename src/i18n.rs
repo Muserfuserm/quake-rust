@@ -176,9 +176,92 @@ const ENGLISH: Strings = Strings {
 ///   settings, and catalog packs (Bonjio and Vangla fall back to English until their packs arrive).
 /// - Standard tier (`Hindi`, `Tamil`, `Bangla`, `French`, `German`, `Russian`) translates content
 ///   and shopping copy while deliberately preserving system headings & technical terms in English.
-pub const fn tr(lang: Language) -> Strings {
+pub fn tr(lang: Language) -> Strings {
+    use crate::lang_packs::tx_static as t;
     match lang {
-        Language::English | Language::Bonjio | Language::Vangla => ENGLISH,
+        Language::English => ENGLISH,
+        Language::Bonjio | Language::Vangla => Strings {
+            home: t(lang, ENGLISH.home),
+            quake_plus: t(lang, ENGLISH.quake_plus),
+            qwik: t(lang, ENGLISH.qwik),
+            search: t(lang, ENGLISH.search),
+            categories: t(lang, ENGLISH.categories),
+            no_matches: t(lang, ENGLISH.no_matches),
+            ask_product: t(lang, ENGLISH.ask_product),
+            sign_in: t(lang, ENGLISH.sign_in),
+            items_word: t(lang, ENGLISH.items_word),
+
+            shopping_cart: t(lang, ENGLISH.shopping_cart),
+            checkout: t(lang, ENGLISH.checkout),
+            place_order: t(lang, ENGLISH.place_order),
+            add_to_cart: t(lang, ENGLISH.add_to_cart),
+            added: t(lang, ENGLISH.added),
+            subtotal: t(lang, ENGLISH.subtotal),
+            delivery_fee: t(lang, ENGLISH.delivery_fee),
+            order_total: t(lang, ENGLISH.order_total),
+            delivery_details: t(lang, ENGLISH.delivery_details),
+            delivery_address: t(lang, ENGLISH.delivery_address),
+            order_date: t(lang, ENGLISH.order_date),
+            delivery_date: t(lang, ENGLISH.delivery_date),
+            order_items: t(lang, ENGLISH.order_items),
+            order_summary: t(lang, ENGLISH.order_summary),
+            quantity: t(lang, ENGLISH.quantity),
+            details: t(lang, ENGLISH.details),
+            empty_cart: t(lang, ENGLISH.empty_cart),
+            no_orders: t(lang, ENGLISH.no_orders),
+            empty_wishlist: t(lang, ENGLISH.empty_wishlist),
+
+            freshness_guarantee: t(lang, ENGLISH.freshness_guarantee),
+            quality_metrics: t(lang, ENGLISH.quality_metrics),
+            seasonal_availability: t(lang, ENGLISH.seasonal_availability),
+            storage_guide: t(lang, ENGLISH.storage_guide),
+            product_specs: t(lang, ENGLISH.product_specs),
+            serial_number: t(lang, ENGLISH.serial_number),
+            nutritional_info: t(lang, ENGLISH.nutritional_info),
+            chemical_comp: t(lang, ENGLISH.chemical_comp),
+            certifications: t(lang, ENGLISH.certifications),
+
+            profile: t(lang, ENGLISH.profile),
+            orders: t(lang, ENGLISH.orders),
+            wishlist: t(lang, ENGLISH.wishlist),
+            account: t(lang, ENGLISH.account),
+            account_info: t(lang, ENGLISH.account_info),
+            account_settings: t(lang, ENGLISH.account_settings),
+            app_info: t(lang, ENGLISH.app_info),
+            edit_profile: t(lang, ENGLISH.edit_profile),
+            choose_theme: t(lang, ENGLISH.choose_theme),
+            browse_themes: t(lang, ENGLISH.browse_themes),
+            language_settings: t(lang, ENGLISH.language_settings),
+            language_label: t(lang, ENGLISH.language_label),
+            select_language: t(lang, ENGLISH.select_language),
+            notifications: t(lang, ENGLISH.notifications),
+            email_notifications: t(lang, ENGLISH.email_notifications),
+            about_notifications: t(lang, ENGLISH.about_notifications),
+            logout: t(lang, ENGLISH.logout),
+            light_mode: t(lang, ENGLISH.light_mode),
+            dark_mode: t(lang, ENGLISH.dark_mode),
+            save: t(lang, ENGLISH.save),
+            cancel: t(lang, ENGLISH.cancel),
+
+            qwik_balance: t(lang, ENGLISH.qwik_balance),
+            recent_activity: t(lang, ENGLISH.recent_activity),
+            see_all: t(lang, ENGLISH.see_all),
+            contacts: t(lang, ENGLISH.contacts),
+            buy: t(lang, ENGLISH.buy),
+            sell: t(lang, ENGLISH.sell),
+            send: t(lang, ENGLISH.send),
+            receive: t(lang, ENGLISH.receive),
+            send_qc_header: t(lang, ENGLISH.send_qc_header),
+            tx_history_header: t(lang, ENGLISH.tx_history_header),
+            verification_test_header: t(lang, ENGLISH.verification_test_header),
+            network_test_header: t(lang, ENGLISH.network_test_header),
+            theme_settings_header: t(lang, ENGLISH.theme_settings_header),
+            visual_search_header: t(lang, ENGLISH.visual_search_header),
+            aurora_header: t(lang, ENGLISH.aurora_header),
+            haptic_feedback: t(lang, ENGLISH.haptic_feedback),
+            ui_style: t(lang, ENGLISH.ui_style),
+            animations: t(lang, ENGLISH.animations),
+        },
         Language::Hindi => Strings {
             home: "होम",
             quake_plus: "Quake+",
@@ -674,7 +757,10 @@ pub const fn tr(lang: Language) -> Strings {
     }
 }
 
-pub const fn category_label(cat: FilterCategory, lang: Language) -> &'static str {
+pub fn category_label(cat: FilterCategory, lang: Language) -> &'static str {
+    if matches!(lang, Language::Bonjio | Language::Vangla) {
+        return crate::lang_packs::tx_static(lang, cat.label());
+    }
     match (lang, cat) {
         (Language::Hindi, FilterCategory::FrequentlyPurchased) => "अक्सर खरीदे गए",
         (Language::Hindi, FilterCategory::NewCollection) => "नया संग्रह",
@@ -722,7 +808,18 @@ pub const fn category_label(cat: FilterCategory, lang: Language) -> &'static str
     }
 }
 
-pub const fn category_banner_title(cat: FilterCategory, lang: Language) -> &'static str {
+pub fn category_banner_title(cat: FilterCategory, lang: Language) -> &'static str {
+    if matches!(lang, Language::Bonjio | Language::Vangla) {
+        let en = match cat {
+            FilterCategory::Premium => "Premium Selection",
+            FilterCategory::NewCollection => "Our New Collection",
+            FilterCategory::Casual => "Casual Favorites",
+            FilterCategory::Daily => "Daily Essentials",
+            FilterCategory::FrequentlyPurchased => "Customer Favourites",
+            FilterCategory::All => "All Products",
+        };
+        return crate::lang_packs::tx_static(lang, en);
+    }
     match (lang, cat) {
         (Language::Hindi, FilterCategory::Premium) => "प्रीमियम चयन",
         (Language::Hindi, FilterCategory::NewCollection) => "हमारा नया संग्रह",

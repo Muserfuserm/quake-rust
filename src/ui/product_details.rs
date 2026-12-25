@@ -145,7 +145,8 @@ pub fn render_product_details(
             return;
         }
 
-        let shot_label = format!("{}/{} • {}", idx + 1, shots.len(), shots[idx].label);
+        let lang = state.data.selected_language;
+        let shot_label = format!("{}/{} • {}", idx + 1, shots.len(), crate::lang_packs::tx(lang, shots[idx].label));
         let badge_g = ui.painter().layout_no_wrap(shot_label, bold_font(12.0), ORANGE_PRICE);
         let badge_w = (badge_g.size().x + 20.0).max(58.0);
         let badge_r = Rect::from_min_size(pos2(hero_rect.right() - badge_w - 14.0, hero_rect.top() + top_in + 18.0), vec2(badge_w, 28.0));
@@ -213,7 +214,7 @@ pub fn render_product_details(
                         ui.painter().text(
                             cap_r.center(),
                             Align2::CENTER_CENTER,
-                            shot.label,
+                            crate::lang_packs::tx(lang, shot.label),
                             bold_font(9.5),
                             Color32::WHITE,
                         );
@@ -241,7 +242,7 @@ pub fn render_product_details(
                 ui.add_space(12.0);
 
                 // Title 28px bold + Price 24px #FF4500
-                ui.label(bold_text(product.name, 26.0, palette.text_strong));
+                ui.label(bold_text(crate::lang_packs::prod_name(lang, product), 26.0, palette.text_strong));
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let price_val = product.discounted_price();
@@ -268,7 +269,10 @@ pub fn render_product_details(
                             ui.vertical(|ui| {
                                 ui.label(bold_text(s.freshness_guarantee, 16.0, if palette.is_dark { Color32::from_rgb(165, 214, 167) } else { Color32::from_rgb(46, 125, 50) }));
                                 ui.label(
-                                    RichText::new(format!("{} days until expiry", product.category.expiry_days()))
+                                    RichText::new(
+                                        crate::lang_packs::tx(lang, "{} days until expiry")
+                                            .replacen("{}", &product.category.expiry_days().to_string(), 1),
+                                    )
                                         .size(13.0)
                                         .color(if palette.is_dark { Color32::from_rgb(200, 230, 201) } else { Color32::from_rgb(56, 142, 60) }),
                                 );
@@ -325,7 +329,7 @@ pub fn render_product_details(
                     .inner_margin(15.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(RichText::new(product.description).size(15.0).color(palette.text));
+                        ui.label(RichText::new(crate::lang_packs::prod_desc(lang, product)).size(15.0).color(palette.text));
                     });
                 ui.add_space(16.0);
 
@@ -349,9 +353,9 @@ pub fn render_product_details(
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
                             for (lbl, val, ic, col, desc) in [
-                                ("Freshness", "98%", Icon::Leaf, GREEN, "Harvested within 24 hours"),
-                                ("Quality", "95%", Icon::Star, Color32::from_rgb(255, 152, 0), "Premium grade selection"),
-                                ("Purity", "99%", Icon::Water, Color32::from_rgb(139, 92, 246), "Zero contaminants"),
+                                (crate::lang_packs::tx(lang, "Freshness"), "98%", Icon::Leaf, GREEN, crate::lang_packs::tx(lang, "Harvested within 24 hours")),
+                                (crate::lang_packs::tx(lang, "Quality"), "95%", Icon::Star, Color32::from_rgb(255, 152, 0), crate::lang_packs::tx(lang, "Premium grade selection")),
+                                (crate::lang_packs::tx(lang, "Purity"), "99%", Icon::Water, Color32::from_rgb(139, 92, 246), crate::lang_packs::tx(lang, "Zero contaminants")),
                             ] {
                                 egui::Frame::new()
                                     .fill(alpha(col, 20))
@@ -395,7 +399,7 @@ pub fn render_product_details(
                                     ui.painter().text(
                                         cr.center(),
                                         Align2::CENTER_CENTER,
-                                        *m,
+                                        crate::lang_packs::tx(lang, m),
                                         if active { bold_font(14.0) } else { FontId::proportional(14.0) },
                                         if active { Color32::WHITE } else { palette.text_muted },
                                     );
@@ -410,7 +414,7 @@ pub fn render_product_details(
                     });
                     ui.add_space(8.0);
                     ui.vertical_centered(|ui| {
-                        ui.label(RichText::new("Best availability from April to September").size(13.0).color(palette.text_muted));
+                        ui.label(RichText::new(crate::lang_packs::tx(lang, "Best availability from April to September")).size(13.0).color(palette.text_muted));
                     });
                 });
                 ui.add_space(16.0);
@@ -419,8 +423,8 @@ pub fn render_product_details(
                 themed_card(ui, palette, |ui| {
                     card_header_row(ui, Icon::Thermometer, s.storage_guide, palette);
                     for (idx, (ic, lbl, val)) in [
-                        (Icon::Thermometer, "Storage Temperature", product.storage),
-                        (Icon::Clock, "Best Consumed Within", "3 days of purchase"),
+                        (Icon::Thermometer, crate::lang_packs::tx(lang, "Storage Temperature"), crate::lang_packs::prod_storage(lang, product)),
+                        (Icon::Clock, crate::lang_packs::tx(lang, "Best Consumed Within"), crate::lang_packs::tx(lang, "3 days of purchase")),
                     ]
                     .into_iter()
                     .enumerate()
@@ -463,12 +467,12 @@ pub fn render_product_details(
                         ui.add_space(12.0);
                         let expiry_str = crate::formatters::iso_date_plus_days(product.category.expiry_days());
                         let specs = [
-                            ("Volume", product.volume, Icon::Cube, Color32::from_rgb(121, 85, 72)),
-                            ("Expiry", expiry_str.as_str(), Icon::Calendar, Color32::from_rgb(255, 87, 34)),
-                            ("Origin", product.origin, Icon::Location, Color32::from_rgb(33, 150, 243)),
-                            ("Storage", product.storage, Icon::Thermometer, GREEN),
-                            ("Category", product.category.label(), Icon::Pricetag, Color32::from_rgb(156, 39, 176)),
-                            ("SKU", product.id, Icon::Barcode, Color32::from_rgb(96, 125, 139)),
+                            (crate::lang_packs::tx(lang, "Volume"), crate::lang_packs::prod_volume(lang, product), Icon::Cube, Color32::from_rgb(121, 85, 72)),
+                            (crate::lang_packs::tx(lang, "Expiry"), expiry_str.as_str(), Icon::Calendar, Color32::from_rgb(255, 87, 34)),
+                            (crate::lang_packs::tx(lang, "Origin"), crate::lang_packs::prod_origin(lang, product), Icon::Location, Color32::from_rgb(33, 150, 243)),
+                            (crate::lang_packs::tx(lang, "Storage"), crate::lang_packs::prod_storage(lang, product), Icon::Thermometer, GREEN),
+                            (crate::lang_packs::tx(lang, "Category"), crate::lang_packs::tx(lang, product.category.label()), Icon::Pricetag, Color32::from_rgb(156, 39, 176)),
+                            (crate::lang_packs::tx(lang, "SKU"), product.id, Icon::Barcode, Color32::from_rgb(96, 125, 139)),
                         ];
                         let col_w = ((ui.available_width() - 10.0) * 0.5).max(100.0);
                         for pair in (0..specs.len()).step_by(2) {
@@ -551,17 +555,17 @@ pub fn render_product_details(
                         ui.label(bold_text(s.nutritional_info, 18.0, palette.text));
                         ui.add_space(12.0);
                         let bars = [
-                            ("Calories", info.nutrition.calories as f32, 200.0, "kcal", Color32::from_rgb(255, 107, 107)),
-                            ("Protein", info.nutrition.protein as f32, 10.0, "g", Color32::from_rgb(78, 205, 196)),
-                            ("Carbohydrates", info.nutrition.carbs as f32, 50.0, "g", Color32::from_rgb(69, 183, 209)),
-                            ("Fat", info.nutrition.fat as f32, 10.0, "g", Color32::from_rgb(150, 206, 180)),
-                            ("Fiber", info.nutrition.fiber as f32, 10.0, "g", Color32::from_rgb(255, 215, 64)),
+                            (crate::lang_packs::tx(lang, "Calories"), info.nutrition.calories as f32, 200.0, "kcal", Color32::from_rgb(255, 107, 107)),
+                            (crate::lang_packs::tx(lang, "Protein"), info.nutrition.protein as f32, 10.0, "g", Color32::from_rgb(78, 205, 196)),
+                            (crate::lang_packs::tx(lang, "Carbohydrates"), info.nutrition.carbs as f32, 50.0, "g", Color32::from_rgb(69, 183, 209)),
+                            (crate::lang_packs::tx(lang, "Fat"), info.nutrition.fat as f32, 10.0, "g", Color32::from_rgb(150, 206, 180)),
+                            (crate::lang_packs::tx(lang, "Fiber"), info.nutrition.fiber as f32, 10.0, "g", Color32::from_rgb(255, 215, 64)),
                         ];
                         for (lbl, val, max_v, unit, col) in bars {
                             ui.horizontal(|ui| {
                                 let (lr, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
                                 ui.painter().circle_filled(lr.center(), 12.0, alpha(col, 36));
-                                ui.painter().text(lr.center(), Align2::CENTER_CENTER, &lbl[..1], bold_font(12.0), col);
+                                ui.painter().text(lr.center(), Align2::CENTER_CENTER, lbl.chars().next().map(|c| c.to_string()).unwrap_or_default(), bold_font(12.0), col);
                                 ui.label(RichText::new(lbl).size(14.0).color(if palette.is_dark { Color32::WHITE } else { Color32::from_rgb(85, 85, 85) }));
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                     egui::Frame::new()
@@ -618,8 +622,8 @@ pub fn render_product_details(
                                         ui.painter().circle_filled(ir.center(), 20.0, alpha(c, 42));
                                         paint_icon(ui.painter(), Icon::Flask, ir.center(), 20.0, c);
                                         ui.vertical(|ui| {
-                                            ui.label(bold_text(chem.0, 15.0, palette.text));
-                                            ui.label(RichText::new(chem.1).size(12.0).color(palette.text_muted));
+                                            ui.label(bold_text(crate::lang_packs::tx(lang, chem.0), 15.0, palette.text));
+                                            ui.label(RichText::new(crate::lang_packs::tx(lang, chem.1)).size(12.0).color(palette.text_muted));
                                         });
                                     });
                                     ui.add_space(8.0);
@@ -628,7 +632,7 @@ pub fn render_product_details(
                                     let pct = ((i + 1) as f32 * 0.25).min(1.0);
                                     ui.painter().rect_filled(Rect::from_min_size(tr.min, vec2(tr.width() * pct, 6.0)), CornerRadius::same(3), c);
                                     ui.add_space(6.0);
-                                    ui.label(RichText::new(chem.2).size(13.0).italics().color(palette.text_muted));
+                                    ui.label(RichText::new(crate::lang_packs::tx(lang, chem.2)).size(13.0).italics().color(palette.text_muted));
                                 });
                             ui.add_space(10.0);
                         }
@@ -671,8 +675,8 @@ pub fn render_product_details(
                                                     ui.painter().circle_stroke(ir.center(), 27.0, Stroke::new(2.0, c));
                                                     paint_icon(ui.painter(), Icon::Shield, ir.center(), 26.0, c);
                                                     ui.add_space(8.0);
-                                                    ui.label(bold_text(cert.0, 15.0, palette.text));
-                                                    ui.label(RichText::new(cert.1).size(12.0).color(palette.text_subtle));
+                                                    ui.label(bold_text(crate::lang_packs::tx(lang, cert.0), 15.0, palette.text));
+                                                    ui.label(RichText::new(crate::lang_packs::tx(lang, cert.1)).size(12.0).color(palette.text_subtle));
                                                     ui.add_space(8.0);
                                                     egui::Frame::new()
                                                         .fill(alpha(c, if palette.is_dark { 45 } else { 25 }))

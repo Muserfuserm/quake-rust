@@ -184,7 +184,7 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                     ui.vertical_centered(|ui| {
                         ui.add_space(8.0);
                         ui.label(
-                            RichText::new("No Qwik activity yet. Try buying, selling, or sending QC.")
+                            RichText::new(crate::lang_packs::tx(state.data.selected_language, "No Qwik activity yet. Try buying, selling, or sending QC."))
                                 .size(14.0)
                                 .color(Color32::from_rgba_unmultiplied(255, 255, 255, 140)),
                         );
@@ -405,7 +405,7 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                                             ui.painter().circle_filled(ir.center(), 24.0, Color32::from_rgba_unmultiplied(0, 0, 0, 51));
                                             paint_icon(ui.painter(), u_icons[idx % u_icons.len()], ir.center(), 24.0, PURPLE);
                                             ui.add_space(10.0);
-                                            ui.label(bold_text(title, 15.0, Color32::WHITE));
+                                            ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, title), 15.0, Color32::WHITE));
                                             ui.add_space(4.0);
                                             ui.label(RichText::new(desc).size(13.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 153)));
                                         });

@@ -62,7 +62,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                     if palette.is_dark { Color32::from_rgb(68, 68, 68) } else { Color32::from_rgb(248, 248, 248) },
                     Icon::Sun,
                     t.light_mode,
-                    if is_space { "Dark Mode Only" } else if !palette.is_dark { "Currently Active" } else { "Tap to Activate" },
+                    if is_space { crate::lang_packs::tx(state.data.selected_language, "Dark Mode Only") } else if !palette.is_dark { crate::lang_packs::tx(state.data.selected_language, "Currently Active") } else { crate::lang_packs::tx(state.data.selected_language, "Tap to Activate") },
                     palette.text,
                     palette.text_subtle,
                 ) {
@@ -84,7 +84,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                     Color32::from_rgb(34, 34, 34),
                     Icon::Moon,
                     t.dark_mode,
-                    if palette.is_dark { "Currently Active" } else { "Tap to Activate" },
+                    if palette.is_dark { crate::lang_packs::tx(state.data.selected_language, "Currently Active") } else { crate::lang_packs::tx(state.data.selected_language, "Tap to Activate") },
                     Color32::WHITE,
                     Color32::from_rgb(153, 153, 153),
                 ) {
@@ -134,7 +134,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                     let info_r = Rect::from_min_max(pos2(cr.left(), cr.top() + img_h - 14.0), cr.max);
                     ui.painter().rect_filled(info_r, CornerRadius { nw: 0, ne: 0, sw: 16, se: 16 }, if palette.is_dark { Color32::from_rgba_unmultiplied(0, 0, 0, 217) } else { Color32::from_rgba_unmultiplied(255, 255, 255, 235) });
                     ui.painter().text(pos2(info_r.center().x, info_r.top() + 24.0), Align2::CENTER_CENTER, def.name, bold_font(15.0), if active { def.accent } else { palette.text });
-                    ui.painter().text(pos2(info_r.center().x, info_r.top() + 46.0), Align2::CENTER_CENTER, if def.id == DesignId::Farm { "Natural & organic" } else { "Cosmic elements" }, FontId::proportional(11.5), palette.text_subtle);
+                    ui.painter().text(pos2(info_r.center().x, info_r.top() + 46.0), Align2::CENTER_CENTER, if def.id == DesignId::Farm { crate::lang_packs::tx(state.data.selected_language, "Natural & organic") } else { crate::lang_packs::tx(state.data.selected_language, "Cosmic elements") }, FontId::proportional(11.5), palette.text_subtle);
                     if active {
                         ui.painter().rect_stroke(cr, CornerRadius::same(16), Stroke::new(2.0, def.accent), egui::StrokeKind::Inside);
                     }
@@ -169,7 +169,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                         ui.label(bold_text(t.haptic_feedback, 17.0, palette.text));
                     });
                     ui.add_space(4.0);
-                    ui.label(RichText::new("Tap a level to set and preview button vibration strength.").size(11.5).color(palette.text_subtle));
+                    ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "Tap a level to set and preview button vibration strength.")).size(11.5).color(palette.text_subtle));
                     ui.add_space(8.0);
                     let pw = ((ui.available_width() - 24.0) / 4.0).max(58.0);
                     ui.horizontal(|ui| {
@@ -191,7 +191,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             ui.painter().text(
                                 pr.center(),
                                 Align2::CENTER_CENTER,
-                                strength.label(),
+                                crate::lang_packs::tx(state.data.selected_language, strength.label()),
                                 if active { bold_font(13.0) } else { FontId::proportional(13.0) },
                                 if active { Color32::WHITE } else { palette.text },
                             );
@@ -215,12 +215,12 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                 let ow = ((ui.available_width() - 12.0) * 0.5).max(100.0);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
-                    if style_opt_card(ui, ow, Icon::Layers, "Clean", "Minimalist and focused design", &[], state.data.selected_ui == UiStyle::Clean, palette) {
+                    if style_opt_card(ui, ow, Icon::Layers, crate::lang_packs::tx(state.data.selected_language, "Clean"), crate::lang_packs::tx(state.data.selected_language, "Minimalist and focused design"), &[], state.data.selected_ui == UiStyle::Clean, palette) {
                         state.haptic(HapticEvent::Selection);
                         state.data.selected_ui = UiStyle::Clean;
                         state.persist();
                     }
-                    if style_opt_card(ui, ow, Icon::Diamond, "Pro", "Advanced features and rich UI", &[], state.data.selected_ui == UiStyle::Pro, palette) {
+                    if style_opt_card(ui, ow, Icon::Diamond, crate::lang_packs::tx(state.data.selected_language, "Pro"), crate::lang_packs::tx(state.data.selected_language, "Advanced features and rich UI"), &[], state.data.selected_ui == UiStyle::Pro, palette) {
                         state.haptic(HapticEvent::Selection);
                         state.data.selected_ui = UiStyle::Pro;
                         state.persist();
@@ -236,7 +236,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                 .inner_margin(16.0)
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(RichText::new("Choose your preferred theme design and UI style. The Farm theme offers a natural, organic feel while the Space theme provides a futuristic experience.").size(12.5).color(palette.text_muted));
+                    ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "Choose your preferred theme design and UI style. The Farm theme offers a natural, organic feel while the Space theme provides a futuristic experience.")).size(12.5).color(palette.text_muted));
                     ui.add_space(14.0);
                     ui.label(bold_text(t.animations, 18.0, palette.text));
                     ui.add_space(10.0);
@@ -247,9 +247,9 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             ui,
                             ow,
                             Icon::Flash,
-                            "Default",
-                            "Clean and simple animations",
-                            &["Smooth transitions", "Optimized speed"],
+                            crate::lang_packs::tx(state.data.selected_language, "Default"),
+                            crate::lang_packs::tx(state.data.selected_language, "Clean and simple animations"),
+                            &[crate::lang_packs::tx(state.data.selected_language, "Smooth transitions"), crate::lang_packs::tx(state.data.selected_language, "Optimized speed")],
                             state.data.selected_animation == AnimationStyle::Default,
                             palette,
                         ) {
@@ -261,9 +261,9 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             ui,
                             ow,
                             Icon::Prism,
-                            "Aurora",
-                            "Fluid and calm micro-motion",
-                            &["540 toggleable QOL anims", "Zero dizzying motion"],
+                            crate::lang_packs::tx(state.data.selected_language, "Aurora"),
+                            crate::lang_packs::tx(state.data.selected_language, "Fluid and calm micro-motion"),
+                            &[crate::lang_packs::tx(state.data.selected_language, "540 toggleable QOL anims"), crate::lang_packs::tx(state.data.selected_language, "Zero dizzying motion")],
                             state.data.selected_animation == AnimationStyle::Aurora,
                             palette,
                         ) {
@@ -293,7 +293,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                                 ui.painter().circle_filled(ir.center(), 13.0, palette.accent);
                                 paint_icon(ui.painter(), Icon::Sparkles, ir.center(), 15.0, Color32::WHITE);
                                 ui.vertical(|ui| {
-                                    ui.label(bold_text("Customize Aurora Animations", 13.5, palette.text));
+                                    ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Customize Aurora Animations"), 13.5, palette.text));
                                     ui.label(
                                         RichText::new(format!("{active_n} / {total_n} small QOL animations enabled"))
                                             .size(11.0)
@@ -413,7 +413,7 @@ pub fn render_theme_gallery(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
 
     ScrollArea::vertical().id_salt("theme_gallery_scroll").show(ui, |ui| {
         egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
-            ui.label(bold_text("Available Themes", 24.0, palette.text));
+            ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Available Themes"), 24.0, palette.text));
             ui.add_space(16.0);
 
             let col_w = ((ui.available_width() - 12.0) * 0.5).max(120.0);
@@ -443,8 +443,8 @@ pub fn render_theme_gallery(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             ui.painter().rect_filled(info_r, CornerRadius { nw: 0, ne: 0, sw: 16, se: 16 }, if palette.is_dark { Color32::from_rgba_unmultiplied(0, 0, 0, 217) } else { Color32::from_rgba_unmultiplied(255, 255, 255, 242) });
                             // 4px top colored accent strip
                             ui.painter().rect_filled(Rect::from_min_size(info_r.min, vec2(col_w, 4.0)), CornerRadius::ZERO, accent);
-                            ui.painter().text(pos2(info_r.left() + 12.0, info_r.top() + 26.0), Align2::LEFT_CENTER, def.name, bold_font(16.0), if active { accent } else { palette.text });
-                            let desc_wrap = ui.painter().layout(def.description.to_owned(), FontId::proportional(11.5), palette.text_subtle, col_w - 24.0);
+                            ui.painter().text(pos2(info_r.left() + 12.0, info_r.top() + 26.0), Align2::LEFT_CENTER, crate::lang_packs::tx(state.data.selected_language, def.name), bold_font(16.0), if active { accent } else { palette.text });
+                            let desc_wrap = ui.painter().layout(crate::lang_packs::tx(state.data.selected_language, def.description).to_owned(), FontId::proportional(11.5), palette.text_subtle, col_w - 24.0);
                             ui.painter().galley(pos2(info_r.left() + 12.0, info_r.top() + 40.0), desc_wrap, palette.text_subtle);
                             if active {
                                 ui.painter().rect_stroke(cr, CornerRadius::same(16), Stroke::new(2.0, accent), egui::StrokeKind::Inside);
@@ -483,12 +483,12 @@ pub fn render_ai_theme_modal(ui: &mut Ui, state: &mut AppState, palette: &Palett
     ui.painter().rect_filled(card_r, CornerRadius::same(20), palette.surface);
 
     ui.scope_builder(egui::UiBuilder::new().max_rect(card_r.shrink(20.0)), |ui| {
-        ui.label(bold_text("Create AI Theme", 20.0, palette.text));
+        ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Create AI Theme"), 20.0, palette.text));
         ui.add_space(12.0);
         ui.add(
             egui::TextEdit::multiline(&mut state.ai_theme_prompt)
                 .desired_rows(4)
-                .hint_text("Describe your dream theme...")
+                .hint_text(crate::lang_packs::tx(state.data.selected_language, "Describe your dream theme..."))
                 .background_color(if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(245, 245, 245) })
                 .desired_width(f32::INFINITY),
         );
@@ -496,13 +496,13 @@ pub fn render_ai_theme_modal(ui: &mut Ui, state: &mut AppState, palette: &Palett
         let bw = ((ui.available_width() - 10.0) * 0.5).max(90.0);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
-            if ui.add(egui::Button::new(bold_text("Cancel", 15.0, palette.text)).fill(if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(245, 245, 245) }).corner_radius(12.0).min_size(vec2(bw, 46.0))).clicked() {
+            if ui.add(egui::Button::new(bold_text(crate::lang_packs::tx(state.data.selected_language, "Cancel"), 15.0, palette.text)).fill(if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(245, 245, 245) }).corner_radius(12.0).min_size(vec2(bw, 46.0))).clicked() {
                 state.haptic(HapticEvent::Light);
                 state.close_overlay();
             }
             let (gr, gresp) = ui.allocate_exact_size(vec2(bw, 46.0), Sense::click());
             ui.painter().rect_filled(gr, CornerRadius::same(12), Color32::from_rgb(139, 92, 246));
-            let galley = ui.painter().layout_no_wrap("Generate".to_owned(), bold_font(15.0), Color32::WHITE);
+            let galley = ui.painter().layout_no_wrap(crate::lang_packs::tx(state.data.selected_language, "Generate").to_owned(), bold_font(15.0), Color32::WHITE);
             let tw = 18.0 + 8.0 + galley.size().x;
             let sx = gr.center().x - tw * 0.5;
             paint_icon(ui.painter(), Icon::Sparkles, pos2(sx + 9.0, gr.center().y), 18.0, Color32::WHITE);
@@ -535,8 +535,8 @@ pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mu
 
     ScrollArea::vertical().id_salt("vis_search_scroll").show(ui, |ui| {
         egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
-            ui.label(bold_text("Describe the item you see", 18.0, palette.text_strong));
-            ui.label(RichText::new("Matches across all 3,000 catalog items by name, origin, category, and description.").size(12.5).color(palette.text_muted));
+            ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Describe the item you see"), 18.0, palette.text_strong));
+            ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "Matches across all 3,000 catalog items by name, origin, category, and description.")).size(12.5).color(palette.text_muted));
             ui.add_space(10.0);
             ui.add(egui::TextEdit::singleline(&mut state.visual_search_input).hint_text("e.g., yellow sour lemon, honey, truffle...").desired_width(f32::INFINITY));
             ui.add_space(14.0);
@@ -551,7 +551,7 @@ pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mu
                     }
                 });
             } else if matches.is_empty() {
-                ui.label(RichText::new("No matching products found.").size(13.0).color(palette.text_muted));
+                ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "No matching products found.")).size(13.0).color(palette.text_muted));
             } else {
                 for p in matches {
                     let resp = egui::Frame::new()
@@ -565,7 +565,7 @@ pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mu
                                 let (ir, _) = ui.allocate_exact_size(vec2(56.0, 56.0), Sense::hover());
                                 paint_cached_image(ui, loader, &query_url(p.image_query, palette.is_dark), ir, 10.0, 255, 160, palette.surface_subtle);
                                 ui.vertical(|ui| {
-                                    ui.label(bold_text(p.name, 14.0, palette.text_strong));
+                                    ui.label(bold_text(crate::lang_packs::prod_name(state.data.selected_language, p), 14.0, palette.text_strong));
                                     ui.label(RichText::new(format!("{} • {}", p.origin, p.category.label())).size(11.5).color(palette.text_muted));
                                     ui.label(bold_text(format_inr(p.discounted_price()), 13.0, palette.accent));
                                 });
@@ -619,20 +619,20 @@ pub fn render_language_screen(ui: &mut Ui, state: &mut AppState, palette: &Palet
                     let inner_w = (ui.available_width() - 36.0).max(160.0);
                     ui.set_width(inner_w);
                     ui.horizontal(|ui| {
-                        ui.label(bold_text("System Languages", 18.0, palette.text_strong));
+                        ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "System Languages"), 18.0, palette.text_strong));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             egui::Frame::new()
                                 .fill(palette.accent_tint20)
                                 .corner_radius(10.0)
                                 .inner_margin(egui::Margin::symmetric(8, 3))
                                 .show(ui, |ui| {
-                                    ui.label(bold_text("Full System", 10.5, palette.accent));
+                                    ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Full System"), 10.5, palette.accent));
                                 });
                         });
                     });
                     ui.add_space(4.0);
                     ui.label(
-                        RichText::new("Full intensity: changes system headings, buttons, tabs, settings, labels, and catalog text across the entire app.")
+                        RichText::new(crate::lang_packs::tx(state.data.selected_language, "Full intensity: changes system headings, buttons, tabs, settings, labels, and catalog text across the entire app."))
                             .size(12.0)
                             .color(palette.text_muted),
                     );
@@ -666,7 +666,7 @@ pub fn render_language_screen(ui: &mut Ui, state: &mut AppState, palette: &Palet
                     let inner_w = (ui.available_width() - 36.0).max(160.0);
                     ui.set_width(inner_w);
                     ui.horizontal(|ui| {
-                        ui.label(bold_text("Other Languages", 18.0, palette.text_strong));
+                        ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Other Languages"), 18.0, palette.text_strong));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             egui::Frame::new()
                                 .fill(palette.surface_subtle)
@@ -674,13 +674,13 @@ pub fn render_language_screen(ui: &mut Ui, state: &mut AppState, palette: &Palet
                                 .stroke(Stroke::new(1.0, palette.border))
                                 .inner_margin(egui::Margin::symmetric(8, 3))
                                 .show(ui, |ui| {
-                                    ui.label(bold_text("Standard", 10.5, palette.text_muted));
+                                    ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Standard"), 10.5, palette.text_muted));
                                 });
                         });
                     });
                     ui.add_space(4.0);
                     ui.label(
-                        RichText::new("Standard intensity: translates core content, buttons, and shopping labels while keeping system headings and brand terms in English.")
+                        RichText::new(crate::lang_packs::tx(state.data.selected_language, "Standard intensity: translates core content, buttons, and shopping labels while keeping system headings and brand terms in English."))
                             .size(12.0)
                             .color(palette.text_muted),
                     );
@@ -736,7 +736,7 @@ fn language_row_card(ui: &mut Ui, lang: Language, active: bool, is_system: bool,
                                 .corner_radius(6.0)
                                 .inner_margin(egui::Margin::symmetric(5, 1))
                                 .show(ui, |ui| {
-                                    ui.label(bold_text("Pending", 9.5, if palette.is_dark { Color32::from_rgb(255, 213, 79) } else { Color32::from_rgb(161, 98, 7) }));
+                                    ui.label(bold_text(crate::lang_packs::tx(lang, "Pending"), 9.5, if palette.is_dark { Color32::from_rgb(255, 213, 79) } else { Color32::from_rgb(161, 98, 7) }));
                                 });
                         }
                     });
@@ -791,7 +791,7 @@ pub fn render_notifications_screen(ui: &mut Ui, state: &mut AppState, palette: &
                                 ui.add_sized(
                                     vec2((warn_w - 34.0).max(100.0), 0.0),
                                     egui::Label::new(
-                                        RichText::new("Please set up your email address in account settings to receive notifications")
+                                        RichText::new(crate::lang_packs::tx(state.data.selected_language, "Please set up your email address in account settings to receive notifications"))
                                             .size(13.0)
                                             .color(Color32::from_rgb(255, 87, 34)),
                                     )
@@ -804,16 +804,16 @@ pub fn render_notifications_screen(ui: &mut Ui, state: &mut AppState, palette: &
 
                 state.data.notifications.security_alerts = true;
                 let n = &mut state.data.notifications;
-                changed |= notif_item(ui, Icon::Cart, "Order Updates", "Get notifications about your orders", &mut n.orders, false, palette).0;
-                changed |= notif_item(ui, Icon::Wallet, "Qwik Balance", "Updates about your Qwik balance changes", &mut n.qwik_balance, false, palette).0;
-                changed |= notif_item(ui, Icon::Pricetag, "Promotions", "Receive promotional offers and deals", &mut n.promotions, false, palette).0;
-                changed |= notif_item(ui, Icon::Star, "New Products", "Be the first to know about new items", &mut n.new_products, false, palette).0;
-                changed |= notif_item(ui, Icon::TrendingDown, "Price Alerts", "Get notified about price changes", &mut n.price_alerts, false, palette).0;
-                changed |= notif_item(ui, Icon::Archive, "Stock Alerts", "Updates about item availability", &mut n.stock_alerts, false, palette).0;
-                changed |= notif_item(ui, Icon::Bicycle, "Delivery Updates", "Track your delivery status", &mut n.delivery_updates, false, palette).0;
-                locked_tapped |= notif_item(ui, Icon::Shield, "Security Alerts", "Essential account safety alerts (locked ON)", &mut n.security_alerts, true, palette).1;
-                changed |= notif_item(ui, Icon::Newspaper, "Weekly Digest", "Get a weekly summary of updates", &mut n.weekly_digest, false, palette).0;
-                changed |= notif_item(ui, Icon::Gift, "Special Offers", "Exclusive deals and offers", &mut n.special_offers, false, palette).0;
+                changed |= notif_item(ui, state.data.selected_language, Icon::Cart, "Order Updates", "Get notifications about your orders", &mut n.orders, false, palette).0;
+                changed |= notif_item(ui, state.data.selected_language, Icon::Wallet, "Qwik Balance", "Updates about your Qwik balance changes", &mut n.qwik_balance, false, palette).0;
+                changed |= notif_item(ui, state.data.selected_language, Icon::Pricetag, "Promotions", "Receive promotional offers and deals", &mut n.promotions, false, palette).0;
+                changed |= notif_item(ui, state.data.selected_language, Icon::Star, "New Products", "Be the first to know about new items", &mut n.new_products, false, palette).0;
+                changed |= notif_item(ui, state.data.selected_language, Icon::TrendingDown, "Price Alerts", "Get notified about price changes", &mut n.price_alerts, false, palette).0;
+                changed |= notif_item(ui, state.data.selected_language, Icon::Archive, "Stock Alerts", "Updates about item availability", &mut n.stock_alerts, false, palette).0;
+                changed |= notif_item(ui, state.data.selected_language, Icon::Bicycle, "Delivery Updates", "Track your delivery status", &mut n.delivery_updates, false, palette).0;
+                locked_tapped |= notif_item(ui, state.data.selected_language, Icon::Shield, "Security Alerts", "Essential account safety alerts (locked ON)", &mut n.security_alerts, true, palette).1;
+                changed |= notif_item(ui, state.data.selected_language, Icon::Newspaper, "Weekly Digest", "Get a weekly summary of updates", &mut n.weekly_digest, false, palette).0;
+                changed |= notif_item(ui, state.data.selected_language, Icon::Gift, "Special Offers", "Exclusive deals and offers", &mut n.special_offers, false, palette).0;
             });
             ui.add_space(16.0);
             let about_w = (ui.available_width() - 40.0).max(160.0);
@@ -827,7 +827,7 @@ pub fn render_notifications_screen(ui: &mut Ui, state: &mut AppState, palette: &
                     ui.add_space(6.0);
                     ui.add(
                         egui::Label::new(
-                            RichText::new("We'll send you email notifications based on your preferences above. You can change these settings at any time. Some notifications, like security alerts, are essential for your account's safety and cannot be disabled.")
+                            RichText::new(crate::lang_packs::tx(state.data.selected_language, "We'll send you email notifications based on your preferences above. You can change these settings at any time. Some notifications, like security alerts, are essential for your account's safety and cannot be disabled."))
                                 .size(13.5)
                                 .color(palette.text_subtle),
                         )
@@ -849,7 +849,7 @@ pub fn render_notifications_screen(ui: &mut Ui, state: &mut AppState, palette: &
     }
 }
 
-fn notif_item(ui: &mut Ui, ic: Icon, title: &str, desc: &str, val: &mut bool, locked: bool, palette: &Palette) -> (bool, bool) {
+fn notif_item(ui: &mut Ui, lang: Language, ic: Icon, title: &str, desc: &str, val: &mut bool, locked: bool, palette: &Palette) -> (bool, bool) {
     let mut toggled = false;
     let mut locked_hit = false;
     let inner_w = (ui.available_width() - 28.0).max(160.0);
@@ -863,8 +863,8 @@ fn notif_item(ui: &mut Ui, ic: Icon, title: &str, desc: &str, val: &mut bool, lo
             ui.allocate_ui(vec2(text_w, 40.0), |ui| {
                 ui.vertical(|ui| {
                     ui.set_width(text_w);
-                    ui.label(bold_text(title, 15.0, palette.text));
-                    ui.add(egui::Label::new(RichText::new(desc).size(12.0).color(palette.text_subtle)).wrap());
+                    ui.label(bold_text(crate::lang_packs::tx(lang, title), 15.0, palette.text));
+                    ui.add(egui::Label::new(RichText::new(crate::lang_packs::tx(lang, desc)).size(12.0).color(palette.text_subtle)).wrap());
                 });
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -948,9 +948,9 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                         ui.painter().circle_filled(dot_r.center(), 4.5 + wave * 1.5, alpha(dot_col, 90));
                         ui.painter().circle_filled(dot_r.center(), 4.0, dot_col);
                         let hero_lbl = if master_on {
-                            format!("{active_n} / {total_n} Active")
+                            format!("{active_n} / {total_n} {}", crate::lang_packs::tx(state.data.selected_language, "Active"))
                         } else {
-                            format!("{active_n} / {total_n} Paused")
+                            format!("{active_n} / {total_n} {}", crate::lang_packs::tx(state.data.selected_language, "Paused"))
                         };
                         ui.label(bold_text(hero_lbl, 20.0, Color32::WHITE));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -975,7 +975,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                     });
                     ui.add_space(4.0);
                     ui.label(
-                        RichText::new("Calm, subtle micro-motion tuned to avoid eye fatigue. Toggle entire groups or individual animations below.")
+                        RichText::new(crate::lang_packs::tx(state.data.selected_language, "Calm, subtle micro-motion tuned to avoid eye fatigue. Toggle entire groups or individual animations below."))
                             .size(12.0)
                             .color(Color32::from_rgba_unmultiplied(226, 232, 240, 220)),
                     );
@@ -995,7 +995,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                                 Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 45)),
                                 egui::StrokeKind::Inside,
                             );
-                            ui.painter().text(pr.center(), Align2::CENTER_CENTER, preset.label(), bold_font(11.5), Color32::WHITE);
+                            ui.painter().text(pr.center(), Align2::CENTER_CENTER, crate::lang_packs::tx(state.data.selected_language, preset.label()), bold_font(11.5), Color32::WHITE);
                             if resp.clicked() {
                                 state.haptic(HapticEvent::Selection);
                                 state.data.aurora_config.apply_preset(preset);
@@ -1010,7 +1010,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
 
                     // Motion strength selector: Calm | Balanced | Crisp
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Strength:").size(11.5).color(Color32::from_rgb(186, 230, 253)));
+                        ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "Strength:")).size(11.5).color(Color32::from_rgb(186, 230, 253)));
                         ui.add_space(4.0);
                         let iw = ((ui.available_width() - 12.0) / 3.0).max(62.0);
                         ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
@@ -1026,7 +1026,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                             ui.painter().text(
                                 ir.center(),
                                 Align2::CENTER_CENTER,
-                                level.label(),
+                                crate::lang_packs::tx(state.data.selected_language, level.label()),
                                 if active { bold_font(11.5) } else { FontId::proportional(11.5) },
                                 Color32::WHITE,
                             );
@@ -1055,7 +1055,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                         ui.add(
                             egui::TextEdit::singleline(&mut state.aurora_search)
                                 .frame(egui::Frame::NONE)
-                                .hint_text("Search 540 animations (press, toast, hero)...")
+                                .hint_text(crate::lang_packs::tx(state.data.selected_language, "Search 540 animations (press, toast, hero)..."))
                                 .text_color(palette.text)
                                 .desired_width((ui.available_width() - 26.0).max(120.0)),
                         );
@@ -1091,7 +1091,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                     let col = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
                     let acfg_snap = state.data.aurora_config.clone();
                     let t = state.aurora.switch_pos(&acfg_snap, crate::animations::ids::TOGGLE_KNOB_SLIDE, 0xE000 + a.id as u64, on);
-                    if aurora_anim_row(ui, a.name, a.description, a.duration_ms, col, t, palette) {
+                    if aurora_anim_row(ui, crate::lang_packs::anim_name(state.data.selected_language, a.id, a.name), crate::lang_packs::anim_desc(state.data.selected_language, a.id, a.description), a.duration_ms, col, t, palette) {
                         state.haptic(HapticEvent::Tick);
                         state.data.aurora_config.toggle_anim(a.id);
                         state.data.selected_animation = AnimationStyle::Aurora;
@@ -1141,9 +1141,9 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                                             let rad = if g_enabled && master_on { 5.5 + wave * 1.6 } else { 5.0 };
                                             ui.painter().circle_filled(ir.center(), rad, if g_enabled { col } else { palette.text_muted });
                                             ui.vertical(|ui| {
-                                                ui.label(bold_text(group.label(), 14.0, palette.text_strong));
+                                                ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, group.label()), 14.0, palette.text_strong));
                                                 ui.label(
-                                                    RichText::new(format!("{g_active}/{g_total} • {}", group.subtitle()))
+                                                    RichText::new(format!("{g_active}/{g_total} • {}", crate::lang_packs::tx(state.data.selected_language, group.subtitle())))
                                                         .size(10.5)
                                                         .color(palette.text_muted),
                                                 );
@@ -1189,7 +1189,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                                         0xE000 + a.id as u64,
                                         on,
                                     );
-                                    if aurora_anim_row(ui, a.name, a.description, a.duration_ms, col, item_t, palette) {
+                                    if aurora_anim_row(ui, crate::lang_packs::anim_name(state.data.selected_language, a.id, a.name), crate::lang_packs::anim_desc(state.data.selected_language, a.id, a.description), a.duration_ms, col, item_t, palette) {
                                         state.haptic(HapticEvent::Tick);
                                         state.data.aurora_config.toggle_anim(a.id);
                                         state.data.selected_animation = AnimationStyle::Aurora;

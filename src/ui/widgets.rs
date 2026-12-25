@@ -1,6 +1,6 @@
 use egui::{
-    Align2, Color32, CornerRadius, FontId, Mesh, Painter, Rect, Response, RichText, Sense, Shape,
-    Stroke, Ui, pos2, vec2,
+    Align2, Color32, CornerRadius, FontFamily, FontId, Mesh, Painter, Rect, Response, RichText,
+    Sense, Shape, Stroke, Ui, pos2, vec2,
 };
 
 use crate::data::UiStyle;
@@ -8,6 +8,14 @@ use crate::formatters::{format_card_expiry, format_card_number};
 use crate::image_loader::ImageLoader;
 use crate::theme::{Palette, alpha};
 use crate::ui::icons::{Icon, paint_icon};
+
+pub fn bold_font(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("bold".into()))
+}
+
+pub fn bold_text(text: impl Into<String>, size: f32, color: Color32) -> RichText {
+    RichText::new(text).font(bold_font(size)).color(color)
+}
 
 pub fn paint_vertical_gradient(painter: &Painter, rect: Rect, top: Color32, bottom: Color32) {
     let mut mesh = Mesh::default();
@@ -18,6 +26,55 @@ pub fn paint_vertical_gradient(painter: &Painter, rect: Rect, top: Color32, bott
     mesh.add_triangle(0, 1, 2);
     mesh.add_triangle(0, 2, 3);
     painter.add(Shape::mesh(mesh));
+}
+
+pub fn paint_vertical_gradient_3(
+    painter: &Painter,
+    rect: Rect,
+    top: Color32,
+    mid: Color32,
+    bottom: Color32,
+) {
+    let mid_y = rect.center().y;
+    paint_vertical_gradient(
+        painter,
+        Rect::from_min_max(rect.min, pos2(rect.right(), mid_y)),
+        top,
+        mid,
+    );
+    paint_vertical_gradient(
+        painter,
+        Rect::from_min_max(pos2(rect.left(), mid_y), rect.max),
+        mid,
+        bottom,
+    );
+}
+
+pub fn paint_diagonal_gradient(
+    painter: &Painter,
+    rect: Rect,
+    tl: Color32,
+    tr: Color32,
+    br: Color32,
+    bl: Color32,
+) {
+    let mut mesh = Mesh::default();
+    mesh.colored_vertex(rect.left_top(), tl);
+    mesh.colored_vertex(rect.right_top(), tr);
+    mesh.colored_vertex(rect.right_bottom(), br);
+    mesh.colored_vertex(rect.left_bottom(), bl);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    painter.add(Shape::mesh(mesh));
+}
+
+pub fn toggle_switch(ui: &mut Ui, on: bool, track_on: Color32, track_off: Color32, interactive: bool) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(50.0, 30.0), if interactive { Sense::click() } else { Sense::hover() });
+    let track = if on { track_on } else { track_off };
+    ui.painter().rect_filled(rect, CornerRadius::same(15), track);
+    let knob_x = if on { rect.right() - 15.0 } else { rect.left() + 15.0 };
+    ui.painter().circle_filled(pos2(knob_x, rect.center().y), 13.0, Color32::WHITE);
+    resp
 }
 
 pub fn paint_radial_circle(painter: &Painter, center: egui::Pos2, radius: f32, inner: Color32, outer: Color32) {
@@ -112,20 +169,22 @@ pub fn pill_button(
         painter.rect_stroke(rect, cr, Stroke::new(1.5, bc), egui::StrokeKind::Inside);
     }
 
-    let font = FontId::proportional(15.0);
+    let font = bold_font(15.0);
     let galley = painter.layout_no_wrap(label.to_owned(), font, fg);
-    let gap = if icon.is_some() { 8.0 } else { 0.0 };
+    let gap = if icon.is_some() && !label.is_empty() { 8.0 } else { 0.0 };
     let icon_sz = if icon.is_some() { 18.0 } else { 0.0 };
     let total_w = icon_sz + gap + galley.size().x;
     let start_x = rect.center().x - total_w * 0.5;
     if let Some(ic) = icon {
         paint_icon(painter, ic, pos2(start_x + icon_sz * 0.5, rect.center().y), icon_sz, fg);
     }
-    painter.galley(
-        pos2(start_x + icon_sz + gap, rect.center().y - galley.size().y * 0.5),
-        galley,
-        fg,
-    );
+    if !label.is_empty() {
+        painter.galley(
+            pos2(start_x + icon_sz + gap, rect.center().y - galley.size().y * 0.5),
+            galley,
+            fg,
+        );
+    }
     resp
 }
 
@@ -160,7 +219,7 @@ pub fn screen_header(
         rect.center(),
         Align2::CENTER_CENTER,
         title,
-        FontId::proportional(19.0),
+        bold_font(20.0),
         fg,
     );
 

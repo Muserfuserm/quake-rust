@@ -11,86 +11,92 @@ use crate::state::{AppState, Overlay, ProfileTab};
 use crate::theme::{Palette, alpha};
 use crate::ui::icons::{Icon, paint_icon};
 use crate::ui::widgets::{
-    icon_button, paint_cached_image, paint_vertical_gradient, render_formatted_text,
+    bold_font, bold_text, icon_button, paint_cached_image, paint_vertical_gradient,
+    render_formatted_text,
 };
 
 pub fn render_header(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
+    let icon_color = palette.icon_color;
     let width = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 62.0), Sense::hover());
+    // Exact RN Header: padding 15, height ~66, borderBottomWidth 1 borderStrong
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 66.0), Sense::hover());
     ui.painter().rect_filled(rect, CornerRadius::ZERO, palette.surface);
     ui.painter().line_segment(
         [rect.left_bottom(), rect.right_bottom()],
-        Stroke::new(1.0, palette.border),
+        Stroke::new(1.0, palette.border_strong),
     );
 
-    // Profile pill on left
-    let display_name = if state.data.account_name.len() > 14 {
-        format!("{}…", &state.data.account_name[..13])
+    // Profile pill: #4A4A4A, radius 25, paddingH 15, paddingV 8, avatar 30x30
+    let display_name = if state.data.account_name.is_empty() {
+        "sign in".to_owned()
     } else {
         state.data.account_name.clone()
     };
     let name_galley = ui
         .painter()
-        .layout_no_wrap(display_name, FontId::proportional(15.0), Color32::WHITE);
-    let pill_w = (46.0 + name_galley.size().x + 18.0).min(width * 0.56);
-    let pill_rect = Rect::from_min_size(pos2(rect.left() + 14.0, rect.center().y - 21.0), vec2(pill_w, 42.0));
+        .layout_no_wrap(display_name, FontId::proportional(16.0), Color32::WHITE);
+    let max_pill_w = width * 0.58;
+    let pill_w = (15.0 + 30.0 + 10.0 + name_galley.size().x + 15.0).min(max_pill_w);
+    let pill_rect = Rect::from_min_size(pos2(rect.left() + 15.0, rect.center().y - 23.0), vec2(pill_w, 46.0));
     let pill_resp = ui.interact(pill_rect, ui.scope_id().with("hdr_profile"), Sense::click());
-    ui.painter().rect_filled(pill_rect, CornerRadius::same(21), Color32::from_rgb(74, 74, 74));
+    ui.painter().rect_filled(pill_rect, CornerRadius::same(23), Color32::from_rgb(74, 74, 74));
 
-    let av_rect = Rect::from_center_size(pos2(pill_rect.left() + 21.0, pill_rect.center().y), vec2(30.0, 30.0));
-    ui.painter().circle_filled(av_rect.center(), 15.0, palette.surface);
-    if let Some(ref avatar_url) = state.data.avatar_url {
-        if !avatar_url.is_empty() {
-            paint_cached_image(ui, loader, avatar_url, av_rect, 15.0, 255, 128, palette.surface);
+    let av_rect = Rect::from_center_size(pos2(pill_rect.left() + 30.0, pill_rect.center().y), vec2(30.0, 30.0));
+    if let Some(ref url) = state.data.avatar_url {
+        if !url.is_empty() {
+            paint_cached_image(ui, loader, url, av_rect, 15.0, 255, 160, palette.surface);
         } else {
-            paint_icon(ui.painter(), Icon::Person, av_rect.center(), 19.0, Color32::from_rgb(74, 74, 74));
+            ui.painter().circle_filled(av_rect.center(), 15.0, palette.surface);
+            paint_icon(ui.painter(), Icon::Person, av_rect.center(), 20.0, Color32::from_rgb(74, 74, 74));
         }
     } else {
-        paint_icon(ui.painter(), Icon::Person, av_rect.center(), 19.0, Color32::from_rgb(74, 74, 74));
+        ui.painter().circle_filled(av_rect.center(), 15.0, palette.surface);
+        paint_icon(ui.painter(), Icon::Person, av_rect.center(), 20.0, Color32::from_rgb(74, 74, 74));
     }
-    ui.painter().galley(
-        pos2(av_rect.right() + 9.0, pill_rect.center().y - name_galley.size().y * 0.5),
-        name_galley,
-        Color32::WHITE,
-    );
+    let text_pos = pos2(av_rect.right() + 10.0, pill_rect.center().y - name_galley.size().y * 0.5);
+    ui.painter()
+        .with_clip_rect(Rect::from_min_max(
+            pos2(av_rect.right() + 8.0, pill_rect.top()),
+            pos2(pill_rect.right() - 12.0, pill_rect.bottom()),
+        ))
+        .galley(text_pos, name_galley, Color32::WHITE);
     if pill_resp.clicked() {
         state.open_overlay(Overlay::Profile(ProfileTab::Orders));
     }
 
-    // Right actions: Cart, Brush (Theme), Settings
+    // Right actions: cart, brush, settings
     let right_icons = [
-        (Icon::Cart, "hdr_cart"),
-        (Icon::Brush, "hdr_theme"),
-        (Icon::Settings, "hdr_settings"),
+        (Icon::Settings, 2u8),
+        (Icon::Brush, 1u8),
+        (Icon::Cart, 0u8),
     ];
-    let total_qty = state.cart_total_qty();
-    for (i, (ic, id)) in right_icons.iter().rev().enumerate() {
-        let cx = rect.right() - 28.0 - (i as f32) * 42.0;
-        let btn_rect = Rect::from_center_size(pos2(cx, rect.center().y), vec2(38.0, 38.0));
-        let resp = ui.interact(btn_rect, ui.scope_id().with(*id), Sense::click());
+    let mut rx = rect.right() - 15.0;
+    for (ic, code) in right_icons {
+        let br = Rect::from_center_size(pos2(rx - 22.0, rect.center().y), vec2(44.0, 44.0));
+        let resp = ui.interact(br, ui.scope_id().with(("hdr_act", code)), Sense::click());
         if resp.hovered() {
-            ui.painter().circle_filled(btn_rect.center(), 19.0, alpha(palette.icon_color, 20));
+            ui.painter().circle_filled(br.center(), 22.0, alpha(icon_color, 20));
         }
-        paint_icon(ui.painter(), *ic, btn_rect.center(), 22.0, palette.icon_color);
-        if *ic == Icon::Cart && total_qty > 0 {
-            let bc = pos2(btn_rect.right() - 7.0, btn_rect.top() + 8.0);
-            ui.painter().circle_filled(bc, 9.5, palette.accent);
-            ui.painter().text(
-                bc,
-                Align2::CENTER_CENTER,
-                total_qty.to_string(),
-                FontId::proportional(10.5),
-                Color32::WHITE,
-            );
-        }
-        if resp.clicked() {
-            match *ic {
-                Icon::Cart => state.open_overlay(Overlay::Cart),
-                Icon::Brush => state.open_overlay(Overlay::ThemeOptions),
-                Icon::Settings => state.open_overlay(Overlay::Profile(ProfileTab::Account)),
-                _ => {}
+        paint_icon(ui.painter(), ic, br.center(), 24.0, icon_color);
+        if code == 0 {
+            let qty = state.cart_total_qty();
+            if qty > 0 {
+                let badge_c = pos2(br.center().x + 11.0, br.center().y - 10.0);
+                let label = qty.to_string();
+                let bw = if label.len() > 1 { 24.0 } else { 20.0 };
+                let badge_r = Rect::from_center_size(badge_c, vec2(bw, 20.0));
+                ui.painter().rect_filled(badge_r, CornerRadius::same(10), palette.accent);
+                ui.painter().text(badge_c, Align2::CENTER_CENTER, label, bold_font(11.0), Color32::WHITE);
             }
         }
+        if resp.clicked() {
+            match code {
+                0 => state.open_overlay(Overlay::Cart),
+                1 => state.open_overlay(Overlay::ThemeOptions),
+                _ => state.open_overlay(Overlay::Profile(ProfileTab::Account)),
+            }
+        }
+        rx -= 46.0;
     }
 }
 
@@ -99,7 +105,6 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
     let full_rect = ui.available_rect_before_wrap();
     let width = full_rect.width();
 
-    // Background prefetch active category images so scrolling feels instant.
     let products = state.filtered_products();
     if !state.prefetched_categories.contains(&state.data.selected_category) {
         state.prefetched_categories.push(state.data.selected_category);
@@ -109,136 +114,138 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
         }
     }
 
-    // Main scroll area containing banner + cards
+    // Exact JS HomeScreen: SearchBanner is PINNED above the scrolling product list
+    let banner_rect = Rect::from_min_size(full_rect.min, vec2(width, 150.0));
+    let list_rect = Rect::from_min_max(pos2(full_rect.left(), banner_rect.bottom()), full_rect.max);
+
+    let mut list_ui = ui.new_child(egui::UiBuilder::new().max_rect(list_rect));
     let scroll_out = ScrollArea::vertical()
         .id_salt("home_scroll")
         .auto_shrink([false, false])
-        .show(ui, |ui| {
-            // SearchBanner with theme image carousel
-            render_search_banner(ui, state, loader, palette, s.search);
-            ui.add_space(12.0);
+        .show(&mut list_ui, |ui| {
+            ui.add_space(14.0);
 
-            // Live search results quick strip
             if !state.search_query.trim().is_empty() && products.is_empty() {
                 ui.vertical_centered(|ui| {
                     ui.add_space(40.0);
-                    ui.label(
-                        RichText::new("No matching products found")
-                            .size(16.0)
-                            .color(palette.text_muted),
-                    );
+                    ui.label(RichText::new("No matching products found").size(16.0).color(palette.text_muted));
                 });
             }
 
-            let card_w = (width - 32.0).min(410.0);
-            for product in products {
+            let card_w = (width - 36.0).min(400.0);
+            for product in &products {
                 ui.vertical_centered(|ui| {
                     render_product_card(ui, state, loader, palette, product, card_w);
                 });
-                ui.add_space(18.0);
+                ui.add_space(20.0);
             }
 
-            // Clearance for floating category sheet / bottom bar
-            ui.add_space(if state.data.show_categories { 230.0 } else { 100.0 });
+            ui.add_space(if state.data.show_categories { 230.0 } else { 110.0 });
         });
 
-    // Scroll auto-hide for bottom bar
     let cur_y = scroll_out.state.clamped_offset().y;
     let diff = cur_y - state.last_home_scroll_y;
-    if cur_y <= 12.0 {
+    if cur_y <= 10.0 {
         state.bottom_bar_visible = true;
     } else if diff > 10.0 {
         state.bottom_bar_visible = false;
-    } else if diff < -12.0 {
+    } else if diff < -18.0 {
         state.bottom_bar_visible = true;
     }
     state.last_home_scroll_y = cur_y;
 
-    // Floating CategoryFilter bottom sheet (extends flush beneath bottom bar so nothing peeks through)
+    // Pinned SearchBanner + live dropdown painted OVER the list
+    render_search_banner(ui, banner_rect, state, loader, palette, s.search, &products);
+
+    // Floating CategoryFilter bottom sheet (matches CategoryFilter.js)
     if state.data.show_categories {
-        let sheet_h = if state.bottom_bar_visible { 196.0 } else { 120.0 };
-        let sheet_rect = Rect::from_min_max(
-            pos2(full_rect.left(), full_rect.bottom() - sheet_h),
-            full_rect.max,
+        let sheet_h = if state.bottom_bar_visible { 196.0 } else { 118.0 };
+        let sheet_rect = Rect::from_min_max(pos2(full_rect.left(), full_rect.bottom() - sheet_h), full_rect.max);
+        ui.painter().rect_filled(
+            Rect::from_min_max(pos2(sheet_rect.left(), sheet_rect.top() - 4.0), pos2(sheet_rect.right(), sheet_rect.top() + 20.0)),
+            CornerRadius { nw: 20, ne: 20, sw: 0, se: 0 },
+            Color32::from_rgba_unmultiplied(0, 0, 0, 22),
         );
         ui.painter().rect_filled(
             sheet_rect,
-            CornerRadius { nw: 24, ne: 24, sw: 0, se: 0 },
+            CornerRadius { nw: 20, ne: 20, sw: 0, se: 0 },
             palette.surface,
         );
-        ui.painter().rect_stroke(
-            sheet_rect,
-            CornerRadius { nw: 24, ne: 24, sw: 0, se: 0 },
-            Stroke::new(1.0, palette.border),
-            egui::StrokeKind::Inside,
-        );
-        let handle = Rect::from_center_size(pos2(sheet_rect.center().x, sheet_rect.top() + 10.0), vec2(38.0, 4.0));
-        ui.painter().rect_filled(handle, CornerRadius::same(2), Color32::from_gray(200));
+        let handle = Rect::from_center_size(pos2(sheet_rect.center().x, sheet_rect.top() + 14.0), vec2(40.0, 4.0));
+        ui.painter().rect_filled(handle, CornerRadius::same(2), Color32::from_rgb(221, 221, 221));
 
-        let bottom_pad = if state.bottom_bar_visible { 84.0 } else { 14.0 };
+        let bottom_pad = if state.bottom_bar_visible { 92.0 } else { 18.0 };
         let inner = Rect::from_min_max(
-            pos2(sheet_rect.left() + 16.0, sheet_rect.top() + 20.0),
-            pos2(sheet_rect.right() - 16.0, sheet_rect.bottom() - bottom_pad),
+            pos2(sheet_rect.left() + 20.0, sheet_rect.top() + 26.0),
+            pos2(sheet_rect.right() - 20.0, sheet_rect.bottom() - bottom_pad),
         );
         let mut sheet_ui = ui.new_child(
             egui::UiBuilder::new()
                 .max_rect(inner)
                 .layout(egui::Layout::top_down(egui::Align::LEFT)),
         );
-        sheet_ui.label(RichText::new(s.categories).size(16.0).strong().color(palette.text));
-        sheet_ui.add_space(6.0);
-        ScrollArea::horizontal()
-            .id_salt("cat_chips")
-            .show(&mut sheet_ui, |ui| {
-                ui.horizontal(|ui| {
-                    for cat in FilterCategory::ALL {
-                        let selected = state.data.selected_category == cat;
-                        let fill = if selected {
-                            palette.accent
-                        } else if palette.is_dark {
-                            Color32::from_rgb(52, 52, 52)
-                        } else {
-                            Color32::from_rgb(242, 242, 242)
-                        };
-                        let fg = if selected || palette.is_dark {
-                            Color32::WHITE
-                        } else {
-                            Color32::from_rgb(51, 51, 51)
-                        };
-                        let resp = ui.add(
-                            egui::Button::new(RichText::new(cat.label()).size(12.5).color(fg))
+        sheet_ui.label(bold_text(s.categories, 20.0, palette.text));
+        sheet_ui.add_space(10.0);
+        ScrollArea::horizontal().id_salt("cat_chips").show(&mut sheet_ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                for cat in FilterCategory::ALL {
+                    let selected = state.data.selected_category == cat;
+                    let fill = if selected {
+                        palette.accent
+                    } else if palette.is_dark {
+                        Color32::from_rgb(51, 51, 51)
+                    } else {
+                        Color32::from_rgb(245, 245, 245)
+                    };
+                    let fg = if selected || palette.is_dark {
+                        Color32::WHITE
+                    } else {
+                        Color32::from_rgb(51, 51, 51)
+                    };
+                    let label = if selected {
+                        bold_text(cat.label(), 13.0, fg)
+                    } else {
+                        RichText::new(cat.label()).size(13.0).color(fg)
+                    };
+                    if ui
+                        .add(
+                            egui::Button::new(label)
                                 .fill(fill)
-                                .corner_radius(18.0)
-                                .min_size(vec2(72.0, 32.0)),
-                        );
-                        if resp.clicked() {
-                            state.data.selected_category = cat;
-                            state.data.show_categories = false;
-                            state.persist();
-                        }
+                                .corner_radius(20.0)
+                                .min_size(vec2(80.0, 34.0)),
+                        )
+                        .clicked()
+                    {
+                        state.data.selected_category = cat;
+                        state.data.show_categories = false;
+                        state.persist();
                     }
-                });
+                }
             });
+        });
     }
 
-    // Dynamic Category toggle FAB (positioned cleanly ABOVE sheet when open — zero overlap!)
-    let fab_y = if state.data.show_categories {
-        full_rect.bottom() - if state.bottom_bar_visible { 228.0 } else { 158.0 }
+    // Category toggle FAB: left 20, bottom: showCategories ? 206 : 90, 45x45
+    let fab_bottom = if state.data.show_categories {
+        if state.bottom_bar_visible { 206.0 } else { 130.0 }
+    } else if state.bottom_bar_visible {
+        90.0
     } else {
-        full_rect.bottom() - if state.bottom_bar_visible { 112.0 } else { 42.0 }
+        24.0
     };
-    let fab_center = pos2(full_rect.left() + 38.0, fab_y);
-    let fab_rect = Rect::from_center_size(fab_center, vec2(46.0, 46.0));
+    let fab_center = pos2(full_rect.left() + 42.5, full_rect.bottom() - fab_bottom - 22.5);
+    let fab_rect = Rect::from_center_size(fab_center, vec2(45.0, 45.0));
     let fab_resp = ui.interact(fab_rect, ui.scope_id().with("cat_fab"), Sense::click());
-    ui.painter().circle_filled(fab_center, 23.0, Color32::from_rgba_unmultiplied(0, 0, 0, 165));
+    ui.painter().circle_filled(fab_center, 22.5, Color32::from_rgba_unmultiplied(0, 0, 0, 140));
     if state.data.show_categories {
-        ui.painter().circle_stroke(fab_center, 23.0, Stroke::new(2.0, palette.accent));
+        ui.painter().circle_stroke(fab_center, 22.5, Stroke::new(2.0, palette.accent));
     }
     paint_icon(
         ui.painter(),
         Icon::Menu,
         fab_center,
-        22.0,
+        24.0,
         if state.data.show_categories { palette.accent } else { Color32::WHITE },
     );
     if fab_resp.clicked() {
@@ -249,14 +256,14 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
 
 fn render_search_banner(
     ui: &mut Ui,
+    rect: Rect,
     state: &mut AppState,
     loader: &mut ImageLoader,
     palette: &Palette,
     search_hint: &str,
+    products: &[&'static crate::data::Product],
 ) {
-    let width = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 152.0), Sense::hover());
-
+    let width = rect.width();
     let banner_url = state
         .data
         .ai_theme
@@ -269,59 +276,49 @@ fn render_search_banner(
             query_url(queries[idx], false)
         });
 
-    paint_cached_image(
-        ui,
-        loader,
-        &banner_url,
-        rect,
-        0.0,
-        palette.banner_alpha,
-        640,
-        Color32::from_rgb(26, 26, 26),
-    );
+    ui.painter().rect_filled(rect, CornerRadius::ZERO, Color32::from_rgb(26, 26, 26));
+    paint_cached_image(ui, loader, &banner_url, rect, 0.0, palette.banner_alpha, 640, Color32::from_rgb(26, 26, 26));
     paint_vertical_gradient(
         ui.painter(),
         rect,
-        Color32::from_rgba_unmultiplied(0, 0, 0, 85),
-        Color32::from_rgba_unmultiplied(0, 0, 0, 130),
+        Color32::from_rgba_unmultiplied(0, 0, 0, 55),
+        Color32::from_rgba_unmultiplied(0, 0, 0, 90),
     );
 
-    // Carousel prev/next dots
-    let count = palette.def.banner_queries.len();
-    for i in 0..count {
-        let active = (state.banner_index % count) == i;
-        let dx = rect.center().x + ((i as f32) - (count as f32 - 1.0) * 0.5) * 14.0;
-        let dot_rect = Rect::from_center_size(pos2(dx, rect.bottom() - 14.0), vec2(12.0, 12.0));
-        let dr = ui.interact(dot_rect, ui.scope_id().with(("bdot", i)), Sense::click());
-        ui.painter().circle_filled(
-            pos2(dx, rect.bottom() - 14.0),
-            if active { 4.2 } else { 3.0 },
-            if active { palette.accent } else { Color32::from_rgba_unmultiplied(255, 255, 255, 160) },
-        );
-        if dr.clicked() {
-            state.banner_index = i;
-        }
+    // Tap top band to cycle banner images (no dots — matches SearchBanner.js!)
+    let bg_tap = ui.interact(
+        Rect::from_min_max(rect.min, pos2(rect.right(), rect.top() + 68.0)),
+        ui.scope_id().with("banner_cycle"),
+        Sense::click(),
+    );
+    if bg_tap.clicked() {
+        state.banner_index = (state.banner_index + 1) % palette.def.banner_queries.len();
     }
 
-    // Banner title
     let heading = category_banner_title(state.data.selected_category);
+    ui.painter().text(
+        pos2(rect.center().x - 1.0, rect.top() + 45.0),
+        Align2::CENTER_CENTER,
+        heading,
+        bold_font(24.0),
+        Color32::from_rgba_unmultiplied(0, 0, 0, 190),
+    );
     ui.painter().text(
         pos2(rect.center().x, rect.top() + 44.0),
         Align2::CENTER_CENTER,
         heading,
-        FontId::proportional(23.0),
+        bold_font(24.0),
         Color32::WHITE,
     );
 
-    // Search bar pill
-    let bar_w = (width - 42.0).min(400.0);
-    let bar_rect = Rect::from_center_size(pos2(rect.center().x, rect.top() + 98.0), vec2(bar_w, 48.0));
-    ui.painter().rect_filled(bar_rect, CornerRadius::same(24), palette.surface);
-    ui.painter().rect_stroke(bar_rect, CornerRadius::same(24), Stroke::new(1.0, palette.border), egui::StrokeKind::Inside);
+    let bar_w = (width * 0.90).min(460.0);
+    let bar_rect = Rect::from_center_size(pos2(rect.center().x, rect.top() + 99.0), vec2(bar_w, 50.0));
+    ui.painter().rect_filled(bar_rect, CornerRadius::same(25), palette.surface);
 
+    let reserve_right = if state.show_search_icons && state.search_query.is_empty() { 132.0 } else { 58.0 };
     let input_rect = Rect::from_min_max(
-        pos2(bar_rect.left() + 20.0, bar_rect.center().y - 11.0),
-        pos2(bar_rect.right() - 82.0, bar_rect.center().y + 11.0),
+        pos2(bar_rect.left() + 18.0, bar_rect.center().y - 12.0),
+        pos2(bar_rect.right() - reserve_right, bar_rect.center().y + 12.0),
     );
     let mut input_ui = ui.new_child(
         egui::UiBuilder::new()
@@ -331,37 +328,83 @@ fn render_search_banner(
     input_ui.add(
         egui::TextEdit::singleline(&mut state.search_query)
             .frame(egui::Frame::NONE)
-            .font(FontId::proportional(15.0))
+            .font(FontId::proportional(16.0))
             .hint_text(search_hint)
-            .text_color(palette.text)
+            .text_color(if palette.is_dark { Color32::WHITE } else { Color32::BLACK })
             .desired_width(input_rect.width()),
     );
 
-    // Clear button or AI Visual Search button
-    if !state.search_query.is_empty() {
+    if !state.search_query.trim().is_empty() {
         let cr = Rect::from_center_size(pos2(bar_rect.right() - 26.0, bar_rect.center().y), vec2(32.0, 32.0));
         let resp = ui.interact(cr, ui.scope_id().with("srch_clr"), Sense::click());
-        paint_icon(ui.painter(), Icon::Close, cr.center(), 18.0, palette.text_muted);
+        paint_icon(ui.painter(), Icon::CloseCircle, cr.center(), 22.0, palette.icon_muted);
         if resp.clicked() {
             state.search_query.clear();
         }
-    } else {
-        let cam_r = Rect::from_center_size(pos2(bar_rect.right() - 56.0, bar_rect.center().y), vec2(30.0, 30.0));
-        let cam_resp = ui.interact(cam_r, ui.scope_id().with("srch_cam"), Sense::click());
-        if cam_resp.hovered() {
-            ui.painter().circle_filled(cam_r.center(), 15.0, palette.accent_tint10);
+
+        // Live floating search dropdown below search bar (matches SearchBanner.js!)
+        let dd_matches: Vec<_> = products.iter().take(5).copied().collect();
+        let row_h = 60.0;
+        let dd_h = if dd_matches.is_empty() { 46.0 } else { (dd_matches.len() as f32) * row_h + 16.0 };
+        let dd_rect = Rect::from_min_size(pos2(bar_rect.left(), bar_rect.bottom() + 6.0), vec2(bar_w, dd_h));
+        ui.painter().rect_filled(dd_rect.translate(vec2(0.0, 4.0)), CornerRadius::same(12), Color32::from_rgba_unmultiplied(0, 0, 0, 50));
+        ui.painter().rect_filled(dd_rect, CornerRadius::same(12), palette.surface);
+        ui.painter().rect_stroke(dd_rect, CornerRadius::same(12), Stroke::new(1.0, palette.border), egui::StrokeKind::Inside);
+
+        if dd_matches.is_empty() {
+            ui.painter().text(dd_rect.center(), Align2::CENTER_CENTER, "No matching products found", FontId::proportional(14.0), palette.text_subtle);
+        } else {
+            for (i, p) in dd_matches.iter().enumerate() {
+                let rr = Rect::from_min_size(pos2(dd_rect.left() + 8.0, dd_rect.top() + 8.0 + i as f32 * row_h), vec2(bar_w - 16.0, row_h));
+                let resp = ui.interact(rr, ui.scope_id().with(("srch_dd", p.id)), Sense::click());
+                if resp.hovered() {
+                    ui.painter().rect_filled(rr, 8.0, palette.surface_subtle);
+                }
+                let thumb = Rect::from_min_size(pos2(rr.left() + 6.0, rr.center().y - 20.0), vec2(40.0, 40.0));
+                paint_cached_image(ui, loader, &query_url(p.image_query, palette.is_dark), thumb, 8.0, 255, 160, palette.surface_elevated);
+                ui.painter().text(pos2(thumb.right() + 10.0, rr.center().y - 9.0), Align2::LEFT_CENTER, p.name, bold_font(14.0), palette.text);
+                ui.painter().text(pos2(thumb.right() + 10.0, rr.center().y + 10.0), Align2::LEFT_CENTER, format!("₹{}", p.discounted_price()), bold_font(13.0), palette.accent);
+                if i + 1 < dd_matches.len() {
+                    ui.painter().line_segment([pos2(rr.left() + 6.0, rr.bottom()), pos2(rr.right() - 6.0, rr.bottom())], Stroke::new(1.0, palette.border));
+                }
+                if resp.clicked() {
+                    state.search_query.clear();
+                    state.open_overlay(Overlay::ProductDetails(p.id));
+                }
+            }
         }
-        paint_icon(ui.painter(), Icon::Camera, cam_r.center(), 17.0, palette.text_muted);
-        if cam_resp.clicked() {
-            state.open_overlay(Overlay::VisualSearch);
+    } else {
+        if state.show_search_icons {
+            let icon_bg = if palette.is_dark {
+                Color32::from_rgba_unmultiplied(255, 255, 255, 26)
+            } else {
+                Color32::from_rgba_unmultiplied(0, 0, 0, 14)
+            };
+            let cam_r = Rect::from_center_size(pos2(bar_rect.right() - 104.0, bar_rect.center().y), vec2(32.0, 32.0));
+            let cam_resp = ui.interact(cam_r, ui.scope_id().with("srch_cam"), Sense::click());
+            ui.painter().circle_filled(cam_r.center(), 16.0, icon_bg);
+            paint_icon(ui.painter(), Icon::Camera, cam_r.center(), 18.0, palette.text);
+            if cam_resp.clicked() {
+                state.show_search_icons = false;
+                state.open_overlay(Overlay::VisualSearch);
+            }
+
+            let gal_r = Rect::from_center_size(pos2(bar_rect.right() - 64.0, bar_rect.center().y), vec2(32.0, 32.0));
+            let gal_resp = ui.interact(gal_r, ui.scope_id().with("srch_gal"), Sense::click());
+            ui.painter().circle_filled(gal_r.center(), 16.0, icon_bg);
+            paint_icon(ui.painter(), Icon::Images, gal_r.center(), 18.0, palette.text);
+            if gal_resp.clicked() {
+                state.show_search_icons = false;
+                state.open_overlay(Overlay::VisualSearch);
+            }
         }
 
-        let sp_r = Rect::from_center_size(pos2(bar_rect.right() - 24.0, bar_rect.center().y), vec2(32.0, 32.0));
+        let sp_r = Rect::from_center_size(pos2(bar_rect.right() - 30.0, bar_rect.center().y), vec2(36.0, 36.0));
         let sp_resp = ui.interact(sp_r, ui.scope_id().with("srch_ai"), Sense::click());
-        paint_icon(ui.painter(), Icon::Search, sp_r.center(), 20.0, palette.accent);
-        paint_icon(ui.painter(), Icon::Sparkles, pos2(sp_r.right() - 4.0, sp_r.top() + 5.0), 11.0, palette.accent);
+        paint_icon(ui.painter(), Icon::Search, sp_r.center(), 22.0, palette.accent);
+        paint_icon(ui.painter(), Icon::Sparkles, pos2(sp_r.right() - 5.0, sp_r.top() + 7.0), 11.0, palette.accent);
         if sp_resp.clicked() {
-            state.open_overlay(Overlay::VisualSearch);
+            state.show_search_icons = !state.show_search_icons;
         }
     }
 }
@@ -376,100 +419,88 @@ fn render_product_card(
 ) {
     let is_expanded = state.expanded_ai_product == Some(product.id);
     let in_cart = state.is_in_cart(product.id);
-    let (rect, resp) = ui.allocate_exact_size(vec2(card_w, 332.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(card_w, 350.0), Sense::click());
     let img_url = query_url(product.image_query, palette.is_dark);
 
-    paint_cached_image(
-        ui,
-        loader,
-        &img_url,
-        rect,
-        20.0,
-        255,
-        480,
-        Color32::from_rgb(38, 38, 38),
+    ui.painter().rect_filled(
+        rect.translate(vec2(0.0, 6.0)),
+        CornerRadius::same(20),
+        Color32::from_rgba_unmultiplied(0, 0, 0, if palette.is_dark { 95 } else { 40 }),
     );
+    paint_cached_image(ui, loader, &img_url, rect, 20.0, 255, 480, Color32::from_rgb(34, 34, 34));
 
-    if state.data.selected_ui == UiStyle::Pro {
-        ui.painter().rect_stroke(
-            rect,
-            CornerRadius::same(20),
-            Stroke::new(1.5, alpha(palette.accent, 110)),
-            egui::StrokeKind::Inside,
-        );
+    let border_c = if state.data.selected_ui == UiStyle::Pro {
+        alpha(palette.accent, 130)
+    } else if palette.is_dark {
+        Color32::from_rgba_unmultiplied(255, 255, 255, 26)
     } else {
-        ui.painter().rect_stroke(
-            rect,
-            CornerRadius::same(20),
-            Stroke::new(1.0, palette.border),
-            egui::StrokeKind::Inside,
-        );
-    }
+        Color32::from_rgba_unmultiplied(0, 0, 0, 26)
+    };
+    ui.painter().rect_stroke(rect, CornerRadius::same(20), Stroke::new(1.0, border_c), egui::StrokeKind::Inside);
 
-    // Bottom translucent overlay
     let ov_rect = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 88.0), rect.max);
     let ov_bg = if palette.is_dark {
-        Color32::from_rgba_unmultiplied(0, 0, 0, 198)
+        Color32::from_rgba_unmultiplied(0, 0, 0, 191)
     } else {
-        Color32::from_rgba_unmultiplied(0, 0, 0, 168)
+        Color32::from_rgba_unmultiplied(0, 0, 0, 166)
     };
-    ui.painter().rect_filled(
-        ov_rect,
-        CornerRadius { nw: 0, ne: 0, sw: 20, se: 20 },
-        ov_bg,
+    ui.painter().rect_filled(ov_rect, CornerRadius { nw: 0, ne: 0, sw: 20, se: 20 }, ov_bg);
+    ui.painter().line_segment(
+        [ov_rect.left_top(), ov_rect.right_top()],
+        Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, if palette.is_dark { 26 } else { 51 })),
     );
 
-    ui.painter().text(
-        pos2(ov_rect.left() + 16.0, ov_rect.top() + 24.0),
-        Align2::LEFT_CENTER,
-        product.name,
-        FontId::proportional(19.0),
-        Color32::WHITE,
-    );
+    ui.painter().text(pos2(ov_rect.left() + 15.0, ov_rect.top() + 26.0), Align2::LEFT_CENTER, product.name, bold_font(20.0), Color32::WHITE);
 
     let price_label = if product.discount_percent() > 0 {
         format!("₹{} ({}% off)", product.discounted_price(), product.discount_percent())
     } else {
         format!("₹{}", product.price)
     };
-    ui.painter().text(
-        pos2(ov_rect.left() + 16.0, ov_rect.top() + 58.0),
-        Align2::LEFT_CENTER,
-        price_label,
-        FontId::proportional(15.5),
-        Color32::from_rgba_unmultiplied(255, 255, 255, 235),
-    );
+    ui.painter().text(pos2(ov_rect.left() + 15.0, ov_rect.top() + 58.0), Align2::LEFT_CENTER, price_label, FontId::proportional(16.0), Color32::WHITE);
 
-    // Action buttons inside card overlay (Sparkles AI + Cart toggle)
-    let ai_rect = Rect::from_center_size(pos2(ov_rect.right() - 78.0, ov_rect.top() + 56.0), vec2(40.0, 40.0));
-    let cart_rect = Rect::from_center_size(pos2(ov_rect.right() - 30.0, ov_rect.top() + 56.0), vec2(40.0, 40.0));
-
+    let ai_rect = Rect::from_center_size(pos2(ov_rect.right() - 83.0, ov_rect.top() + 57.0), vec2(40.0, 40.0));
+    let cart_rect = Rect::from_center_size(pos2(ov_rect.right() - 35.0, ov_rect.top() + 57.0), vec2(40.0, 40.0));
     let ai_resp = ui.interact(ai_rect, ui.scope_id().with(("pc_ai", product.id)), Sense::click());
     let cart_resp = ui.interact(cart_rect, ui.scope_id().with(("pc_cart", product.id)), Sense::click());
 
     ui.painter().circle_filled(
         ai_rect.center(),
         20.0,
-        if is_expanded { palette.accent } else { Color32::from_rgba_unmultiplied(255, 255, 255, 55) },
+        if is_expanded {
+            palette.accent
+        } else if palette.is_dark {
+            Color32::from_rgba_unmultiplied(255, 255, 255, 38)
+        } else {
+            Color32::from_rgba_unmultiplied(255, 255, 255, 64)
+        },
     );
-    paint_icon(ui.painter(), Icon::Sparkles, ai_rect.center(), 21.0, Color32::WHITE);
+    paint_icon(ui.painter(), Icon::Sparkles, ai_rect.center(), 22.0, Color32::WHITE);
 
     ui.painter().circle_filled(
         cart_rect.center(),
         20.0,
         if in_cart {
-            Color32::from_rgba_unmultiplied(76, 175, 80, 225)
+            Color32::from_rgba_unmultiplied(76, 175, 80, if palette.is_dark { 230 } else { 217 })
+        } else if palette.is_dark {
+            Color32::from_rgba_unmultiplied(255, 255, 255, 38)
         } else {
-            Color32::from_rgba_unmultiplied(255, 255, 255, 55)
+            Color32::from_rgba_unmultiplied(255, 255, 255, 64)
         },
     );
-    paint_icon(
-        ui.painter(),
-        if in_cart { Icon::Check } else { Icon::Cart },
+    ui.painter().circle_stroke(
         cart_rect.center(),
-        21.0,
-        Color32::WHITE,
+        20.0,
+        Stroke::new(
+            1.0,
+            if in_cart {
+                Color32::from_rgba_unmultiplied(76, 175, 80, 128)
+            } else {
+                Color32::from_rgba_unmultiplied(255, 255, 255, if palette.is_dark { 51 } else { 102 })
+            },
+        ),
     );
+    paint_icon(ui.painter(), if in_cart { Icon::Check } else { Icon::Cart }, cart_rect.center(), 22.0, Color32::WHITE);
 
     if ai_resp.clicked() {
         if is_expanded {
@@ -487,19 +518,18 @@ fn render_product_card(
         state.open_overlay(Overlay::ProductDetails(product.id));
     }
 
-    // Inline AI assistant drawer
     if is_expanded {
-        ui.add_space(6.0);
+        ui.add_space(8.0);
         egui::Frame::new()
             .fill(palette.surface)
-            .corner_radius(16.0)
-            .stroke(Stroke::new(1.0, palette.border))
-            .inner_margin(12.0)
+            .corner_radius(15.0)
+            .stroke(Stroke::new(1.0, palette.border_strong))
+            .inner_margin(10.0)
             .show(ui, |ui| {
-                ui.set_width((card_w - 24.0).max(200.0));
+                ui.set_width((card_w - 20.0).max(200.0));
                 ScrollArea::vertical()
                     .id_salt(("ai_chat", product.id))
-                    .max_height(180.0)
+                    .max_height(185.0)
                     .show(ui, |ui| {
                         let msgs = state.product_chats.get(product.id).cloned().unwrap_or_default();
                         for msg in msgs {
@@ -510,17 +540,26 @@ fn render_product_card(
                             } else {
                                 Color32::from_rgb(255, 243, 224)
                             };
-                            egui::Frame::new()
-                                .fill(bg)
-                                .corner_radius(10.0)
-                                .inner_margin(10.0)
-                                .show(ui, |ui| {
-                                    render_formatted_text(ui, &msg.text, palette.text);
-                                });
-                            ui.add_space(6.0);
+                            ui.horizontal(|ui| {
+                                if msg.is_user {
+                                    ui.add_space(40.0);
+                                }
+                                egui::Frame::new()
+                                    .fill(bg)
+                                    .corner_radius(10.0)
+                                    .inner_margin(10.0)
+                                    .show(ui, |ui| {
+                                        render_formatted_text(ui, &msg.text, if palette.is_dark { Color32::from_rgb(245, 245, 245) } else { Color32::from_rgb(34, 34, 34) });
+                                    });
+                                if !msg.is_user {
+                                    ui.add_space(24.0);
+                                }
+                            });
+                            ui.add_space(8.0);
                         }
                     });
-                ui.add_space(6.0);
+                ui.separator();
+                ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let resp_in = ui.add(
                         egui::TextEdit::singleline(&mut state.product_chat_input)
@@ -528,7 +567,14 @@ fn render_product_card(
                             .desired_width((card_w - 84.0).max(120.0))
                             .text_color(palette.text),
                     );
-                    let send_clicked = icon_button(ui, Icon::Send, 36.0, palette.accent, Color32::WHITE).clicked();
+                    let send_clicked = icon_button(
+                        ui,
+                        Icon::Send,
+                        40.0,
+                        if state.product_chat_input.trim().is_empty() { Color32::from_rgb(204, 204, 204) } else { palette.accent },
+                        Color32::WHITE,
+                    )
+                    .clicked();
                     if (send_clicked || (resp_in.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))))
                         && !state.product_chat_input.trim().is_empty()
                     {
@@ -550,59 +596,61 @@ pub fn render_bottom_bar(ui: &mut Ui, full_rect: Rect, state: &mut AppState, pal
     }
     let s = tr(state.data.selected_language);
     let is_dark_bar = palette.is_dark || matches!(state.active_tab, AppTab::QuakePlus | AppTab::Qwik);
-    let bar_w = (full_rect.width() - 36.0).min(420.0);
-    let bar_rect = Rect::from_center_size(
-        pos2(full_rect.center().x, full_rect.bottom() - 44.0),
-        vec2(bar_w, 60.0),
-    );
+    let bar_w = (full_rect.width() - 40.0).min(460.0);
+    let bar_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.bottom() - 45.0), vec2(bar_w, 60.0));
+    ui.painter().rect_filled(bar_rect.translate(vec2(0.0, 4.0)), CornerRadius::same(20), Color32::from_rgba_unmultiplied(0, 0, 0, 60));
     let bg = if is_dark_bar {
-        Color32::from_rgba_unmultiplied(20, 20, 24, 250)
+        Color32::from_rgba_unmultiplied(18, 18, 18, 246)
     } else {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 252)
+        Color32::from_rgba_unmultiplied(255, 255, 255, 248)
     };
     let bc = if is_dark_bar {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 42)
+        Color32::from_rgba_unmultiplied(255, 255, 255, 38)
     } else {
-        Color32::from_rgba_unmultiplied(0, 0, 0, 30)
+        Color32::from_rgba_unmultiplied(0, 0, 0, 26)
     };
-    ui.painter().rect_filled(bar_rect, CornerRadius::same(22), bg);
-    ui.painter().rect_stroke(bar_rect, CornerRadius::same(22), Stroke::new(1.0, bc), egui::StrokeKind::Inside);
+    ui.painter().rect_filled(bar_rect, CornerRadius::same(20), bg);
+    ui.painter().rect_stroke(bar_rect, CornerRadius::same(20), Stroke::new(1.0, bc), egui::StrokeKind::Inside);
 
     let tabs = [
         (AppTab::Home, s.home, Icon::Home, None),
         (AppTab::QuakePlus, s.quake_plus, Icon::Rocket, None),
         (AppTab::Qwik, s.qwik, Icon::Flash, Some(Color32::from_rgb(139, 92, 246))),
     ];
-    let slot_w = bar_w / 3.0;
+    let slot_w = (bar_w - 20.0) / 3.0;
     for (i, (tab, label, icon, forced_accent)) in tabs.into_iter().enumerate() {
         let active = state.active_tab == tab;
-        let slot_rect = Rect::from_min_size(
-            pos2(bar_rect.left() + (i as f32) * slot_w + 8.0, bar_rect.top() + 9.0),
-            vec2(slot_w - 16.0, 42.0),
-        );
-        let resp = ui.interact(slot_rect, ui.scope_id().with(("nav", i)), Sense::click());
+        let center_x = bar_rect.left() + 10.0 + (i as f32 + 0.5) * slot_w;
         let active_color = forced_accent.unwrap_or(palette.accent);
         let fg = if active {
             active_color
         } else if is_dark_bar {
-            Color32::from_rgba_unmultiplied(255, 255, 255, 145)
+            Color32::from_rgba_unmultiplied(255, 255, 255, 140)
         } else {
-            Color32::from_rgba_unmultiplied(0, 0, 0, 130)
+            Color32::from_rgba_unmultiplied(0, 0, 0, 128)
         };
+        let pill_w = if active {
+            let galley = ui.painter().layout_no_wrap(label.to_owned(), bold_font(14.0), fg);
+            (20.0 + 8.0 + galley.size().x + 28.0).clamp(74.0, slot_w - 4.0)
+        } else {
+            74.0
+        };
+        let pill_rect = Rect::from_center_size(pos2(center_x, bar_rect.center().y), vec2(pill_w, 40.0));
+        let resp = ui.interact(pill_rect, ui.scope_id().with(("nav", i)), Sense::click());
         if active {
             let pill_bg = if is_dark_bar {
-                Color32::from_rgba_unmultiplied(255, 255, 255, 28)
+                Color32::from_rgba_unmultiplied(255, 255, 255, 26)
             } else {
-                Color32::from_rgba_unmultiplied(0, 0, 0, 14)
+                Color32::from_rgba_unmultiplied(0, 0, 0, 13)
             };
-            ui.painter().rect_filled(slot_rect, CornerRadius::same(16), pill_bg);
-            let galley = ui.painter().layout_no_wrap(label.to_owned(), FontId::proportional(13.5), fg);
-            let total = 20.0 + 7.0 + galley.size().x;
-            let sx = slot_rect.center().x - total * 0.5;
-            paint_icon(ui.painter(), icon, pos2(sx + 10.0, slot_rect.center().y), 20.0, fg);
-            ui.painter().galley(pos2(sx + 27.0, slot_rect.center().y - galley.size().y * 0.5), galley, fg);
+            ui.painter().rect_filled(pill_rect, CornerRadius::same(16), pill_bg);
+            let galley = ui.painter().layout_no_wrap(label.to_owned(), bold_font(14.0), fg);
+            let total = 20.0 + 8.0 + galley.size().x;
+            let sx = pill_rect.center().x - total * 0.5;
+            paint_icon(ui.painter(), icon, pos2(sx + 10.0, pill_rect.center().y), 20.0, fg);
+            ui.painter().galley(pos2(sx + 28.0, pill_rect.center().y - galley.size().y * 0.5), galley, fg);
         } else {
-            paint_icon(ui.painter(), icon, slot_rect.center(), 21.0, fg);
+            paint_icon(ui.painter(), icon, pill_rect.center(), 20.0, fg);
         }
         if resp.clicked() {
             state.active_tab = tab;

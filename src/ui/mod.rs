@@ -90,6 +90,15 @@ impl QuakeApp {
             prop.insert(2, "noto_tamil".to_owned());
             prop.insert(3, "noto_beng".to_owned());
         }
+        fonts.families.insert(
+            FontFamily::Name("bold".into()),
+            vec![
+                "noto_bold".to_owned(),
+                "noto_deva".to_owned(),
+                "noto_tamil".to_owned(),
+                "noto_beng".to_owned(),
+            ],
+        );
         if let Some(mono) = fonts.families.get_mut(&FontFamily::Monospace) {
             mono.push("noto_regular".to_owned());
         }
@@ -154,7 +163,7 @@ impl eframe::App for QuakeApp {
                         Overlay::Profile(tab) => {
                             profile::render_profile(ui, tab, &mut self.state, &mut self.loader, &palette);
                         }
-                        Overlay::ThemeOptions => settings::render_theme_options(ui, &mut self.state, &palette),
+                        Overlay::ThemeOptions => settings::render_theme_options(ui, &mut self.state, &mut self.loader, &palette),
                         Overlay::ThemeGallery => {
                             settings::render_theme_gallery(ui, &mut self.state, &mut self.loader, &palette);
                         }

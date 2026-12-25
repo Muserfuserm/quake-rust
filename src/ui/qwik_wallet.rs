@@ -1,4 +1,4 @@
-use egui::{Align2, Color32, CornerRadius, FontId, RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::data::constants::{
     BLOCKCHAIN_INSIGHTS, MARKET_STATS, QWIK_BENEFITS, QWIK_CONTACTS, TOKEN_UTILITIES,
@@ -9,69 +9,85 @@ use crate::image_loader::{ImageLoader, query_url};
 use crate::state::{AppState, Overlay, TradeMode};
 use crate::theme::alpha;
 use crate::ui::icons::{Icon, paint_icon};
-use crate::ui::widgets::{paint_cached_image, paint_vertical_gradient, pill_button};
+use crate::ui::widgets::{
+    bold_font, bold_text, paint_cached_image, paint_diagonal_gradient, paint_vertical_gradient_3,
+};
+
+const BG: Color32 = Color32::from_rgb(18, 18, 18);
+const PURPLE: Color32 = Color32::from_rgb(139, 92, 246);
+const PURPLE_MID: Color32 = Color32::from_rgb(109, 40, 217);
+const GREEN: Color32 = Color32::from_rgb(76, 175, 80);
+const ORANGE: Color32 = Color32::from_rgb(255, 87, 34);
+const AMBER: Color32 = Color32::from_rgb(255, 193, 7);
 
 pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader) {
     let s = tr(state.data.selected_language);
-    let purple = Color32::from_rgb(139, 92, 246);
-    let dark_bg = Color32::from_rgb(18, 18, 18);
-
     let full = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(full, CornerRadius::ZERO, dark_bg);
-    paint_vertical_gradient(
+    ui.painter().rect_filled(full, CornerRadius::ZERO, BG);
+    paint_vertical_gradient_3(
         ui.painter(),
-        egui::Rect::from_min_size(full.min, vec2(full.width(), 220.0)),
-        purple,
-        dark_bg,
+        Rect::from_min_size(full.min, vec2(full.width(), 220.0)),
+        PURPLE,
+        PURPLE_MID,
+        BG,
     );
 
-    let scroll_out = ScrollArea::vertical().id_salt("qwik_wallet_scroll").show(ui, |ui| {
-        egui::Frame::new().inner_margin(16.0).show(ui, |ui| {
-            // Balance Card
-            egui::Frame::new()
+    let scroll_out = ScrollArea::vertical().id_salt("qwik_scroll").show(ui, |ui| {
+        egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
+            // Balance Card (exact RN glass card with diagonal blue/indigo/purple tint, radius 28)
+            let bal_frame = egui::Frame::new()
                 .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 20))
-                .corner_radius(26.0)
-                .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 28)))
-                .inner_margin(20.0)
+                .corner_radius(28.0)
+                .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 26)))
+                .inner_margin(24.0)
                 .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    // Diagonal tint background
+                    let card_r = ui.max_rect().expand(24.0);
+                    paint_diagonal_gradient(
+                        ui.painter(),
+                        card_r,
+                        Color32::from_rgba_unmultiplied(33, 150, 243, 38),
+                        Color32::from_rgba_unmultiplied(63, 81, 181, 26),
+                        Color32::from_rgba_unmultiplied(156, 39, 176, 13),
+                        Color32::from_rgba_unmultiplied(63, 81, 181, 20),
+                    );
+
+                    // Header row: flash badge + Qwik Balance + ellipsis btn
                     ui.horizontal(|ui| {
-                        let (ir, _) = ui.allocate_exact_size(vec2(44.0, 44.0), Sense::hover());
-                        ui.painter().rect_filled(ir, CornerRadius::same(14), alpha(purple, 42));
-                        paint_icon(ui.painter(), Icon::Flash, ir.center(), 22.0, purple);
-                        ui.label(RichText::new(s.qwik_balance).size(19.0).strong().color(Color32::WHITE));
+                        let (fr, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
+                        ui.painter().rect_filled(fr, CornerRadius::same(16), Color32::from_rgba_unmultiplied(24, 12, 48, 86));
+                        ui.painter().rect_stroke(fr, CornerRadius::same(16), Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 42)), egui::StrokeKind::Inside);
+                        paint_icon(ui.painter(), Icon::Flash, fr.center(), 24.0, Color32::from_rgb(233, 213, 255));
+                        ui.add_space(6.0);
+                        ui.label(bold_text(s.qwik_balance, 20.0, Color32::WHITE));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui
-                                .add(egui::Button::new(RichText::new("•••").color(Color32::WHITE)).fill(Color32::from_rgba_unmultiplied(255, 255, 255, 25)).corner_radius(10.0))
-                                .clicked()
-                            {
+                            let (mr, mr_resp) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::click());
+                            ui.painter().rect_filled(mr, CornerRadius::same(12), Color32::from_rgba_unmultiplied(255, 255, 255, 26));
+                            paint_icon(ui.painter(), Icon::Ellipsis, mr.center(), 20.0, Color32::WHITE);
+                            if mr_resp.clicked() {
                                 state.open_overlay(Overlay::QwikGraph);
                             }
                         });
                     });
-                    ui.add_space(16.0);
+
+                    ui.add_space(18.0);
                     ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new(format_commas(state.data.qwik_balance.max(0) as u64))
-                                .size(44.0)
-                                .strong()
-                                .color(Color32::WHITE),
-                        );
-                        ui.label(RichText::new("QC").size(24.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 175)));
+                        ui.label(bold_text(format_commas(state.data.qwik_balance.max(0) as u64), 48.0, Color32::WHITE));
+                        ui.label(RichText::new(" QC").size(26.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 178)));
                     });
+                    ui.add_space(2.0);
                     ui.horizontal(|ui| {
                         let fiat = (state.data.qwik_balance as f64) * state.qwik_value;
-                        ui.label(
-                            RichText::new(format!("~ ₹{fiat:.2}"))
-                                .size(15.0)
-                                .color(Color32::from_rgba_unmultiplied(255, 255, 255, 175)),
-                        );
+                        ui.label(RichText::new(format!("~ ₹{fiat:.2}")).size(16.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 178)));
+                        ui.add_space(6.0);
                         let is_pos = state.qwik_change_pct >= 0.0;
-                        let ch_color = if is_pos { Color32::from_rgb(76, 175, 80) } else { Color32::from_rgb(255, 87, 34) };
+                        let ch_c = if is_pos { GREEN } else { ORANGE };
                         let sign = if is_pos { "+" } else { "-" };
                         if ui
                             .add(
-                                egui::Button::new(RichText::new(format!("{sign}{:.1}%", state.qwik_change_pct.abs())).color(ch_color).strong())
-                                    .fill(alpha(ch_color, 40))
+                                egui::Button::new(bold_text(format!("{sign}{:.1}%", state.qwik_change_pct.abs()), 13.0, ch_c))
+                                    .fill(alpha(ch_c, 38))
                                     .corner_radius(12.0),
                             )
                             .clicked()
@@ -79,84 +95,85 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                             state.open_overlay(Overlay::QwikGraph);
                         }
                     });
-                    ui.add_space(18.0);
+
+                    ui.add_space(22.0);
+                    let is_dark = state.data.is_dark_theme;
                     let bw = ((ui.available_width() - 10.0) * 0.5).max(100.0);
+                    let action_btn = |ui: &mut Ui, ic: Icon, label: &str, primary: bool| -> bool {
+                        let (r, resp) = ui.allocate_exact_size(vec2(bw, 54.0), Sense::click());
+                        if primary {
+                            ui.painter().rect_filled(r.translate(vec2(0.0, 4.0)), CornerRadius::same(16), alpha(PURPLE, 70));
+                            ui.painter().rect_filled(r, CornerRadius::same(16), PURPLE);
+                        } else {
+                            ui.painter().rect_filled(r, CornerRadius::same(16), Color32::from_rgba_unmultiplied(255, 255, 255, 26));
+                            ui.painter().rect_stroke(r, CornerRadius::same(16), Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 51)), egui::StrokeKind::Inside);
+                        }
+                        let galley = ui.painter().layout_no_wrap(label.to_owned(), bold_font(16.0), Color32::WHITE);
+                        let total = 32.0 + 8.0 + galley.size().x;
+                        let sx = r.center().x - total * 0.5;
+                        let ir = Rect::from_center_size(pos2(sx + 16.0, r.center().y), vec2(32.0, 32.0));
+                        ui.painter().rect_filled(ir, CornerRadius::same(12), Color32::from_rgba_unmultiplied(255, 255, 255, if is_dark { 38 } else { 56 }));
+                        paint_icon(ui.painter(), ic, ir.center(), 18.0, Color32::WHITE);
+                        ui.painter().galley(pos2(ir.right() + 8.0, r.center().y - galley.size().y * 0.5), galley, Color32::WHITE);
+                        resp.clicked()
+                    };
+
                     ui.horizontal(|ui| {
-                        if pill_button(ui, bw, 46.0, purple, Color32::WHITE, None, Some(Icon::Plus), s.buy, 14.0).clicked() {
+                        if action_btn(ui, Icon::Plus, s.buy, true) {
                             state.open_overlay(Overlay::TradeQwik(TradeMode::Buy));
                         }
-                        if pill_button(
-                            ui, bw, 46.0,
-                            Color32::from_rgba_unmultiplied(255, 255, 255, 25), Color32::WHITE,
-                            Some(Color32::from_rgba_unmultiplied(255, 255, 255, 50)),
-                            Some(Icon::TrendingDown), s.sell, 14.0,
-                        ).clicked() {
+                        ui.add_space(10.0);
+                        if action_btn(ui, Icon::TrendingDown, s.sell, false) {
                             state.open_overlay(Overlay::TradeQwik(TradeMode::Sell));
                         }
                     });
-                    ui.add_space(8.0);
+                    ui.add_space(10.0);
                     ui.horizontal(|ui| {
-                        if pill_button(
-                            ui, bw, 46.0,
-                            Color32::from_rgba_unmultiplied(255, 255, 255, 25), Color32::WHITE,
-                            Some(Color32::from_rgba_unmultiplied(255, 255, 255, 50)),
-                            Some(Icon::ArrowUp), s.send, 14.0,
-                        ).clicked() {
+                        if action_btn(ui, Icon::ArrowUp, s.send, false) {
                             state.open_overlay(Overlay::SendQwik);
                         }
-                        if pill_button(
-                            ui, bw, 46.0,
-                            Color32::from_rgba_unmultiplied(255, 255, 255, 25), Color32::WHITE,
-                            Some(Color32::from_rgba_unmultiplied(255, 255, 255, 50)),
-                            Some(Icon::ArrowDown), s.receive, 14.0,
-                        ).clicked() {
-                            state.show_toast("Receive QC", "Share your wallet ID to receive QC (coming soon).", false);
+                        ui.add_space(10.0);
+                        if action_btn(ui, Icon::ArrowDown, s.receive, false) {
+                            state.show_toast("Coming Soon", "Receive feature will be available soon!", false);
                         }
                     });
                 });
+            let _ = bal_frame;
+            ui.add_space(20.0);
 
-            ui.add_space(16.0);
-
-            // Contacts
-            dark_card(ui, |ui| {
-                ui.label(RichText::new("Contacts").size(17.5).strong().color(Color32::WHITE));
-                ui.add_space(10.0);
-                ScrollArea::horizontal().id_salt("contacts_strip").show(ui, |ui| {
+            // Contacts glassCard (radius 28, padding 24, 60x60 avatars with 2px purple border)
+            glass_card(ui, |ui| {
+                ui.label(bold_text("Contacts", 18.0, Color32::WHITE));
+                ui.add_space(14.0);
+                ScrollArea::horizontal().id_salt("qwik_contacts").show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        for (username, query) in QWIK_CONTACTS {
-                            let url = query_url(query, false);
-                            let (slot, resp) = ui.allocate_exact_size(vec2(86.0, 86.0), Sense::click());
-                            let av = egui::Rect::from_center_size(pos2(slot.center().x, slot.top() + 30.0), vec2(56.0, 56.0));
-                            paint_cached_image(ui, loader, &url, av, 28.0, 255, 160, Color32::from_rgb(45, 45, 45));
-                            ui.painter().circle_stroke(av.center(), 28.0, Stroke::new(2.0, purple));
-                            ui.painter().text(
-                                pos2(slot.center().x, slot.bottom() - 12.0),
-                                Align2::CENTER_CENTER,
-                                username,
-                                FontId::proportional(11.5),
-                                Color32::WHITE,
-                            );
+                        ui.spacing_mut().item_spacing = vec2(16.0, 0.0);
+                        for (handle, img_q) in QWIK_CONTACTS {
+                            let (cr, resp) = ui.allocate_exact_size(vec2(86.0, 88.0), Sense::click());
+                            let av = Rect::from_center_size(pos2(cr.center().x, cr.top() + 30.0), vec2(60.0, 60.0));
+                            paint_cached_image(ui, loader, &query_url(img_q, false), av, 30.0, 255, 160, Color32::from_rgba_unmultiplied(255, 255, 255, 26));
+                            ui.painter().circle_stroke(av.center(), 30.0, Stroke::new(2.0, PURPLE));
+                            ui.painter().text(pos2(cr.center().x, cr.bottom() - 10.0), Align2::CENTER_CENTER, handle, FontId::proportional(12.0), Color32::WHITE);
                             if resp.clicked() {
-                                state.send_address = (*username).to_owned();
+                                state.send_address = (*handle).to_owned();
                                 state.open_overlay(Overlay::SendQwik);
                             }
                         }
                     });
                 });
             });
+            ui.add_space(20.0);
 
-            ui.add_space(16.0);
-
-            // Recent Activity
-            dark_card(ui, |ui| {
+            // Recent Activity glassCard
+            glass_card(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(s.recent_activity).size(17.5).strong().color(Color32::WHITE));
+                    ui.label(bold_text(s.recent_activity, 18.0, Color32::WHITE));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .add(
-                                egui::Button::new(RichText::new(s.see_all).size(12.5).color(purple))
-                                    .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 24))
-                                    .corner_radius(16.0),
+                                egui::Button::new(RichText::new(s.see_all).size(13.0).color(PURPLE))
+                                    .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 26))
+                                    .corner_radius(20.0),
                             )
                             .clicked()
                         {
@@ -164,17 +181,22 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                         }
                     });
                 });
-                ui.add_space(10.0);
+                ui.add_space(12.0);
                 if state.data.qwik_transactions.is_empty() {
-                    ui.label(
-                        RichText::new("No Qwik activity yet. Buy, sell, or send QC to get started.")
-                            .size(13.5)
-                            .color(Color32::from_rgba_unmultiplied(255, 255, 255, 140)),
-                    );
+                    ui.vertical_centered(|ui| {
+                        ui.add_space(8.0);
+                        ui.label(
+                            RichText::new("No Qwik activity yet. Try buying, selling, or sending QC.")
+                                .size(14.0)
+                                .color(Color32::from_rgba_unmultiplied(255, 255, 255, 140)),
+                        );
+                        ui.add_space(8.0);
+                    });
                 } else {
-                    for tx in state.data.qwik_transactions.iter().take(4) {
-                        let credit = tx.amount_delta >= 0;
-                        let tc = if credit { Color32::from_rgb(76, 175, 80) } else { Color32::from_rgb(255, 87, 34) };
+                    let count = state.data.qwik_transactions.len().min(4);
+                    for (i, tx) in state.data.qwik_transactions.iter().take(4).enumerate() {
+                        let credit = tx.amount_delta > 0;
+                        let col = if credit { GREEN } else { ORANGE };
                         let ic = if tx.description.starts_with("Purchase") {
                             Icon::Cart
                         } else if credit {
@@ -183,209 +205,295 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                             Icon::ArrowUp
                         };
                         ui.horizontal(|ui| {
-                            let (ir, _) = ui.allocate_exact_size(vec2(42.0, 42.0), Sense::hover());
-                            ui.painter().circle_filled(ir.center(), 21.0, Color32::from_rgba_unmultiplied(255, 255, 255, 22));
-                            paint_icon(ui.painter(), ic, ir.center(), 20.0, tc);
+                            let (ir, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
+                            ui.painter().circle_filled(ir.center(), 24.0, Color32::from_rgba_unmultiplied(255, 255, 255, 26));
+                            paint_icon(ui.painter(), ic, ir.center(), 22.0, col);
+                            ui.add_space(4.0);
                             ui.vertical(|ui| {
-                                ui.label(RichText::new(&tx.description).strong().color(Color32::WHITE));
-                                ui.label(RichText::new(&tx.date_label).size(11.5).color(Color32::from_rgba_unmultiplied(255, 255, 255, 130)));
+                                ui.label(RichText::new(&tx.description).size(15.0).color(Color32::WHITE));
+                                ui.label(RichText::new(&tx.date_label).size(12.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 128)));
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                let sign = if credit { "+" } else { "-" };
-                                ui.label(RichText::new(format!("{sign}{} QC", format_commas(tx.amount_delta.unsigned_abs()))).strong().color(tc));
+                                let txt = if credit {
+                                    format!("+{} QC", tx.amount_delta.unsigned_abs())
+                                } else {
+                                    format!("-{} QC", tx.amount_delta.unsigned_abs())
+                                };
+                                ui.label(bold_text(txt, 15.0, col));
                             });
                         });
-                        ui.add_space(10.0);
+                        if i + 1 < count {
+                            ui.add_space(8.0);
+                            ui.painter().line_segment(
+                                [pos2(ui.min_rect().left(), ui.cursor().top()), pos2(ui.min_rect().left() + ui.available_width(), ui.cursor().top())],
+                                Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 26)),
+                            );
+                            ui.add_space(8.0);
+                        }
                     }
                 }
             });
+            ui.add_space(20.0);
 
-            ui.add_space(16.0);
-
-            // Market Statistics (reconciled, 2-column wrapping cleanly)
-            dark_outline_card(ui, |ui| {
-                ui.label(RichText::new("Market Statistics").size(19.0).strong().color(Color32::WHITE));
-                ui.add_space(10.0);
+            // Market Statistics outlineCard with DISTINCT per-metric Ionicons!
+            let stat_icons = [
+                Icon::TrendingUp,
+                Icon::Analytics,
+                Icon::Sync,
+                Icon::Infinity,
+                Icon::Trophy,
+                Icon::People,
+                Icon::Compare,
+                Icon::Water,
+                Icon::Podium,
+                Icon::StatsChart,
+                Icon::Analytics,
+                Icon::PieChart,
+            ];
+            outline_card(ui, |ui| {
+                ui.label(bold_text("Market Statistics", 20.0, Color32::WHITE));
+                ui.add_space(14.0);
                 let col_w = ((ui.available_width() - 10.0) * 0.5).max(120.0);
-                for pair in MARKET_STATS.chunks(2) {
+                for pair in (0..MARKET_STATS.len()).step_by(2) {
                     ui.horizontal(|ui| {
-                        for (i, (label, value)) in pair.iter().enumerate() {
+                        ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                        for off in 0..2 {
+                            let idx = pair + off;
+                            if let Some(&(lbl, val)) = MARKET_STATS.get(idx) {
+                                egui::Frame::new()
+                                    .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 13))
+                                    .corner_radius(12.0)
+                                    .inner_margin(12.0)
+                                    .show(ui, |ui| {
+                                        ui.set_width((col_w - 24.0).max(80.0));
+                                        ui.horizontal(|ui| {
+                                            let (ir, _) = ui.allocate_exact_size(vec2(38.0, 38.0), Sense::hover());
+                                            ui.painter().circle_filled(ir.center(), 19.0, Color32::from_rgba_unmultiplied(0, 0, 0, 51));
+                                            paint_icon(ui.painter(), stat_icons[idx % stat_icons.len()], ir.center(), 20.0, PURPLE);
+                                            ui.vertical(|ui| {
+                                                ui.label(RichText::new(lbl).size(11.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 153)));
+                                                ui.label(bold_text(val, 14.0, Color32::WHITE));
+                                            });
+                                        });
+                                    });
+                            }
+                        }
+                    });
+                    ui.add_space(10.0);
+                }
+            });
+            ui.add_space(20.0);
+
+            // Blockchain Insights outlineCard
+            let insight_icons = [
+                Icon::Cash,
+                Icon::Document,
+                Icon::Cube,
+                Icon::Speedometer,
+                Icon::GitNetwork,
+                Icon::Key,
+                Icon::Shield,
+                Icon::Code,
+            ];
+            outline_card(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let (pr, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
+                    paint_icon(ui.painter(), Icon::Pulse, pr.center(), 24.0, Color32::WHITE);
+                    ui.label(bold_text("Blockchain Insights", 20.0, Color32::WHITE));
+                });
+                ui.add_space(14.0);
+
+                // 3-column quick row with vertical separators
+                egui::Frame::new()
+                    .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 13))
+                    .corner_radius(12.0)
+                    .inner_margin(15.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        let item_w = ((ui.available_width() - 16.0) / 3.0).max(70.0);
+                        ui.horizontal(|ui| {
+                            if quick_insight_item(ui, item_w, Icon::Timer, PURPLE, "<20ms", "Avg. Verification") {
+                                state.open_overlay(Overlay::VerificationTest);
+                            }
+                            v_sep(ui, 78.0);
+                            if quick_insight_item(ui, item_w, Icon::CloudDone, GREEN, "Active", "Network Status") {
+                                state.open_overlay(Overlay::NetworkTest);
+                            }
+                            v_sep(ui, 78.0);
+                            quick_insight_item(ui, item_w, Icon::Shield, AMBER, "99.9%", "Uptime");
+                        });
+                    });
+                ui.add_space(12.0);
+
+                egui::Frame::new()
+                    .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 13))
+                    .corner_radius(12.0)
+                    .inner_margin(14.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        for (i, (k, v)) in BLOCKCHAIN_INSIGHTS.iter().enumerate() {
                             egui::Frame::new()
-                                .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 14))
-                                .corner_radius(12.0)
+                                .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 13))
+                                .corner_radius(8.0)
                                 .inner_margin(10.0)
                                 .show(ui, |ui| {
-                                    ui.set_width((col_w - 20.0).max(80.0));
+                                    ui.set_width(ui.available_width());
                                     ui.horizontal(|ui| {
-                                        let (ir, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
-                                        ui.painter().circle_filled(ir.center(), 17.0, Color32::from_rgba_unmultiplied(0, 0, 0, 60));
-                                        paint_icon(ui.painter(), Icon::Analytics, ir.center(), 17.0, purple);
-                                        ui.vertical(|ui| {
-                                            ui.label(RichText::new(*label).size(11.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 160)));
-                                            ui.label(RichText::new(*value).size(13.5).strong().color(Color32::WHITE));
+                                        let (ir, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
+                                        ui.painter().circle_filled(ir.center(), 16.0, Color32::from_rgba_unmultiplied(0, 0, 0, 51));
+                                        paint_icon(ui.painter(), insight_icons[i % insight_icons.len()], ir.center(), 18.0, PURPLE);
+                                        ui.label(RichText::new(*k).size(13.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 178)));
+                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                            ui.label(bold_text(*v, 13.0, Color32::WHITE));
                                         });
                                     });
                                 });
-                            if i == 0 {
-                                ui.add_space(10.0);
-                            }
+                            ui.add_space(8.0);
                         }
-                    });
-                    ui.add_space(8.0);
-                }
-            });
 
-            ui.add_space(16.0);
-
-            // Blockchain Insights
-            dark_outline_card(ui, |ui| {
-                ui.horizontal(|ui| {
-                    let (ir, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-                    paint_icon(ui.painter(), Icon::Pulse, ir.center(), 22.0, Color32::WHITE);
-                    ui.label(RichText::new("Blockchain Insights").size(19.0).strong().color(Color32::WHITE));
-                });
-                ui.add_space(12.0);
-                ui.columns(3, |cols| {
-                    if quick_insight(&mut cols[0], Icon::Timer, purple, "<20ms", "Avg. Verification") {
-                        state.open_overlay(Overlay::VerificationTest);
-                    }
-                    if quick_insight(&mut cols[1], Icon::CheckCircle, Color32::from_rgb(76, 175, 80), "Active", "Network Status") {
-                        state.open_overlay(Overlay::NetworkTest);
-                    }
-                    quick_insight(&mut cols[2], Icon::Shield, Color32::from_rgb(255, 193, 7), "99.9%", "Uptime");
-                });
-                ui.add_space(12.0);
-                for (label, value) in BLOCKCHAIN_INSIGHTS {
-                    egui::Frame::new()
-                        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 14))
-                        .corner_radius(8.0)
-                        .inner_margin(10.0)
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                ui.label(RichText::new(*label).size(13.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 180)));
-                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    ui.label(RichText::new(*value).size(13.0).strong().color(Color32::WHITE));
-                                });
+                        // Network Capacity 82% bar
+                        ui.add_space(4.0);
+                        ui.horizontal(|ui| {
+                            let (ir, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
+                            ui.painter().circle_filled(ir.center(), 16.0, alpha(GREEN, 51));
+                            paint_icon(ui.painter(), Icon::Analytics, ir.center(), 18.0, GREEN);
+                            ui.label(RichText::new("Network Capacity").size(13.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 178)));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                ui.label(bold_text("82%", 13.0, Color32::WHITE));
                             });
                         });
-                    ui.add_space(6.0);
-                }
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("Network Capacity").size(13.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 180)));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new("82%").strong().color(Color32::WHITE));
+                        ui.add_space(6.0);
+                        let (tr_r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 6.0), Sense::hover());
+                        ui.painter().rect_filled(tr_r, CornerRadius::same(3), Color32::from_rgba_unmultiplied(255, 255, 255, 26));
+                        ui.painter().rect_filled(Rect::from_min_size(tr_r.min, vec2(tr_r.width() * 0.82, 6.0)), CornerRadius::same(3), GREEN);
+                        ui.add_space(10.0);
+
+                        // Active Validators row
+                        ui.horizontal(|ui| {
+                            let (ir, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
+                            ui.painter().circle_filled(ir.center(), 16.0, Color32::from_rgba_unmultiplied(0, 0, 0, 51));
+                            paint_icon(ui.painter(), Icon::People, ir.center(), 18.0, PURPLE);
+                            ui.label(RichText::new("Active Validators").size(13.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 178)));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                ui.label(bold_text("1,024", 13.0, Color32::WHITE));
+                            });
+                        });
                     });
-                });
-                let (track, _) = ui.allocate_exact_size(vec2(ui.available_width(), 7.0), Sense::hover());
-                ui.painter().rect_filled(track, CornerRadius::same(4), Color32::from_rgba_unmultiplied(255, 255, 255, 28));
-                let fill = egui::Rect::from_min_size(track.min, vec2(track.width() * 0.82, 7.0));
-                ui.painter().rect_filled(fill, CornerRadius::same(4), Color32::from_rgb(76, 175, 80));
             });
+            ui.add_space(20.0);
 
-            ui.add_space(16.0);
-
-            // Token Utility
-            dark_outline_card(ui, |ui| {
-                ui.label(RichText::new("Token Utility").size(19.0).strong().color(Color32::WHITE));
-                ui.add_space(10.0);
-                let col_w = ((ui.available_width() - 10.0) * 0.5).max(120.0);
-                let u_icons = [Icon::Pulse, Icon::Flash, Icon::Shield, Icon::Cash];
-                for (ci, pair) in TOKEN_UTILITIES.chunks(2).enumerate() {
+            // Token Utility outlineCard
+            let u_icons = [Icon::RefreshCircle, Icon::Flash, Icon::Shield, Icon::Cash];
+            outline_card(ui, |ui| {
+                ui.label(bold_text("Token Utility", 20.0, Color32::WHITE));
+                ui.add_space(14.0);
+                let col_w = ((ui.available_width() - 12.0) * 0.5).max(120.0);
+                for pair in (0..TOKEN_UTILITIES.len()).step_by(2) {
                     ui.horizontal(|ui| {
-                        for (i, (t, d)) in pair.iter().enumerate() {
-                            egui::Frame::new()
-                                .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 14))
-                                .corner_radius(12.0)
-                                .inner_margin(12.0)
-                                .show(ui, |ui| {
-                                    ui.set_width((col_w - 24.0).max(80.0));
-                                    let (ir, _) = ui.allocate_exact_size(vec2(42.0, 42.0), Sense::hover());
-                                    ui.painter().circle_filled(ir.center(), 21.0, Color32::from_rgba_unmultiplied(0, 0, 0, 60));
-                                    paint_icon(ui.painter(), u_icons[(ci * 2 + i) % 4], ir.center(), 22.0, purple);
-                                    ui.add_space(6.0);
-                                    ui.label(RichText::new(*t).strong().color(Color32::WHITE));
-                                    ui.label(RichText::new(*d).size(12.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 160)));
-                                });
-                            if i == 0 {
-                                ui.add_space(10.0);
+                        ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
+                        for off in 0..2 {
+                            let idx = pair + off;
+                            if let Some(&(title, desc)) = TOKEN_UTILITIES.get(idx) {
+                                egui::Frame::new()
+                                    .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 13))
+                                    .corner_radius(12.0)
+                                    .inner_margin(15.0)
+                                    .show(ui, |ui| {
+                                        ui.set_width((col_w - 30.0).max(80.0));
+                                        ui.vertical(|ui| {
+                                            let (ir, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
+                                            ui.painter().circle_filled(ir.center(), 24.0, Color32::from_rgba_unmultiplied(0, 0, 0, 51));
+                                            paint_icon(ui.painter(), u_icons[idx % u_icons.len()], ir.center(), 24.0, PURPLE);
+                                            ui.add_space(10.0);
+                                            ui.label(bold_text(title, 15.0, Color32::WHITE));
+                                            ui.add_space(4.0);
+                                            ui.label(RichText::new(desc).size(13.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 153)));
+                                        });
+                                    });
                             }
                         }
                     });
-                    ui.add_space(8.0);
+                    ui.add_space(12.0);
                 }
             });
+            ui.add_space(20.0);
 
-            ui.add_space(16.0);
-
-            // Benefits
-            dark_outline_card(ui, |ui| {
-                ui.label(RichText::new("Qwik Coin Benefits").size(19.0).strong().color(Color32::WHITE));
-                ui.add_space(10.0);
-                let b_icons = [Icon::Flash, Icon::Wallet, Icon::Pulse, Icon::Lock];
-                for (i, (t, d)) in QWIK_BENEFITS.iter().enumerate() {
+            // Qwik Coin Benefits outlineCard
+            let b_icons = [Icon::Flash, Icon::Wallet, Icon::TrendingUp, Icon::Lock];
+            outline_card(ui, |ui| {
+                ui.label(bold_text("Qwik Coin Benefits", 20.0, Color32::WHITE));
+                ui.add_space(14.0);
+                for (i, (title, desc)) in QWIK_BENEFITS.iter().enumerate() {
                     egui::Frame::new()
-                        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 14))
+                        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 13))
                         .corner_radius(12.0)
-                        .inner_margin(12.0)
+                        .inner_margin(15.0)
                         .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
                             ui.horizontal(|ui| {
-                                let (ir, _) = ui.allocate_exact_size(vec2(42.0, 42.0), Sense::hover());
-                                ui.painter().circle_filled(ir.center(), 21.0, Color32::from_rgba_unmultiplied(18, 18, 18, 90));
-                                paint_icon(ui.painter(), b_icons[i % 4], ir.center(), 22.0, purple);
+                                let (ir, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
+                                ui.painter().circle_filled(ir.center(), 24.0, Color32::from_rgba_unmultiplied(18, 18, 18, 76));
+                                paint_icon(ui.painter(), b_icons[i % b_icons.len()], ir.center(), 24.0, PURPLE);
+                                ui.add_space(4.0);
                                 ui.vertical(|ui| {
-                                    ui.label(RichText::new(*t).strong().color(Color32::WHITE));
-                                    ui.label(RichText::new(*d).size(12.5).color(Color32::from_rgba_unmultiplied(255, 255, 255, 175)));
+                                    ui.label(bold_text(*title, 15.0, Color32::WHITE));
+                                    ui.label(RichText::new(*desc).size(13.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 178)));
                                 });
                             });
                         });
-                    ui.add_space(8.0);
+                    ui.add_space(12.0);
                 }
             });
-
             ui.add_space(100.0);
         });
     });
 
     let cur_y = scroll_out.state.clamped_offset().y;
     let diff = cur_y - state.last_qwik_scroll_y;
-    if cur_y <= 12.0 {
+    if cur_y <= 10.0 {
         state.bottom_bar_visible = true;
     } else if diff > 10.0 {
         state.bottom_bar_visible = false;
-    } else if diff < -12.0 {
+    } else if diff < -18.0 {
         state.bottom_bar_visible = true;
     }
     state.last_qwik_scroll_y = cur_y;
 }
 
-fn dark_card(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
+fn glass_card(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
     egui::Frame::new()
         .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 20))
-        .corner_radius(24.0)
-        .inner_margin(18.0)
-        .show(ui, add);
+        .corner_radius(28.0)
+        .inner_margin(24.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add_contents(ui);
+        });
 }
 
-fn dark_outline_card(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
+fn outline_card(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
     egui::Frame::new()
-        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 24))
+        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 26))
         .corner_radius(20.0)
-        .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 45)))
-        .inner_margin(18.0)
-        .show(ui, add);
+        .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 51)))
+        .inner_margin(20.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add_contents(ui);
+        });
 }
 
-fn quick_insight(ui: &mut Ui, icon: Icon, color: Color32, val: &str, lbl: &str) -> bool {
-    let mut clicked = false;
-    ui.vertical_centered(|ui| {
-        let (ir, resp) = ui.allocate_exact_size(vec2(44.0, 44.0), Sense::click());
-        ui.painter().circle_filled(ir.center(), 22.0, alpha(color, 46));
-        paint_icon(ui.painter(), icon, ir.center(), 22.0, color);
-        if ui.label(RichText::new(val).size(15.5).strong().color(color)).clicked() || resp.clicked() {
-            clicked = true;
-        }
-        ui.label(RichText::new(lbl).size(11.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 145)));
-    });
-    clicked
+fn quick_insight_item(ui: &mut Ui, w: f32, ic: Icon, color: Color32, val: &str, lbl: &str) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(w, 84.0), Sense::click());
+    let cc = pos2(r.center().x, r.top() + 24.0);
+    ui.painter().circle_filled(cc, 22.0, alpha(color, 51));
+    paint_icon(ui.painter(), ic, cc, 24.0, color);
+    ui.painter().text(pos2(r.center().x, r.top() + 58.0), Align2::CENTER_CENTER, val, bold_font(17.0), color);
+    ui.painter().text(pos2(r.center().x, r.top() + 76.0), Align2::CENTER_CENTER, lbl, FontId::proportional(11.0), Color32::from_rgba_unmultiplied(255, 255, 255, 140));
+    resp.clicked()
+}
+
+fn v_sep(ui: &mut Ui, h: f32) {
+    let (r, _) = ui.allocate_exact_size(vec2(1.0, h), Sense::hover());
+    ui.painter().line_segment([pos2(r.center().x, r.top()), pos2(r.center().x, r.bottom())], Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 26)));
 }

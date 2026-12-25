@@ -1,18 +1,20 @@
-use egui::{Color32, FontId, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
 
-use crate::data::constants::{APP_BUILD, APP_NAME, APP_VERSION};
+use crate::data::DesignId;
+use crate::data::constants::{APP_BUILD, APP_VERSION};
 use crate::data::find_product;
 use crate::email_service::generate_otp;
-use crate::formatters::format_inr;
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
 use crate::state::{AppState, LoginStep, Overlay, ProfileTab};
 use crate::theme::{Palette, alpha};
 use crate::ui::icons::{Icon, paint_icon};
-use crate::ui::widgets::{card_frame, paint_cached_image, paint_vertical_gradient, pill_button, screen_header};
+use crate::ui::widgets::{bold_font, bold_text, paint_cached_image, paint_vertical_gradient, paint_vertical_gradient_3};
 
 const GREEN: Color32 = Color32::from_rgb(76, 175, 80);
 const RED: Color32 = Color32::from_rgb(244, 67, 54);
+const ORANGE: Color32 = Color32::from_rgb(255, 87, 34);
+const BLUE: Color32 = Color32::from_rgb(33, 150, 243);
 
 pub fn render_profile(
     ui: &mut Ui,
@@ -22,480 +24,823 @@ pub fn render_profile(
     palette: &Palette,
 ) {
     let t = tr(state.data.selected_language);
-    let rect = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(rect, 0.0, palette.bg);
+    let full = ui.available_rect_before_wrap();
+    ui.painter().rect_filled(full, CornerRadius::ZERO, if palette.is_dark { Color32::from_rgb(26, 26, 26) } else { Color32::from_rgb(245, 245, 245) });
 
-    // Theme-aware header gradient (fixes JS hardcoded orange under Space theme)
-    let hdr_rect = egui::Rect::from_min_size(rect.min, vec2(rect.width(), 196.0));
-    paint_vertical_gradient(
-        ui.painter(),
-        hdr_rect,
-        alpha(palette.accent, if palette.is_dark { 170 } else { 225 }),
-        palette.bg,
-    );
+    // Top header gradient (matches ProfileScreen.js: Farm -> orange 3-stop, else accent -> #1a1a1a)
+    let grad_r = Rect::from_min_size(full.min, vec2(full.width(), 220.0));
+    if palette.def.id == DesignId::Farm {
+        paint_vertical_gradient_3(
+            ui.painter(),
+            grad_r,
+            Color32::from_rgb(255, 69, 0),
+            Color32::from_rgb(255, 140, 0),
+            Color32::from_rgb(255, 165, 0),
+        );
+    } else {
+        paint_vertical_gradient(ui.painter(), grad_r, palette.accent, Color32::from_rgb(26, 26, 26));
+    }
 
-    let (back, edit) = screen_header(ui, t.profile, Color32::TRANSPARENT, Color32::WHITE, None, Some(Icon::Pencil));
-    if back {
+    // Header row: back arrow + centered Profile title
+    let (hdr_r, _) = ui.allocate_exact_size(vec2(full.width(), 54.0), Sense::hover());
+    let back_r = Rect::from_center_size(pos2(hdr_r.left() + 28.0, hdr_r.center().y), vec2(40.0, 40.0));
+    if ui.interact(back_r, ui.scope_id().with("prof_back"), Sense::click()).clicked() {
         state.close_overlay();
         return;
     }
-    if edit {
-        state.open_overlay(Overlay::EditProfile);
-        return;
+    paint_icon(ui.painter(), Icon::Back, back_r.center(), 24.0, Color32::WHITE);
+    ui.painter().text(hdr_r.center(), Align2::CENTER_CENTER, t.profile, bold_font(20.0), Color32::WHITE);
+
+    // Exact RN 210px Hero banner area (matches final_step_60.png!)
+    let (hero_r, _) = ui.allocate_exact_size(vec2(full.width(), 210.0), Sense::hover());
+    if let Some(ref url) = state.data.avatar_url {
+        if !url.is_empty() {
+            paint_cached_image(ui, loader, url, hero_r, 0.0, 255, 480, if palette.is_dark { Color32::from_rgb(36, 36, 36) } else { Color32::from_rgb(232, 232, 232) });
+        } else {
+            ui.painter().rect_filled(hero_r, CornerRadius::ZERO, if palette.is_dark { Color32::from_rgb(36, 36, 36) } else { Color32::from_rgb(232, 232, 232) });
+            paint_icon(ui.painter(), Icon::Person, hero_r.center(), 78.0, if palette.is_dark { Color32::from_rgb(85, 85, 85) } else { Color32::from_rgb(170, 170, 170) });
+        }
+    } else {
+        ui.painter().rect_filled(hero_r, CornerRadius::ZERO, if palette.is_dark { Color32::from_rgb(36, 36, 36) } else { Color32::from_rgb(232, 232, 232) });
+        paint_icon(ui.painter(), Icon::Person, hero_r.center(), 78.0, if palette.is_dark { Color32::from_rgb(85, 85, 85) } else { Color32::from_rgb(170, 170, 170) });
+    }
+    paint_vertical_gradient(
+        ui.painter(),
+        Rect::from_min_max(pos2(hero_r.left(), hero_r.bottom() - 100.0), hero_r.max),
+        Color32::TRANSPARENT,
+        Color32::from_rgba_unmultiplied(0, 0, 0, 204),
+    );
+
+    // Floating top-right edit pencil circle (40x40 dark)
+    let edit_r = Rect::from_center_size(pos2(hero_r.right() - 36.0, hero_r.top() + 36.0), vec2(40.0, 40.0));
+    ui.painter().circle_filled(edit_r.center(), 20.0, Color32::from_rgba_unmultiplied(0, 0, 0, 128));
+    paint_icon(ui.painter(), Icon::Pencil, edit_r.center(), 20.0, Color32::WHITE);
+    if ui.interact(edit_r, ui.scope_id().with("prof_edit"), Sense::click()).clicked() {
+        state.edit_menu_open = true;
     }
 
-    ScrollArea::vertical().show(ui, |ui| {
-        egui::Frame::new()
-            .inner_margin(egui::Margin::symmetric(16, 4))
-            .show(ui, |ui| {
-                // Avatar & identity card
-                ui.vertical_centered(|ui| {
-                    let (av_rect, _) = ui.allocate_exact_size(vec2(78.0, 78.0), Sense::hover());
-                    if let Some(ref url) = state.data.avatar_url {
-                        if !url.is_empty() {
-                            paint_cached_image(ui, loader, url, av_rect, 39.0, 255, 220, alpha(Color32::WHITE, 45));
-                        } else {
-                            ui.painter().circle_filled(av_rect.center(), 39.0, alpha(Color32::WHITE, 50));
-                            paint_icon(ui.painter(), Icon::Person, av_rect.center(), 42.0, Color32::WHITE);
-                        }
-                    } else {
-                        ui.painter().circle_filled(av_rect.center(), 39.0, alpha(Color32::WHITE, 50));
-                        paint_icon(ui.painter(), Icon::Person, av_rect.center(), 42.0, Color32::WHITE);
-                    }
-                    ui.painter().circle_stroke(av_rect.center(), 39.0, Stroke::new(2.0, Color32::WHITE));
-                    ui.add_space(8.0);
-                    ui.label(RichText::new(&state.data.account_name).size(20.0).strong().color(palette.text_strong));
-                    let email_txt = if state.data.account_email.is_empty() {
-                        "Tap below to sign in or continue as guest"
-                    } else {
-                        &state.data.account_email
-                    };
-                    ui.label(RichText::new(email_txt).size(12.0).color(palette.text_muted));
-                });
+    // Left-aligned bold 22px account name at bottom of hero
+    let name_pos = pos2(hero_r.left() + 20.0, hero_r.bottom() - 28.0);
+    if state.editing_name_inline {
+        let ir = Rect::from_min_size(pos2(hero_r.left() + 20.0, hero_r.bottom() - 48.0), vec2(hero_r.width() - 40.0, 34.0));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(ir));
+        let r = child.add(
+            egui::TextEdit::singleline(&mut state.edit_name_buf)
+                .font(bold_font(22.0))
+                .text_color(Color32::WHITE)
+                .desired_width(ir.width()),
+        );
+        if r.lost_focus() {
+            let trimmed = state.edit_name_buf.trim();
+            if !trimmed.is_empty() {
+                state.data.account_name = trimmed.to_owned();
+                state.persist();
+            }
+            state.editing_name_inline = false;
+        }
+    } else {
+        ui.painter().text(name_pos, Align2::LEFT_CENTER, &state.data.account_name, bold_font(22.0), Color32::WHITE);
+    }
 
-                ui.add_space(16.0);
-                // Tabs
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
-                    let w = (ui.available_width() - 16.0) / 3.0;
-                    for (pt, lbl) in [
-                        (ProfileTab::Orders, t.orders),
-                        (ProfileTab::Wishlist, t.wishlist),
-                        (ProfileTab::Account, t.account),
-                    ] {
-                        let active = tab == pt;
-                        let bg = if active { palette.accent } else { palette.surface };
-                        let fg = if active { Color32::WHITE } else { palette.text };
-                        if pill_button(ui, w, 38.0, bg, fg, Some(palette.border), None, lbl, 19.0).clicked() {
-                            state.overlay = Overlay::Profile(pt);
-                        }
-                    }
-                });
+    // Overlapping rounded sheet (marginTop: -10, borderTopRadius: 30, padding: 20)
+    let sheet_rect = Rect::from_min_max(pos2(full.left(), hero_r.bottom() - 10.0), full.max);
+    ui.painter().rect_filled(sheet_rect, CornerRadius { nw: 30, ne: 30, sw: 0, se: 0 }, palette.surface);
 
-                ui.add_space(14.0);
-                match tab {
-                    ProfileTab::Orders => render_orders_tab(ui, state, loader, palette),
-                    ProfileTab::Wishlist => render_wishlist_tab(ui, state, loader, palette),
-                    ProfileTab::Account => render_account_tab(ui, state, loader, palette),
-                }
-                ui.add_space(32.0);
-            });
+    ui.scope_builder(egui::UiBuilder::new().max_rect(sheet_rect.shrink2(vec2(20.0, 18.0))), |ui| {
+        // Segmented pill tab trough (#000 dark / #F5F5F5 light, radius 25, padding 5)
+        let tab_h = 48.0;
+        let (tr, _) = ui.allocate_exact_size(vec2(ui.available_width(), tab_h), Sense::hover());
+        ui.painter().rect_filled(tr, CornerRadius::same(24), if palette.is_dark { Color32::BLACK } else { Color32::from_rgb(245, 245, 245) });
+        let slot_w = (tr.width() - 10.0) / 3.0;
+        for (i, (pt, lbl)) in [
+            (ProfileTab::Orders, t.orders),
+            (ProfileTab::Wishlist, t.wishlist),
+            (ProfileTab::Account, t.account),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let active = tab == pt;
+            let pr = Rect::from_min_size(pos2(tr.left() + 5.0 + i as f32 * slot_w, tr.top() + 5.0), vec2(slot_w, tab_h - 10.0));
+            let resp = ui.interact(pr, ui.scope_id().with(("ptab", i)), Sense::click());
+            if active {
+                ui.painter().rect_filled(pr, CornerRadius::same(19), palette.accent);
+            }
+            let fg = if active {
+                if palette.is_dark { Color32::BLACK } else { Color32::WHITE }
+            } else if palette.is_dark {
+                Color32::from_rgb(204, 204, 204)
+            } else {
+                Color32::from_rgb(51, 51, 51)
+            };
+            ui.painter().text(pr.center(), Align2::CENTER_CENTER, lbl, bold_font(14.0), fg);
+            if resp.clicked() {
+                state.overlay = Overlay::Profile(pt);
+            }
+        }
+        ui.add_space(16.0);
+
+        ScrollArea::vertical().id_salt("profile_tab_scroll").show(ui, |ui| {
+            match tab {
+                ProfileTab::Orders => render_orders_tab(ui, state, loader, palette),
+                ProfileTab::Wishlist => render_wishlist_tab(ui, state, loader, palette),
+                ProfileTab::Account => render_account_tab(ui, state, loader, palette),
+            }
+            ui.add_space(28.0);
+        });
     });
+
+    // EditProfileSheet bottom sheet overlay
+    if state.edit_menu_open {
+        let backdrop = ui.interact(full, ui.scope_id().with("ep_bg"), Sense::click());
+        ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, 128));
+        let sh = 310.0;
+        let sr = Rect::from_min_max(pos2(full.left(), full.bottom() - sh), full.max);
+        ui.painter().rect_filled(sr, CornerRadius { nw: 30, ne: 30, sw: 0, se: 0 }, palette.surface);
+        if backdrop.clicked() && ui.input(|i| i.pointer.interact_pos().is_some_and(|p| p.y < sr.top())) {
+            state.edit_menu_open = false;
+        }
+        ui.scope_builder(egui::UiBuilder::new().max_rect(sr.shrink(20.0)), |ui| {
+            let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 12.0), Sense::hover());
+            ui.painter().rect_filled(Rect::from_center_size(hr.center(), vec2(40.0, 4.0)), CornerRadius::same(2), if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(221, 221, 221) });
+            ui.add_space(8.0);
+            ui.label(bold_text("Edit Profile", 24.0, palette.text));
+            ui.add_space(12.0);
+            for (ic, title, sub, code) in [
+                (Icon::TextAa, "Change Name", "Update your display name", 0u8),
+                (Icon::Images, "Change Profile Picture", "Set an avatar image URL", 1u8),
+                (Icon::Video, "Change Profile Video", "Upload a new profile video", 2u8),
+            ] {
+                let r = egui::Frame::new()
+                    .fill(if palette.is_dark { Color32::from_rgb(42, 42, 42) } else { Color32::from_rgb(245, 245, 245) })
+                    .corner_radius(15.0)
+                    .inner_margin(14.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            let (ir, _) = ui.allocate_exact_size(vec2(46.0, 46.0), Sense::hover());
+                            ui.painter().circle_filled(ir.center(), 23.0, palette.accent_tint20);
+                            paint_icon(ui.painter(), ic, ir.center(), 22.0, palette.accent);
+                            ui.vertical(|ui| {
+                                ui.label(bold_text(title, 16.0, palette.text));
+                                ui.label(RichText::new(sub).size(13.0).color(palette.text_subtle));
+                            });
+                        });
+                    })
+                    .response
+                    .interact(Sense::click());
+                if r.clicked() {
+                    state.edit_menu_open = false;
+                    match code {
+                        0 => {
+                            state.edit_name_buf = state.data.account_name.clone();
+                            state.editing_name_inline = true;
+                        }
+                        1 => state.open_overlay(Overlay::EditProfile),
+                        _ => state.show_toast("Coming Soon", "Video avatars are coming soon on Rust native.", false),
+                    }
+                }
+                ui.add_space(10.0);
+            }
+        });
+    }
 }
 
 fn render_orders_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
     if state.data.orders.is_empty() {
-        empty_placeholder(ui, Icon::Receipt, "No orders yet", "Place an order from your cart to track deliveries here.", palette);
+        ui.vertical_centered(|ui| {
+            ui.add_space(60.0);
+            ui.label(bold_text("No order history found", 18.0, palette.text_subtle));
+        });
         return;
     }
     let orders = state.data.orders.clone();
     for (idx, order) in orders.iter().enumerate() {
-        card_frame(palette, state.data.selected_ui, palette.surface, 16).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            let resp = ui
-                .horizontal(|ui| {
-                    if let Some(first) = order.items.first() {
-                        let (ir, _) = ui.allocate_exact_size(vec2(52.0, 52.0), Sense::hover());
-                        paint_cached_image(ui, loader, &query_url(&first.image_query, false), ir, 10.0, 255, 160, palette.surface_subtle);
-                    }
+        let is_qwik = order.payment_method == crate::data::PaymentMethod::Qwik;
+        let card_resp = egui::Frame::new()
+            .fill(palette.surface)
+            .corner_radius(20.0)
+            .stroke(Stroke::new(1.0, palette.border))
+            .inner_margin(18.0)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    let (ir, _) = ui.allocate_exact_size(vec2(46.0, 46.0), Sense::hover());
+                    ui.painter().rect_filled(ir, CornerRadius::same(14), if is_qwik { Color32::from_rgb(227, 242, 253) } else { Color32::from_rgb(255, 243, 224) });
+                    paint_icon(
+                        ui.painter(),
+                        if is_qwik { Icon::Flash } else if order.payment_method == crate::data::PaymentMethod::Crypto { Icon::Bitcoin } else { Icon::Card },
+                        ir.center(),
+                        22.0,
+                        if is_qwik { BLUE } else { Color32::from_rgb(255, 152, 0) },
+                    );
                     ui.vertical(|ui| {
-                        ui.label(RichText::new(&order.id).size(13.0).strong().color(palette.text_strong));
-                        ui.label(
-                            RichText::new(format!("{} • {} items", order.date_label, order.items.len()))
-                                .size(12.0)
-                                .color(palette.text_muted),
-                        );
-                        ui.label(
-                            RichText::new(format!("Est. Delivery: {}", order.delivery_date_label))
-                                .size(11.0)
-                                .color(GREEN),
-                        );
+                        ui.label(bold_text(format!("Order #{}", order.id), 16.0, palette.text));
+                        ui.label(RichText::new(&order.date_label).size(13.0).color(palette.text_muted));
                     });
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new(format_inr(order.total)).size(15.0).strong().color(palette.accent));
+                });
+                ui.add_space(12.0);
+                // Horizontal thumbnail strip
+                egui::Frame::new().fill(palette.surface_elevated).corner_radius(14.0).inner_margin(10.0).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ScrollArea::horizontal().id_salt(("ord_strip", idx)).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
+                            for item in &order.items {
+                                ui.allocate_ui(vec2(72.0, 68.0), |ui| {
+                                    ui.vertical_centered(|ui| {
+                                        let (tr, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
+                                        paint_cached_image(ui, loader, &query_url(&item.image_query, palette.is_dark), tr, 10.0, 255, 160, Color32::WHITE);
+                                        ui.add(egui::Label::new(RichText::new(&item.name).size(11.0).color(palette.text_subtle)).truncate());
+                                    });
+                                });
+                            }
+                        });
                     });
-                })
-                .response
-                .interact(Sense::click());
-            if resp.clicked() {
-                state.open_overlay(Overlay::OrderDetails(idx));
-            }
-        });
-        ui.add_space(10.0);
+                });
+                ui.add_space(12.0);
+                // Tinted footer bar with total + Details > pill
+                egui::Frame::new()
+                    .fill(if palette.is_dark { palette.accent_tint10 } else { palette.soft_bg })
+                    .corner_radius(14.0)
+                    .inner_margin(12.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            let (wr, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+                            paint_icon(ui.painter(), Icon::Wallet, wr.center(), 18.0, palette.accent);
+                            ui.label(bold_text(format!("₹{}", order.total), 18.0, palette.accent));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                egui::Frame::new().fill(palette.accent).corner_radius(12.0).inner_margin(egui::Margin::symmetric(12, 6)).show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.label(bold_text("Details", 13.0, Color32::WHITE));
+                                        let (cr, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                                        paint_icon(ui.painter(), Icon::ChevronRight, cr.center(), 14.0, Color32::WHITE);
+                                    });
+                                });
+                            });
+                        });
+                    });
+            })
+            .response
+            .interact(Sense::click());
+        if card_resp.clicked() {
+            state.open_overlay(Overlay::OrderDetails(idx));
+        }
+        ui.add_space(14.0);
     }
 }
 
 fn render_wishlist_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
     if state.data.wishlist_ids.is_empty() {
-        empty_placeholder(ui, Icon::HeartOutline, "Your wishlist is empty", "Tap the heart on any product to save it here.", palette);
+        ui.vertical_centered(|ui| {
+            ui.add_space(50.0);
+            let (ir, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
+            paint_icon(ui.painter(), Icon::HeartOutline, ir.center(), 58.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 51) } else { Color32::from_rgb(221, 221, 221) });
+            ui.add_space(12.0);
+            ui.label(bold_text("Your Wishlist is Empty", 18.0, palette.text));
+            ui.label(RichText::new("Add items to your wishlist by tapping the heart icon on products you love").size(14.0).color(palette.text_subtle));
+        });
         return;
     }
     let ids = state.data.wishlist_ids.clone();
     for id in ids {
         if let Some(p) = find_product(&id) {
-            card_frame(palette, state.data.selected_ui, palette.surface, 14).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.horizontal(|ui| {
-                    let (ir, ir_resp) = ui.allocate_exact_size(vec2(56.0, 56.0), Sense::click());
-                    paint_cached_image(ui, loader, &query_url(p.image_query, false), ir, 10.0, 255, 180, palette.surface_subtle);
+            egui::Frame::new()
+                .fill(palette.surface_elevated)
+                .corner_radius(20.0)
+                .stroke(Stroke::new(1.0, palette.border))
+                .inner_margin(0.0)
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    let (ir, ir_resp) = ui.allocate_exact_size(vec2(ui.available_width(), 190.0), Sense::click());
+                    paint_cached_image(ui, loader, &query_url(p.image_query, palette.is_dark), ir, 20.0, 255, 480, Color32::from_rgb(38, 38, 38));
                     if ir_resp.clicked() {
                         state.open_overlay(Overlay::ProductDetails(p.id));
                     }
-                    ui.vertical(|ui| {
-                        ui.label(RichText::new(p.name).size(14.0).strong().color(palette.text_strong));
-                        ui.label(RichText::new(format!("{} • {}", format_inr(p.discounted_price()), p.volume)).size(12.0).color(palette.accent));
-                    });
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if pill_button(ui, 38.0, 34.0, alpha(RED, 28), RED, None, Some(Icon::Trash), "", 10.0).clicked() {
-                            state.toggle_wishlist(p);
-                        }
-                        if pill_button(ui, 64.0, 34.0, palette.accent, Color32::WHITE, None, Some(Icon::Cart), "", 10.0).clicked() {
-                            state.add_or_increment_cart(p);
-                        }
+                    egui::Frame::new().inner_margin(14.0).show(ui, |ui| {
+                        ui.label(bold_text(p.name, 18.0, palette.text));
+                        ui.add_space(4.0);
+                        ui.label(bold_text(format!("₹{}", p.discounted_price()), 16.0, palette.accent));
+                        ui.add_space(12.0);
+                        let bw = ((ui.available_width() - 10.0) * 0.5).max(100.0);
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                            if icon_pill(ui, bw, 42.0, if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(245, 245, 245) }, ORANGE, None, Icon::HeartDislike, "Remove", 12.0) {
+                                state.toggle_wishlist(p);
+                            }
+                            if icon_pill(ui, bw, 42.0, palette.accent, Color32::WHITE, None, Icon::Cart, "Move to Cart", 12.0) {
+                                state.add_or_increment_cart(p);
+                                state.toggle_wishlist(p);
+                            }
+                        });
                     });
                 });
-            });
-            ui.add_space(8.0);
+            ui.add_space(14.0);
         }
     }
 }
 
 fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
     let t = tr(state.data.selected_language);
-    let logged_in = !state.data.account_email.is_empty();
+    ui.label(bold_text("Account Information", 20.0, palette.text));
+    ui.add_space(14.0);
 
-    if !logged_in {
-        card_frame(palette, state.data.selected_ui, palette.surface, 16).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.label(RichText::new("Account Access").size(16.0).strong().color(palette.text_strong));
-            ui.label(RichText::new("Sign in with email OTP or continue as a guest.").size(12.0).color(palette.text_muted));
-            ui.add_space(10.0);
-            if pill_button(ui, ui.available_width(), 44.0, palette.accent, Color32::WHITE, None, Some(Icon::Mail), "Sign In / Create Account", 22.0).clicked() {
-                state.open_overlay(Overlay::Signup);
-            }
-        });
-        ui.add_space(12.0);
-    }
-
-    // Settings navigation rows
-    let rows: &[(Icon, &str, &str, u8)] = &[
-        (Icon::Brush, t.choose_theme, palette.def.name, 0),
-        (Icon::Language, t.language_settings, state.data.selected_language.label(), 1),
-        (Icon::Bell, t.notifications, "Manage alert preferences", 2),
-        (Icon::Pencil, "Edit Profile", "Update name & avatar", 3),
-    ];
-    for (ic, title, sub, code) in rows {
-        let resp = card_frame(palette, state.data.selected_ui, palette.surface, 14)
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.horizontal(|ui| {
-                    let (ir, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
-                    ui.painter().circle_filled(ir.center(), 17.0, palette.accent_tint10);
-                    paint_icon(ui.painter(), *ic, ir.center(), 18.0, palette.accent);
-                    ui.vertical(|ui| {
-                        ui.label(RichText::new(*title).size(14.0).strong().color(palette.text_strong));
-                        ui.label(RichText::new(*sub).size(11.0).color(palette.text_muted));
-                    });
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let (cr, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-                        paint_icon(ui.painter(), Icon::ChevronRight, cr.center(), 16.0, palette.text_muted);
+    // Exact JS Account Information card (matches final_step_60.png!)
+    let card_w = (ui.available_width() - 42.0).max(180.0);
+    egui::Frame::new()
+        .fill(palette.surface)
+        .corner_radius(22.0)
+        .stroke(Stroke::new(1.0, palette.border))
+        .inner_margin(20.0)
+        .show(ui, |ui| {
+            ui.set_width(card_w);
+            ui.horizontal(|ui| {
+                let (ar, _) = ui.allocate_exact_size(vec2(80.0, 80.0), Sense::hover());
+                ui.painter().circle_filled(ar.center(), 40.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgb(245, 245, 245) });
+                if let Some(ref url) = state.data.avatar_url {
+                    if !url.is_empty() {
+                        paint_cached_image(ui, loader, url, ar, 40.0, 255, 160, Color32::from_rgb(48, 48, 48));
+                    } else {
+                        paint_icon(ui.painter(), Icon::Person, ar.center(), 38.0, palette.icon_muted);
+                    }
+                } else {
+                    paint_icon(ui.painter(), Icon::Person, ar.center(), 38.0, palette.icon_muted);
+                }
+                ui.painter().circle_stroke(ar.center(), 40.0, Stroke::new(3.0, palette.accent));
+                ui.add_space(8.0);
+                ui.vertical(|ui| {
+                    ui.set_max_width((card_w - 96.0).max(100.0));
+                    ui.label(bold_text(&state.data.account_name, 22.0, palette.text));
+                    ui.horizontal(|ui| {
+                        let (mr, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                        paint_icon(ui.painter(), Icon::Mail, mr.center(), 15.0, palette.text_subtle);
+                        let email_txt = if state.data.account_email.is_empty() { "No email set" } else { &state.data.account_email };
+                        ui.add(egui::Label::new(RichText::new(email_txt).size(14.0).color(palette.text_subtle)).wrap());
                     });
                 });
-            })
-            .response
-            .interact(Sense::click());
-        if resp.clicked() {
-            match *code {
-                0 => state.open_overlay(Overlay::ThemeOptions),
-                1 => state.open_overlay(Overlay::Language),
-                2 => state.open_overlay(Overlay::Notifications),
-                _ => state.open_overlay(Overlay::EditProfile),
-            }
-        }
-        ui.add_space(8.0);
-    }
+            });
+            ui.add_space(16.0);
+            ui.painter().line_segment(
+                [pos2(ui.min_rect().left(), ui.cursor().top()), pos2(ui.min_rect().left() + card_w, ui.cursor().top())],
+                Stroke::new(1.0, palette.border),
+            );
+            ui.add_space(14.0);
+            let sw = card_w / 3.0;
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+                for (lbl, cnt) in [
+                    ("Orders", state.data.orders.len()),
+                    ("Wishlist", state.data.wishlist_ids.len()),
+                    ("Transactions", state.data.qwik_transactions.len()),
+                ] {
+                    ui.allocate_ui(vec2(sw, 44.0), |ui| {
+                        ui.vertical_centered(|ui| {
+                            ui.label(bold_text(cnt.to_string(), 20.0, palette.text));
+                            ui.label(RichText::new(lbl).size(13.0).color(palette.text_subtle));
+                        });
+                    });
+                }
+            });
+        });
+    ui.add_space(16.0);
 
-    // Live Image Cache Diagnostics & App Info (Rust showcase!)
+    // Exact JS Login or Sign Up card (matches final_step_60.png!)
+    egui::Frame::new()
+        .fill(palette.surface)
+        .corner_radius(22.0)
+        .stroke(Stroke::new(1.0, palette.border))
+        .inner_margin(20.0)
+        .show(ui, |ui| {
+            ui.set_width(card_w);
+            ui.label(bold_text("Login or Sign Up", 19.0, palette.text));
+            ui.add_space(14.0);
+            let bw = ((card_w - 12.0) * 0.5).max(100.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
+                if icon_pill(ui, bw, 48.0, palette.accent, Color32::WHITE, None, Icon::LogIn, "Login", 12.0) {
+                    state.login_step = LoginStep::Email;
+                    state.login_otp_input.clear();
+                    state.open_overlay(Overlay::EmailLogin);
+                }
+                if icon_pill(
+                    ui,
+                    bw,
+                    48.0,
+                    if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgb(245, 245, 245) },
+                    palette.accent,
+                    Some(palette.accent),
+                    Icon::PersonAdd,
+                    "Sign Up",
+                    12.0,
+                ) {
+                    state.open_overlay(Overlay::Signup);
+                }
+            });
+        });
+    ui.add_space(16.0);
+
+    // Exact JS Account Settings card (5 rows with tinted pill badges!)
+    let notif_badge = if state.data.account_email.is_empty() { "Setup Email" } else { "Active" };
+    let rows = [
+        (Icon::Person, "Edit Profile", "Change your name and profile picture", "Basic Info", 0u8),
+        (Icon::Bell, t.notifications, "Manage your notification preferences", notif_badge, 1u8),
+        (Icon::Lock, "Security", "Password and authentication settings", "Protected", 2u8),
+        (Icon::Language, "Language", "Change app language", state.data.selected_language.label(), 3u8),
+        (Icon::Shield, "Privacy", "Manage your privacy settings", "Standard", 4u8),
+    ];
+    egui::Frame::new()
+        .fill(palette.surface)
+        .corner_radius(22.0)
+        .stroke(Stroke::new(1.0, palette.border))
+        .inner_margin(20.0)
+        .show(ui, |ui| {
+            ui.set_width(card_w);
+            ui.label(bold_text("Account Settings", 19.0, palette.text));
+            ui.add_space(12.0);
+            let row_inner_w = (card_w - 30.0).max(150.0);
+            let txt_w = (row_inner_w - 44.0 - 24.0 - 16.0).max(80.0);
+            for (ic, title, sub, badge, code) in rows {
+                let resp = egui::Frame::new()
+                    .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 8) } else { Color32::from_rgb(248, 248, 248) })
+                    .corner_radius(16.0)
+                    .stroke(Stroke::new(1.0, palette.border))
+                    .inner_margin(14.0)
+                    .show(ui, |ui| {
+                        ui.set_width(row_inner_w);
+                        ui.horizontal(|ui| {
+                            let (ir, _) = ui.allocate_exact_size(vec2(44.0, 44.0), Sense::hover());
+                            ui.painter().circle_filled(ir.center(), 22.0, palette.accent_tint15);
+                            paint_icon(ui.painter(), ic, ir.center(), 22.0, palette.accent);
+                            ui.allocate_ui(vec2(txt_w, 44.0), |ui| {
+                                ui.vertical(|ui| {
+                                    ui.set_width(txt_w);
+                                    ui.horizontal_wrapped(|ui| {
+                                        ui.label(bold_text(title, 15.0, palette.text));
+                                        egui::Frame::new()
+                                            .fill(palette.accent_tint15)
+                                            .corner_radius(10.0)
+                                            .inner_margin(egui::Margin::symmetric(8, 2))
+                                            .show(ui, |ui| {
+                                                ui.label(bold_text(badge, 11.0, palette.accent));
+                                            });
+                                    });
+                                    ui.add(egui::Label::new(RichText::new(sub).size(12.0).color(palette.text_subtle)).wrap());
+                                });
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let (cr, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+                                paint_icon(ui.painter(), Icon::ChevronRight, cr.center(), 18.0, alpha(palette.accent, 178));
+                            });
+                        });
+                    })
+                    .response
+                    .interact(Sense::click());
+                if resp.clicked() {
+                    match code {
+                        0 => state.edit_menu_open = true,
+                        1 => state.open_overlay(Overlay::Notifications),
+                        2 => state.show_toast("Security", "Account security settings are protected.", false),
+                        3 => state.open_overlay(Overlay::Language),
+                        _ => state.show_toast("Privacy", "Standard privacy policy active.", false),
+                    }
+                }
+                ui.add_space(10.0);
+            }
+        });
+    ui.add_space(16.0);
+
+    // App Information card + live Rust image cache metrics
     let stats = loader.stats();
     let hit_rate = if stats.hits + stats.misses > 0 {
         (stats.hits as f64 / (stats.hits + stats.misses) as f64) * 100.0
     } else {
         100.0
     };
-    ui.add_space(6.0);
-    card_frame(palette, state.data.selected_ui, palette.surface, 16).show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        ui.label(RichText::new("Image Cache & Engine").size(15.0).strong().color(palette.text_strong));
-        ui.add_space(6.0);
-        info_line(ui, "Engine", "Pure Rust (egui/eframe)", palette);
-        info_line(ui, "GPU Textures (L1)", &format!("{} / 160", stats.memory_textures), palette);
-        info_line(ui, "Disk Cache (L2)", &format!("{} files • {:.2} MB", stats.disk_files, stats.disk_bytes as f64 / (1024.0 * 1024.0)), palette);
-        info_line(ui, "Cache Hit Rate", &format!("{hit_rate:.1}% ({} workers)", stats.active_workers), palette);
-        info_line(ui, "App Version", &format!("{APP_NAME} v{APP_VERSION} ({APP_BUILD})"), palette);
-        info_line(ui, "Device ID", &state.data.device_id, palette);
-        ui.add_space(10.0);
-        ui.columns(2, |cols| {
-            let w0 = cols[0].available_width();
-            if pill_button(&mut cols[0], w0, 38.0, palette.accent_tint10, palette.accent, Some(palette.accent), Some(Icon::Sparkles), "Retry Failed", 12.0).clicked() {
-                loader.retry_failed();
-                state.show_toast("Image Loader", "Queued failed images for retry.", false);
-            }
-            let w1 = cols[1].available_width();
-            if pill_button(&mut cols[1], w1, 38.0, alpha(RED, 28), RED, Some(RED), Some(Icon::Trash), "Clear Cache", 12.0).clicked() {
-                loader.clear_cache();
-                state.show_toast("Cache Cleared", "Freed L1 GPU and L2 disk image caches.", false);
-            }
+    egui::Frame::new()
+        .fill(palette.surface_subtle)
+        .corner_radius(15.0)
+        .inner_margin(15.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(bold_text("App Information", 16.0, palette.text));
+            ui.add_space(6.0);
+            info_row(ui, "Version", APP_VERSION, palette, true);
+            info_row(ui, "Build", APP_BUILD, palette, true);
+            info_row(ui, "Device ID", &state.data.device_id, palette, true);
+            info_row(ui, "Engine", "Pure Rust (egui/eframe)", palette, true);
+            info_row(
+                ui,
+                "Image Cache",
+                &format!("{} L1 | {} L2 ({:.1} MB, {:.0}% hit)", stats.memory_textures, stats.disk_files, stats.disk_bytes as f64 / (1024.0 * 1024.0), hit_rate),
+                palette,
+                false,
+            );
+            ui.add_space(10.0);
+            let bw = ((ui.available_width() - 10.0) * 0.5).max(100.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                if icon_pill(ui, bw, 36.0, palette.accent_tint10, palette.accent, Some(palette.accent), Icon::Sparkles, "Retry Failed", 10.0) {
+                    loader.retry_failed();
+                    state.show_toast("Image Loader", "Queued failed images for retry.", false);
+                }
+                if icon_pill(ui, bw, 36.0, alpha(RED, 28), RED, Some(RED), Icon::Trash, "Clear Cache", 10.0) {
+                    loader.clear_cache();
+                    state.show_toast("Cache Cleared", "Freed L1 GPU and L2 disk caches.", false);
+                }
+            });
         });
-    });
+    ui.add_space(16.0);
 
-    ui.add_space(12.0);
-    if pill_button(ui, ui.available_width(), 44.0, alpha(RED, 26), RED, Some(RED), Some(Icon::Logout), t.logout, 22.0).clicked() {
+    // Soft-red Logout button
+    if icon_pill(
+        ui,
+        ui.available_width(),
+        48.0,
+        if palette.is_dark { alpha(RED, 31) } else { Color32::from_rgb(255, 235, 238) },
+        RED,
+        None,
+        Icon::Logout,
+        t.logout,
+        15.0,
+    ) {
         state.open_overlay(Overlay::LogoutConfirm);
     }
 }
 
-fn info_line(ui: &mut Ui, k: &str, v: &str, palette: &Palette) {
+fn info_row(ui: &mut Ui, k: &str, v: &str, palette: &Palette, divider: bool) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new(k).size(12.0).color(palette.text_muted));
+        ui.label(RichText::new(k).size(13.0).color(palette.text_subtle));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(RichText::new(v).size(12.0).strong().color(palette.text_strong));
+            ui.label(bold_text(v, 13.0, palette.text));
         });
     });
-    ui.add_space(3.0);
+    if divider {
+        ui.add_space(4.0);
+        ui.painter().line_segment(
+            [pos2(ui.min_rect().left(), ui.cursor().top()), pos2(ui.min_rect().left() + ui.available_width(), ui.cursor().top())],
+            Stroke::new(1.0, palette.border),
+        );
+        ui.add_space(4.0);
+    }
 }
 
-fn empty_placeholder(ui: &mut Ui, icon: Icon, title: &str, sub: &str, palette: &Palette) {
-    ui.vertical_centered(|ui| {
-        ui.add_space(60.0);
-        let (ir, _) = ui.allocate_exact_size(vec2(54.0, 54.0), Sense::hover());
-        paint_icon(ui.painter(), icon, ir.center(), 42.0, palette.text_muted);
-        ui.add_space(10.0);
-        ui.label(RichText::new(title).size(16.0).strong().color(palette.text_strong));
-        ui.label(RichText::new(sub).size(12.0).color(palette.text_muted));
-    });
+fn icon_pill(
+    ui: &mut Ui,
+    w: f32,
+    h: f32,
+    bg: Color32,
+    fg: Color32,
+    border: Option<Color32>,
+    ic: Icon,
+    label: &str,
+    radius: f32,
+) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
+    ui.painter().rect_filled(r, CornerRadius::same(radius as u8), bg);
+    if let Some(bc) = border {
+        ui.painter().rect_stroke(r, CornerRadius::same(radius as u8), Stroke::new(2.0, bc), egui::StrokeKind::Inside);
+    }
+    let galley = ui.painter().layout_no_wrap(label.to_owned(), bold_font(15.0), fg);
+    let tw = 20.0 + 8.0 + galley.size().x;
+    let sx = r.center().x - tw * 0.5;
+    paint_icon(ui.painter(), ic, pos2(sx + 10.0, r.center().y), 19.0, fg);
+    ui.painter().galley(pos2(sx + 28.0, r.center().y - galley.size().y * 0.5), galley, fg);
+    resp.clicked()
 }
 
 pub fn render_edit_profile(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
-    let rect = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(rect, 0.0, palette.bg);
-    let (back, _) = screen_header(ui, "Edit Profile", palette.surface, palette.text_strong, Some(palette.border), None);
+    let full = ui.available_rect_before_wrap();
+    ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
+    let (back, _) = crate::ui::widgets::screen_header(ui, "Edit Profile", palette.surface, palette.text_strong, Some(palette.border_strong), None);
     if back {
         state.close_overlay();
         return;
     }
-
-    egui::Frame::new()
-        .inner_margin(egui::Margin::symmetric(18, 20))
-        .show(ui, |ui| {
-            ui.label(RichText::new("Display Name").size(13.0).color(palette.text_muted));
-            ui.add_space(4.0);
-            ui.add(
-                egui::TextEdit::singleline(&mut state.edit_name_buf)
-                    .hint_text("Your name")
-                    .desired_width(f32::INFINITY),
-            );
-            ui.add_space(14.0);
-            ui.label(RichText::new("Avatar Image URL (optional)").size(13.0).color(palette.text_muted));
-            ui.add_space(4.0);
-            ui.add(
-                egui::TextEdit::singleline(&mut state.edit_avatar_buf)
-                    .hint_text("https://...")
-                    .desired_width(f32::INFINITY),
-            );
-            ui.add_space(24.0);
-            if pill_button(ui, ui.available_width(), 48.0, palette.accent, Color32::WHITE, None, Some(Icon::Check), "Save Changes", 24.0).clicked() {
-                let name = state.edit_name_buf.trim();
-                if name.is_empty() {
-                    state.show_toast("Invalid Name", "Display name cannot be empty.", true);
-                } else {
-                    state.data.account_name = name.to_owned();
-                    let av = state.edit_avatar_buf.trim();
-                    state.data.avatar_url = if av.is_empty() { None } else { Some(av.to_owned()) };
-                    state.persist();
-                    state.show_toast("Saved", "Profile updated.", false);
-                    state.close_overlay();
-                }
+    egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
+        ui.label(RichText::new("Display Name").size(13.0).color(palette.text_muted));
+        ui.add_space(4.0);
+        ui.add(egui::TextEdit::singleline(&mut state.edit_name_buf).hint_text("Your name").desired_width(f32::INFINITY));
+        ui.add_space(14.0);
+        ui.label(RichText::new("Avatar Image URL (optional)").size(13.0).color(palette.text_muted));
+        ui.add_space(4.0);
+        ui.add(egui::TextEdit::singleline(&mut state.edit_avatar_buf).hint_text("https://...").desired_width(f32::INFINITY));
+        ui.add_space(22.0);
+        if icon_pill(ui, ui.available_width(), 48.0, palette.accent, Color32::WHITE, None, Icon::Check, "Save Changes", 14.0) {
+            let name = state.edit_name_buf.trim();
+            if name.is_empty() {
+                state.show_toast("Invalid Name", "Display name cannot be empty.", true);
+            } else {
+                state.data.account_name = name.to_owned();
+                let av = state.edit_avatar_buf.trim();
+                state.data.avatar_url = if av.is_empty() { None } else { Some(av.to_owned()) };
+                state.persist();
+                state.show_toast("Saved", "Profile updated.", false);
+                state.close_overlay();
             }
-        });
+        }
+    });
 }
 
+/// Exact JS LogoutModal: centered card, "Are you sure you want to logout?", Yes (accent) / No (muted).
 pub fn render_logout_confirm(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
-    let rect = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(0, 0, 0, 175));
-    let card_r = egui::Rect::from_center_size(rect.center(), vec2((rect.width() - 48.0).min(340.0), 220.0));
-    ui.painter().rect_filled(card_r, 20.0, palette.surface);
-    ui.painter().rect_stroke(card_r, 20.0, Stroke::new(1.0, palette.border), egui::StrokeKind::Inside);
+    let full = ui.available_rect_before_wrap();
+    ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, 128));
+    let card_r = Rect::from_center_size(full.center(), vec2((full.width() - 40.0).min(400.0), 184.0));
+    ui.painter().rect_filled(card_r, CornerRadius::same(20), palette.surface);
 
     ui.scope_builder(egui::UiBuilder::new().max_rect(card_r.shrink(20.0)), |ui| {
         ui.vertical_centered(|ui| {
-            let (ir, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
-            ui.painter().circle_filled(ir.center(), 24.0, alpha(RED, 35));
-            paint_icon(ui.painter(), Icon::Logout, ir.center(), 24.0, RED);
+            ui.label(bold_text("Are you sure you want to logout?", 20.0, palette.text));
             ui.add_space(10.0);
-            ui.label(RichText::new("Confirm Logout").size(19.0).strong().color(palette.text_strong));
-            ui.label(RichText::new("This clears local account info, cart, and order history.").size(12.0).color(palette.text_muted));
-            ui.add_space(18.0);
-            ui.columns(2, |cols| {
-                let w0 = cols[0].available_width();
-                if pill_button(&mut cols[0], w0, 42.0, palette.surface_subtle, palette.text, None, None, "Cancel", 21.0).clicked() {
-                    state.close_overlay();
-                }
-                let w1 = cols[1].available_width();
-                if pill_button(&mut cols[1], w1, 42.0, RED, Color32::WHITE, None, None, "Logout", 21.0).clicked() {
+            ui.label(RichText::new("This will clear your email and account settings.").size(14.0).color(palette.text_subtle));
+            ui.add_space(20.0);
+            let bw = ((ui.available_width() - 12.0) * 0.5).max(90.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
+                if ui.add(egui::Button::new(bold_text("Yes", 15.0, Color32::WHITE)).fill(palette.accent).corner_radius(10.0).min_size(vec2(bw, 44.0))).clicked() {
                     state.logout();
                     state.overlay = Overlay::None;
+                }
+                if ui.add(egui::Button::new(bold_text("No", 15.0, palette.text)).fill(if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(240, 240, 240) }).corner_radius(10.0).min_size(vec2(bw, 44.0))).clicked() {
+                    state.close_overlay();
                 }
             });
         });
     });
 }
 
+/// Exact JS SignupOverlay: clean surface, 80x80 icon circle, Create Account 32px, Google/Email/Phone cards, divider "or", Continue as Guest.
 pub fn render_signup(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
-    let rect = ui.available_rect_before_wrap();
-    paint_vertical_gradient(ui.painter(), rect, palette.accent, palette.bg);
-    let (back, _) = screen_header(ui, "Welcome to Quake", Color32::TRANSPARENT, Color32::WHITE, None, None);
-    if back {
+    let full = ui.available_rect_before_wrap();
+    ui.painter().rect_filled(full, CornerRadius::ZERO, palette.surface);
+
+    let close_r = Rect::from_center_size(pos2(full.right() - 32.0, full.top() + 32.0), vec2(40.0, 40.0));
+    ui.painter().circle_filled(close_r.center(), 20.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgba_unmultiplied(0, 0, 0, 15) });
+    paint_icon(ui.painter(), Icon::Close, close_r.center(), 22.0, palette.text);
+    if ui.interact(close_r, ui.scope_id().with("su_close"), Sense::click()).clicked() {
         state.close_overlay();
         return;
     }
 
-    ui.vertical_centered(|ui| {
-        ui.add_space(40.0);
-        let (ir, _) = ui.allocate_exact_size(vec2(88.0, 88.0), Sense::hover());
-        ui.painter().circle_filled(ir.center(), 44.0, alpha(Color32::WHITE, 45));
-        paint_icon(ui.painter(), Icon::Rocket, ir.center(), 46.0, Color32::WHITE);
-        ui.add_space(18.0);
-        ui.label(RichText::new("Fresh Groceries & Qwik Coin").size(22.0).strong().color(Color32::WHITE));
-        ui.label(
-            RichText::new("Sign in with Email OTP or browse immediately as a Guest.")
-                .size(13.0)
-                .color(Color32::from_rgba_unmultiplied(255, 255, 255, 215)),
-        );
-        ui.add_space(36.0);
-        let bw = (rect.width() - 48.0).min(340.0);
-        if pill_button(ui, bw, 50.0, Color32::WHITE, palette.accent, None, Some(Icon::Mail), "Continue with Email", 25.0).clicked() {
-            state.login_step = LoginStep::Email;
-            state.login_otp_input.clear();
-            state.open_overlay(Overlay::EmailLogin);
-        }
-        ui.add_space(12.0);
-        // Working Guest login (fixes JS "Coming Soon" stub!)
-        if pill_button(ui, bw, 50.0, Color32::from_rgba_unmultiplied(255, 255, 255, 36), Color32::WHITE, Some(Color32::WHITE), Some(Icon::Person), "Continue as Guest", 25.0).clicked() {
-            state.data.account_name = "Guest".to_owned();
-            state.data.account_email = "guest@quake.local".to_owned();
-            state.persist();
-            state.show_toast("Welcome", "Signed in as Guest.", false);
-            state.overlay = Overlay::None;
-        }
+    ui.scope_builder(egui::UiBuilder::new().max_rect(full.shrink(28.0)), |ui| {
+        ui.vertical_centered(|ui| {
+            ui.add_space(76.0);
+            let (ir, _) = ui.allocate_exact_size(vec2(80.0, 80.0), Sense::hover());
+            ui.painter().circle_filled(ir.center(), 40.0, palette.accent_tint20);
+            paint_icon(ui.painter(), Icon::PersonAdd, ir.center(), 38.0, palette.accent);
+            ui.add_space(24.0);
+            ui.label(bold_text("Create Account", 32.0, palette.text));
+            ui.add_space(8.0);
+            ui.label(RichText::new("Join our community and discover amazing products").size(16.0).color(palette.text_muted));
+            ui.add_space(32.0);
+
+            let opt_w = ui.available_width().min(320.0);
+            for (ic, col, lbl, code) in [
+                (Icon::Google, Color32::from_rgb(219, 68, 55), "Continue with Google", 0u8),
+                (Icon::Mail, BLUE, "Continue with Email", 1u8),
+                (Icon::Phone, GREEN, "Continue with Phone", 2u8),
+            ] {
+                let (or, resp) = ui.allocate_exact_size(vec2(opt_w, 64.0), Sense::click());
+                ui.painter().rect_filled(or, CornerRadius::same(16), if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 13) } else { Color32::WHITE });
+                ui.painter().rect_stroke(or, CornerRadius::same(16), Stroke::new(1.0, palette.border), egui::StrokeKind::Inside);
+                let ic_c = pos2(or.left() + 36.0, or.center().y);
+                ui.painter().circle_filled(ic_c, 20.0, alpha(col, 24));
+                paint_icon(ui.painter(), ic, ic_c, 20.0, col);
+                ui.painter().text(pos2(or.left() + 68.0, or.center().y), Align2::LEFT_CENTER, lbl, bold_font(16.0), palette.text);
+                paint_icon(ui.painter(), Icon::ChevronRight, pos2(or.right() - 22.0, or.center().y), 18.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 76) } else { Color32::from_rgb(153, 153, 153) });
+                if resp.clicked() {
+                    match code {
+                        1 => {
+                            state.login_step = LoginStep::Email;
+                            state.login_otp_input.clear();
+                            state.open_overlay(Overlay::EmailLogin);
+                        }
+                        0 => state.show_toast("Coming Soon", "Google sign up will be available soon!", false),
+                        _ => state.show_toast("Coming Soon", "Phone number sign up will be available soon!", false),
+                    }
+                }
+                ui.add_space(12.0);
+            }
+
+            // "or" divider
+            let (dr, _) = ui.allocate_exact_size(vec2(opt_w, 32.0), Sense::hover());
+            ui.painter().line_segment([pos2(dr.left(), dr.center().y), pos2(dr.center().x - 20.0, dr.center().y)], Stroke::new(1.0, palette.border));
+            ui.painter().text(dr.center(), Align2::CENTER_CENTER, "or", FontId::proportional(14.0), palette.text_subtle);
+            ui.painter().line_segment([pos2(dr.center().x + 20.0, dr.center().y), pos2(dr.right(), dr.center().y)], Stroke::new(1.0, palette.border));
+            ui.add_space(10.0);
+
+            if icon_pill(ui, opt_w, 54.0, palette.accent, Color32::WHITE, None, Icon::Person, "Continue as Guest", 16.0) {
+                state.data.account_name = "Guest".to_owned();
+                state.data.account_email = "guest@quake.local".to_owned();
+                state.persist();
+                state.show_toast("Welcome!", "Signed in as Guest.", false);
+                state.overlay = Overlay::None;
+            }
+            ui.add_space(24.0);
+            ui.label(
+                RichText::new("By continuing, you agree to our Terms of Service and acknowledge that you have read our Privacy Policy")
+                    .size(13.0)
+                    .color(palette.text_subtle),
+            );
+        });
     });
 }
 
+/// Exact JS EmailLoginScreen: clean surface, circular back btn, 80x80 icon circle, 32px bold title, 54px inputs/buttons.
 pub fn render_email_login(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
-    let rect = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(rect, 0.0, palette.bg);
-    let (back, _) = screen_header(ui, "Email Verification", palette.surface, palette.text_strong, Some(palette.border), None);
-    if back {
+    let full = ui.available_rect_before_wrap();
+    ui.painter().rect_filled(full, CornerRadius::ZERO, palette.surface);
+
+    let back_r = Rect::from_center_size(pos2(full.left() + 32.0, full.top() + 32.0), vec2(40.0, 40.0));
+    ui.painter().circle_filled(back_r.center(), 20.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgba_unmultiplied(0, 0, 0, 13) });
+    paint_icon(ui.painter(), Icon::Back, back_r.center(), 22.0, palette.text);
+    if ui.interact(back_r, ui.scope_id().with("el_back"), Sense::click()).clicked() {
         state.close_overlay();
         return;
     }
 
-    egui::Frame::new()
-        .inner_margin(egui::Margin::symmetric(20, 24))
-        .show(ui, |ui| match state.login_step {
-            LoginStep::Email => {
-                ui.label(RichText::new("Enter your email").size(20.0).strong().color(palette.text_strong));
-                ui.label(RichText::new("We will generate a local 6-digit demo OTP code.").size(12.0).color(palette.text_muted));
-                ui.add_space(14.0);
-                ui.add(
-                    egui::TextEdit::singleline(&mut state.login_email)
-                        .hint_text("you@example.com")
-                        .desired_width(f32::INFINITY),
-                );
-                ui.add_space(20.0);
-                if pill_button(ui, ui.available_width(), 48.0, palette.accent, Color32::WHITE, None, Some(Icon::Send), "Send OTP Code", 24.0).clicked() {
-                    if !state.login_email.contains('@') || state.login_email.trim().len() < 5 {
-                        state.show_toast("Invalid Email", "Enter a valid email address.", true);
-                    } else {
-                        let otp = generate_otp();
-                        state.login_otp_expected = otp.clone();
-                        state.login_step = LoginStep::Otp;
-                        state.show_toast("OTP Generated", format!("Your verification code: {otp}"), false);
-                    }
-                }
-            }
-            LoginStep::Otp => {
-                ui.label(RichText::new("Enter 6-digit OTP").size(20.0).strong().color(palette.text_strong));
-                ui.label(
-                    RichText::new(format!("Demo OTP for {}: {}", state.login_email, state.login_otp_expected))
-                        .size(12.0)
-                        .color(palette.accent),
-                );
-                ui.add_space(14.0);
-                ui.add(
-                    egui::TextEdit::singleline(&mut state.login_otp_input)
-                        .hint_text("123456")
-                        .font(FontId::proportional(22.0))
-                        .desired_width(f32::INFINITY),
-                );
-                ui.add_space(20.0);
-                if pill_button(ui, ui.available_width(), 48.0, palette.accent, Color32::WHITE, None, Some(Icon::Check), "Verify Code", 24.0).clicked() {
-                    if state.login_otp_input.trim() == state.login_otp_expected {
-                        state.login_step = LoginStep::Setup;
-                        if state.login_name.is_empty() {
-                            state.login_name = state
-                                .login_email
-                                .split('@')
-                                .next()
-                                .unwrap_or("Quake User")
-                                .to_owned();
+    ui.scope_builder(egui::UiBuilder::new().max_rect(full.shrink(28.0)), |ui| {
+        ui.vertical_centered(|ui| {
+            ui.add_space(100.0);
+            let fw = ui.available_width().min(320.0);
+            match state.login_step {
+                LoginStep::Email => {
+                    let (ir, _) = ui.allocate_exact_size(vec2(80.0, 80.0), Sense::hover());
+                    ui.painter().circle_filled(ir.center(), 40.0, palette.accent_tint20);
+                    paint_icon(ui.painter(), Icon::Mail, ir.center(), 38.0, palette.accent);
+                    ui.add_space(24.0);
+                    ui.label(bold_text("Welcome", 32.0, palette.text));
+                    ui.add_space(8.0);
+                    ui.label(RichText::new("Sign up with your email to continue").size(16.0).color(palette.text_muted));
+                    ui.add_space(28.0);
+                    ui.allocate_ui(vec2(fw, 140.0), |ui| {
+                        ui.add(egui::TextEdit::singleline(&mut state.login_email).hint_text("Email address").desired_width(fw).margin(vec2(16.0, 15.0)));
+                        ui.add_space(15.0);
+                        if icon_pill(ui, fw, 54.0, palette.accent, Color32::WHITE, None, Icon::LogIn, "Sign Up", 16.0) {
+                            if !state.login_email.contains('@') || !state.login_email.contains('.') {
+                                state.show_toast("Error", "Please enter a valid email address", true);
+                            } else {
+                                let code = generate_otp();
+                                state.login_otp_expected = code.clone();
+                                state.login_step = LoginStep::Otp;
+                                state.show_toast("OTP Sent", format!("Demo mode OTP: {code}"), false);
+                            }
                         }
-                    } else {
-                        state.show_toast("Wrong Code", "Check the 6-digit OTP shown above.", true);
-                    }
+                    });
                 }
-            }
-            LoginStep::Setup => {
-                ui.label(RichText::new("Complete Profile").size(20.0).strong().color(palette.text_strong));
-                ui.add_space(12.0);
-                ui.label(RichText::new("Display Name").size(12.0).color(palette.text_muted));
-                ui.add(egui::TextEdit::singleline(&mut state.login_name).desired_width(f32::INFINITY));
-                ui.add_space(10.0);
-                ui.label(RichText::new("Avatar URL (optional)").size(12.0).color(palette.text_muted));
-                ui.add(egui::TextEdit::singleline(&mut state.login_avatar_url).desired_width(f32::INFINITY));
-                ui.add_space(20.0);
-                if pill_button(ui, ui.available_width(), 48.0, GREEN, Color32::WHITE, None, Some(Icon::CheckCircle), "Finish Sign In", 24.0).clicked() {
-                    state.data.account_email = state.login_email.trim().to_owned();
-                    state.data.account_name = if state.login_name.trim().is_empty() {
-                        "Quake User".to_owned()
-                    } else {
-                        state.login_name.trim().to_owned()
-                    };
-                    let av = state.login_avatar_url.trim();
-                    state.data.avatar_url = if av.is_empty() { None } else { Some(av.to_owned()) };
-                    state.persist();
-                    state.show_toast("Signed In", format!("Welcome, {}!", state.data.account_name), false);
-                    state.overlay = Overlay::None;
+                LoginStep::Otp => {
+                    let (ir, _) = ui.allocate_exact_size(vec2(80.0, 80.0), Sense::hover());
+                    ui.painter().circle_filled(ir.center(), 40.0, palette.accent_tint20);
+                    paint_icon(ui.painter(), Icon::Key, ir.center(), 38.0, palette.accent);
+                    ui.add_space(24.0);
+                    ui.label(bold_text("Enter OTP", 32.0, palette.text));
+                    ui.add_space(8.0);
+                    ui.label(RichText::new(format!("Please enter the OTP sent to {} (Demo: {})", state.login_email, state.login_otp_expected)).size(14.0).color(palette.text_muted));
+                    ui.add_space(28.0);
+                    ui.allocate_ui(vec2(fw, 140.0), |ui| {
+                        ui.add(egui::TextEdit::singleline(&mut state.login_otp_input).hint_text("Enter OTP").desired_width(fw).margin(vec2(16.0, 15.0)));
+                        ui.add_space(15.0);
+                        if icon_pill(ui, fw, 54.0, palette.accent, Color32::WHITE, None, Icon::ChevronRight, "Verify OTP", 16.0) {
+                            if state.login_otp_input.trim() == state.login_otp_expected {
+                                state.login_step = LoginStep::Setup;
+                            } else {
+                                state.show_toast("Error", "Invalid OTP. Please try again.", true);
+                            }
+                        }
+                    });
+                }
+                LoginStep::Setup => {
+                    let (ir, _) = ui.allocate_exact_size(vec2(120.0, 120.0), Sense::hover());
+                    ui.painter().circle_filled(ir.center(), 60.0, palette.accent_tint20);
+                    ui.painter().circle_stroke(ir.center(), 60.0, Stroke::new(2.0, palette.accent));
+                    paint_icon(ui.painter(), Icon::Camera, ir.center(), 40.0, palette.accent);
+                    ui.add_space(22.0);
+                    ui.label(bold_text("Setup Page", 32.0, palette.text));
+                    ui.add_space(8.0);
+                    ui.label(RichText::new("Choose a name and profile picture").size(16.0).color(palette.text_muted));
+                    ui.add_space(24.0);
+                    ui.allocate_ui(vec2(fw, 180.0), |ui| {
+                        ui.add(egui::TextEdit::singleline(&mut state.login_name).hint_text("Enter your name").desired_width(fw).margin(vec2(16.0, 15.0)));
+                        ui.add_space(12.0);
+                        ui.add(egui::TextEdit::singleline(&mut state.login_avatar_url).hint_text("Avatar URL (optional)").desired_width(fw).margin(vec2(16.0, 15.0)));
+                        ui.add_space(15.0);
+                        if icon_pill(ui, fw, 54.0, palette.accent, Color32::WHITE, None, Icon::Check, "Complete Setup", 16.0) {
+                            if state.login_name.trim().is_empty() {
+                                state.show_toast("Error", "Please enter your name", true);
+                            } else {
+                                state.data.account_email = state.login_email.trim().to_owned();
+                                state.data.account_name = state.login_name.trim().to_owned();
+                                let av = state.login_avatar_url.trim();
+                                state.data.avatar_url = if av.is_empty() { None } else { Some(av.to_owned()) };
+                                state.persist();
+                                state.show_toast("Welcome!", format!("Signed in as {}", state.data.account_name), false);
+                                state.overlay = Overlay::None;
+                            }
+                        }
+                    });
                 }
             }
         });
+    });
 }

@@ -113,12 +113,15 @@ pub struct AppState {
 
     // Home / Search / Product AI chat
     pub search_query: String,
+    pub show_search_icons: bool,
     pub visual_search_input: String,
     pub banner_index: usize,
     pub details_image_index: usize,
     pub expanded_ai_product: Option<&'static str>,
     pub product_chats: HashMap<&'static str, Vec<ChatMessage>>,
     pub product_chat_input: String,
+    pub edit_menu_open: bool,
+    pub editing_name_inline: bool,
 
     // Scroll & bottom bar auto-hide
     pub bottom_bar_visible: bool,
@@ -187,12 +190,15 @@ impl AppState {
             overlay: Overlay::None,
             prev_overlay: None,
             search_query: String::new(),
+            show_search_icons: false,
             visual_search_input: String::new(),
             banner_index: 0,
             details_image_index: 0,
             expanded_ai_product: None,
             product_chats: HashMap::new(),
             product_chat_input: String::new(),
+            edit_menu_open: false,
+            editing_name_inline: false,
             bottom_bar_visible: true,
             last_home_scroll_y: 0.0,
             last_qwik_scroll_y: 0.0,

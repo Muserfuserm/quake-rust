@@ -186,12 +186,17 @@ pub struct Palette {
     pub text: Color32,
     pub text_strong: Color32,
     pub text_muted: Color32,
+    pub text_subtle: Color32,
+    pub placeholder: Color32,
     pub border: Color32,
+    pub border_strong: Color32,
     pub accent: Color32,
     pub accent_tint10: Color32,
+    pub accent_tint15: Color32,
     pub accent_tint20: Color32,
     pub soft_bg: Color32,
     pub icon_color: Color32,
+    pub icon_muted: Color32,
     pub banner_alpha: u8,
     pub is_dark: bool,
     pub def: &'static ThemeDef,
@@ -217,25 +222,30 @@ impl Palette {
             surface_subtle: if is_dark {
                 Color32::from_rgba_unmultiplied(255, 255, 255, 13)
             } else {
-                Color32::from_rgb(245, 245, 245)
+                Color32::from_rgb(248, 248, 248)
             },
             text: if is_dark { Color32::WHITE } else { Color32::from_rgb(51, 51, 51) },
             text_strong: if is_dark { Color32::WHITE } else { Color32::from_rgb(26, 26, 26) },
             text_muted: if is_dark {
-                Color32::from_rgba_unmultiplied(255, 255, 255, 160)
+                Color32::from_rgba_unmultiplied(255, 255, 255, 153)
             } else {
                 Color32::from_rgb(102, 102, 102)
             },
+            text_subtle: if is_dark { Color32::from_rgb(153, 153, 153) } else { Color32::from_rgb(102, 102, 102) },
+            placeholder: if is_dark { Color32::from_rgb(102, 102, 102) } else { Color32::from_rgb(153, 153, 153) },
             border: if is_dark {
                 Color32::from_rgba_unmultiplied(255, 255, 255, 26)
             } else {
-                Color32::from_rgb(232, 232, 232)
+                Color32::from_rgb(238, 238, 238)
             },
+            border_strong: if is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(238, 238, 238) },
             accent,
-            accent_tint10: with_alpha(accent, 28),
-            accent_tint20: with_alpha(accent, 52),
-            soft_bg: if is_dark { with_alpha(accent, 28) } else { def.soft_bg },
+            accent_tint10: with_alpha(accent, 26),
+            accent_tint15: with_alpha(accent, 38),
+            accent_tint20: with_alpha(accent, 51),
+            soft_bg: if is_dark { with_alpha(accent, 26) } else { def.soft_bg },
             icon_color: if is_dark { Color32::WHITE } else { Color32::from_rgb(74, 74, 74) },
+            icon_muted: if is_dark { Color32::from_rgb(153, 153, 153) } else { Color32::from_rgb(102, 102, 102) },
             banner_alpha: def.banner_alpha,
             is_dark,
             def,

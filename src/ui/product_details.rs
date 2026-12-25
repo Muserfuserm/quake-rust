@@ -2,14 +2,16 @@ use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Se
 
 use crate::data::constants::MONTHS;
 use crate::data::find_product;
-use crate::formatters::iso_date_plus_days;
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
 use crate::nutrition::product_details_data;
 use crate::state::AppState;
 use crate::theme::{Palette, alpha};
 use crate::ui::icons::{Icon, paint_icon};
-use crate::ui::widgets::{card_frame, paint_cached_image, paint_vertical_gradient, pill_button};
+use crate::ui::widgets::{bold_font, bold_text, paint_cached_image, paint_vertical_gradient};
+
+const ORANGE_PRICE: Color32 = Color32::from_rgb(255, 69, 0);
+const GREEN: Color32 = Color32::from_rgb(76, 175, 80);
 
 pub fn render_product_details(
     ui: &mut Ui,
@@ -24,419 +26,555 @@ pub fn render_product_details(
     };
     let s = tr(state.data.selected_language);
     let info = product_details_data(product);
-    let expiry = iso_date_plus_days(product.category.expiry_days());
+    let in_cart = state.is_in_cart(product.id);
+    let wishlisted = state.is_wishlisted(product.id);
 
-    let queries = if product.id == "1n" {
-        [
-            product.image_query.to_owned(),
-            "artisan+bread+sliced+crumb".to_owned(),
-            "sourdough+bread+texture+close".to_owned(),
-            "fresh+baked+bread+steam".to_owned(),
-        ]
-    } else {
-        [
-            product.image_query.to_owned(),
-            format!("{}+detail+1", product.image_query),
-            format!("{}+detail+2", product.image_query),
-            format!("{}+detail+3", product.image_query),
-        ]
-    };
+    let gallery = [
+        query_url(product.image_query, false),
+        query_url(&format!("{}+fresh+closeup", product.image_query), false),
+        query_url(&format!("{}+organic+market", product.image_query), false),
+        query_url(&format!("{}+kitchen+serving", product.image_query), false),
+    ];
+    for g in &gallery {
+        loader.prefetch(g, 512);
+    }
 
     let full = ui.available_rect_before_wrap();
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
+    let width = full.width();
+    let carousel_h = (full.height() * 0.48).clamp(320.0, 440.0);
 
-    ScrollArea::vertical().id_salt(("pdp_scroll", product.id)).show(ui, |ui| {
-        let w = ui.available_width();
-        let hero_h = 340.0;
-        let (hero_rect, hero_resp) = ui.allocate_exact_size(vec2(w, hero_h), Sense::click());
-        let active_idx = state.details_image_index % 4;
-        let url = query_url(&queries[active_idx], false);
-        paint_cached_image(ui, loader, &url, hero_rect, 0.0, 255, 720, Color32::from_rgb(30, 30, 30));
+    ScrollArea::vertical().id_salt("prod_details_scroll").show(ui, |ui| {
+        // Hero image carousel
+        let (hero_rect, _) = ui.allocate_exact_size(vec2(width, carousel_h), Sense::hover());
         paint_vertical_gradient(
             ui.painter(),
-            Rect::from_min_max(pos2(hero_rect.left(), hero_rect.bottom() - 90.0), hero_rect.max),
+            Rect::from_min_size(hero_rect.min, vec2(width, 220.0)),
+            Color32::from_rgb(139, 92, 246),
+            Color32::from_rgb(124, 58, 237),
+        );
+        let idx = state.details_image_index % gallery.len();
+        paint_cached_image(ui, loader, &gallery[idx], hero_rect, 0.0, 255, 512, Color32::from_rgb(38, 38, 38));
+        paint_vertical_gradient(
+            ui.painter(),
+            Rect::from_min_max(pos2(hero_rect.left(), hero_rect.bottom() - 100.0), hero_rect.max),
             Color32::TRANSPARENT,
-            Color32::from_rgba_unmultiplied(0, 0, 0, 120),
+            Color32::from_rgba_unmultiplied(0, 0, 0, 90),
         );
 
-        // Prefetch other gallery slides silently
-        for q in &queries {
-            loader.prefetch(&query_url(q, false), 512);
+        // Tap left/right halves to cycle images
+        let left_r = Rect::from_min_max(pos2(hero_rect.left(), hero_rect.top() + 60.0), pos2(hero_rect.center().x, hero_rect.bottom() - 60.0));
+        let right_r = Rect::from_min_max(pos2(hero_rect.center().x, hero_rect.top() + 60.0), pos2(hero_rect.right(), hero_rect.bottom() - 60.0));
+        if ui.interact(left_r, ui.scope_id().with("pd_prev"), Sense::click()).clicked() {
+            state.details_image_index = (idx + gallery.len() - 1) % gallery.len();
+        }
+        if ui.interact(right_r, ui.scope_id().with("pd_next"), Sense::click()).clicked() {
+            state.details_image_index = (idx + 1) % gallery.len();
         }
 
-        // Back button & counter badge
-        let back_rect = Rect::from_center_size(pos2(hero_rect.left() + 30.0, hero_rect.top() + 30.0), vec2(40.0, 40.0));
-        let back_resp = ui.interact(back_rect, ui.scope_id().with("pdp_back"), Sense::click());
-        ui.painter().circle_filled(back_rect.center(), 20.0, Color32::from_rgba_unmultiplied(0, 0, 0, 125));
-        paint_icon(ui.painter(), Icon::Back, back_rect.center(), 22.0, Color32::WHITE);
+        // Top bar: dark back circle + white 1/4 pill with orange text
+        let back_r = Rect::from_center_size(pos2(hero_rect.left() + 34.0, hero_rect.top() + 34.0), vec2(40.0, 40.0));
+        let back_resp = ui.interact(back_r, ui.scope_id().with("pd_back"), Sense::click());
+        ui.painter().circle_filled(back_r.center(), 20.0, Color32::from_rgba_unmultiplied(0, 0, 0, 115));
+        paint_icon(ui.painter(), Icon::Back, back_r.center(), 22.0, Color32::WHITE);
         if back_resp.clicked() {
             state.close_overlay();
             return;
         }
 
-        let badge = Rect::from_min_size(pos2(hero_rect.right() - 56.0, hero_rect.top() + 14.0), vec2(42.0, 28.0));
-        ui.painter().rect_filled(badge, CornerRadius::same(10), Color32::from_rgba_unmultiplied(255, 255, 255, 232));
-        ui.painter().text(
-            badge.center(),
-            Align2::CENTER_CENTER,
-            format!("{}/4", active_idx + 1),
-            FontId::proportional(12.5),
-            palette.accent,
-        );
+        let badge_r = Rect::from_min_size(pos2(hero_rect.right() - 56.0, hero_rect.top() + 20.0), vec2(42.0, 28.0));
+        ui.painter().rect_filled(badge_r, CornerRadius::same(12), Color32::from_rgba_unmultiplied(255, 255, 255, 230));
+        ui.painter().text(badge_r.center(), Align2::CENTER_CENTER, format!("{}/{}", idx + 1, gallery.len()), bold_font(13.0), ORANGE_PRICE);
 
-        // Gallery dots + tap hero to advance
-        for i in 0..4 {
-            let cx = hero_rect.center().x + ((i as f32) - 1.5) * 18.0;
-            let active = active_idx == i;
-            let dw = if active { 20.0 } else { 8.0 };
-            let dr = Rect::from_center_size(pos2(cx, hero_rect.bottom() - 22.0), vec2(dw, 8.0));
+        // Pill indicator dots (24px active orange #FF4500, 8px inactive white@70%)
+        let total_dots_w: f32 = (0..gallery.len()).map(|i| if i == idx { 24.0 } else { 8.0 }).sum::<f32>() + (gallery.len() - 1) as f32 * 8.0;
+        let mut dx = hero_rect.center().x - total_dots_w * 0.5;
+        let dy = hero_rect.bottom() - 52.0;
+        for i in 0..gallery.len() {
+            let active = i == idx;
+            let dw = if active { 24.0 } else { 8.0 };
+            let dr = Rect::from_min_size(pos2(dx, dy), vec2(dw, 8.0));
             ui.painter().rect_filled(
                 dr,
                 CornerRadius::same(4),
-                if active { palette.accent } else { Color32::from_rgba_unmultiplied(255, 255, 255, 175) },
+                if active { ORANGE_PRICE } else { Color32::from_rgba_unmultiplied(255, 255, 255, 178) },
             );
-            if ui.interact(dr.expand(6.0), ui.scope_id().with(("pdp_dot", i)), Sense::click()).clicked() {
+            if ui.interact(dr.expand(6.0), ui.scope_id().with(("pd_dot", i)), Sense::click()).clicked() {
                 state.details_image_index = i;
             }
-        }
-        if hero_resp.clicked() {
-            state.details_image_index = (active_idx + 1) % 4;
+            dx += dw + 8.0;
         }
 
-        // Body sheet
-        egui::Frame::new().fill(palette.surface).inner_margin(18.0).show(ui, |ui| {
-            ui.label(RichText::new(product.name).size(26.0).strong().color(palette.text_strong));
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("₹{}", product.discounted_price())).size(23.0).strong().color(palette.accent));
-                if product.discount_percent() > 0 {
-                    ui.label(
-                        RichText::new(format!("₹{}", product.price))
-                            .size(16.0)
-                            .strikethrough()
-                            .color(palette.text_muted),
-                    );
-                    ui.label(
-                        RichText::new(format!("{}% off", product.discount_percent()))
-                            .size(13.0)
-                            .strong()
-                            .color(Color32::from_rgb(76, 175, 80)),
-                    );
-                }
-            });
-            ui.add_space(12.0);
+        // Overlapping rounded body sheet (marginTop: -36, borderTopRadius: 30, padding: 20)
+        ui.add_space(-36.0);
+        egui::Frame::new()
+            .fill(palette.surface)
+            .corner_radius(CornerRadius { nw: 30, ne: 30, sw: 0, se: 0 })
+            .inner_margin(20.0)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
 
-            // Freshness guarantee
-            egui::Frame::new()
-                .fill(Color32::from_rgb(232, 245, 233))
-                .corner_radius(12.0)
-                .inner_margin(12.0)
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        let (ir, _) = ui.allocate_exact_size(vec2(38.0, 38.0), Sense::hover());
-                        ui.painter().circle_filled(ir.center(), 19.0, Color32::from_rgb(200, 230, 201));
-                        paint_icon(ui.painter(), Icon::Leaf, ir.center(), 20.0, Color32::from_rgb(76, 175, 80));
-                        ui.vertical(|ui| {
-                            ui.label(RichText::new("Freshness Guarantee").size(15.0).strong().color(Color32::from_rgb(46, 125, 50)));
-                            ui.label(
-                                RichText::new(format!("{} days until expiry ({expiry})", product.category.expiry_days()))
-                                    .size(12.5)
-                                    .color(Color32::from_rgb(56, 142, 60)),
-                            );
+                // Title 28px bold + Price 24px #FF4500
+                ui.label(bold_text(product.name, 28.0, palette.text_strong));
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    let price_val = product.discounted_price();
+                    ui.label(bold_text(format!("₹{price_val}"), 24.0, ORANGE_PRICE));
+                    if product.discount_percent() > 0 {
+                        ui.add_space(6.0);
+                        ui.label(RichText::new(format!("₹{}", product.price)).size(16.0).strikethrough().color(palette.text_muted));
+                        ui.label(bold_text(format!("{}% off", product.discount_percent()), 13.0, GREEN));
+                    }
+                });
+                ui.add_space(14.0);
+
+                // Freshness Guarantee banner (#E8F5E9)
+                egui::Frame::new()
+                    .fill(if palette.is_dark { alpha(GREEN, 38) } else { Color32::from_rgb(232, 245, 233) })
+                    .corner_radius(12.0)
+                    .inner_margin(12.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            let (ir, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
+                            ui.painter().circle_filled(ir.center(), 20.0, if palette.is_dark { alpha(GREEN, 60) } else { Color32::from_rgb(200, 230, 201) });
+                            paint_icon(ui.painter(), Icon::Leaf, ir.center(), 22.0, GREEN);
+                            ui.vertical(|ui| {
+                                ui.label(bold_text("Freshness Guarantee", 16.0, if palette.is_dark { Color32::from_rgb(165, 214, 167) } else { Color32::from_rgb(46, 125, 50) }));
+                                ui.label(
+                                    RichText::new(format!("{} days until expiry", product.category.expiry_days()))
+                                        .size(13.0)
+                                        .color(if palette.is_dark { Color32::from_rgb(200, 230, 201) } else { Color32::from_rgb(56, 142, 60) }),
+                                );
+                            });
                         });
                     });
+                ui.add_space(16.0);
+
+                // Actions row: Add to Cart (flex 1, h:50, r:16) + Share (50x50) + Wishlist (50x50)
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                    let add_w = (ui.available_width() - 120.0).max(120.0);
+                    let (ar, aresp) = ui.allocate_exact_size(vec2(add_w, 50.0), Sense::click());
+                    ui.painter().rect_filled(ar, CornerRadius::same(16), if in_cart { GREEN } else { palette.accent });
+                    let label = if in_cart { s.added } else { s.add_to_cart };
+                    let galley = ui.painter().layout_no_wrap(label.to_owned(), bold_font(16.0), Color32::WHITE);
+                    let tw = 22.0 + 8.0 + galley.size().x;
+                    let sx = ar.center().x - tw * 0.5;
+                    paint_icon(ui.painter(), if in_cart { Icon::Check } else { Icon::Cart }, pos2(sx + 11.0, ar.center().y), 22.0, Color32::WHITE);
+                    ui.painter().galley(pos2(sx + 30.0, ar.center().y - galley.size().y * 0.5), galley, Color32::WHITE);
+                    if aresp.clicked() {
+                        state.add_or_increment_cart(product);
+                        state.close_overlay();
+                        return;
+                    }
+
+                    let sq_bg = if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgba_unmultiplied(0, 0, 0, 13) };
+                    let (sr, sresp) = ui.allocate_exact_size(vec2(50.0, 50.0), Sense::click());
+                    ui.painter().rect_filled(sr, CornerRadius::same(16), sq_bg);
+                    ui.painter().rect_stroke(sr, CornerRadius::same(16), Stroke::new(1.0, palette.accent), egui::StrokeKind::Inside);
+                    paint_icon(ui.painter(), Icon::Share, sr.center(), 22.0, palette.accent);
+                    if sresp.clicked() {
+                        ui.ctx().copy_text(format!("{} ({}) — ₹{}\n{}", product.name, product.volume, product.discounted_price(), product.description));
+                        state.show_toast("Copied to Share", "Product details copied to clipboard.", false);
+                    }
+
+                    let (wr, wresp) = ui.allocate_exact_size(vec2(50.0, 50.0), Sense::click());
+                    ui.painter().rect_filled(wr, CornerRadius::same(16), sq_bg);
+                    ui.painter().rect_stroke(wr, CornerRadius::same(16), Stroke::new(1.0, palette.accent), egui::StrokeKind::Inside);
+                    paint_icon(ui.painter(), if wishlisted { Icon::Heart } else { Icon::HeartOutline }, wr.center(), 22.0, palette.accent);
+                    if wresp.clicked() {
+                        state.toggle_wishlist(product);
+                    }
                 });
-            ui.add_space(14.0);
+                ui.add_space(18.0);
 
-            // Action row (fixed discount bug: uses discounted_price() via add_or_increment_cart!)
-            let in_cart = state.is_in_cart(product.id);
-            let wish = state.is_wishlisted(product.id);
-            ui.horizontal(|ui| {
-                let main_w = (ui.available_width() - 114.0).max(120.0);
-                if pill_button(
-                    ui,
-                    main_w,
-                    48.0,
-                    if in_cart { Color32::from_rgb(76, 175, 80) } else { palette.accent },
-                    Color32::WHITE,
-                    None,
-                    Some(if in_cart { Icon::Check } else { Icon::Cart }),
-                    if in_cart { s.added } else { s.add_to_cart },
-                    14.0,
-                )
-                .clicked()
-                {
-                    state.add_or_increment_cart(product);
-                    state.close_overlay();
-                }
+                // Description box
+                egui::Frame::new()
+                    .fill(if palette.is_dark { palette.accent_tint10 } else { palette.soft_bg })
+                    .corner_radius(15.0)
+                    .inner_margin(15.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(RichText::new(product.description).size(15.0).color(palette.text));
+                    });
+                ui.add_space(16.0);
 
-                let (sr, sresp) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::click());
-                ui.painter().rect_filled(sr, CornerRadius::same(14), palette.surface_subtle);
-                ui.painter().rect_stroke(sr, CornerRadius::same(14), Stroke::new(1.2, palette.accent), egui::StrokeKind::Inside);
-                paint_icon(ui.painter(), Icon::Share, sr.center(), 20.0, palette.accent);
-                if sresp.clicked() {
-                    let msg = format!("{} ({}) — ₹{}", product.name, product.volume, product.discounted_price());
-                    ui.ctx().copy_text(msg.clone());
-                    state.show_toast("Copied Share Link", msg, false);
-                }
-
-                let (wr, wresp) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::click());
-                ui.painter().rect_filled(wr, CornerRadius::same(14), palette.surface_subtle);
-                ui.painter().rect_stroke(wr, CornerRadius::same(14), Stroke::new(1.2, palette.accent), egui::StrokeKind::Inside);
-                paint_icon(ui.painter(), if wish { Icon::Heart } else { Icon::HeartOutline }, wr.center(), 21.0, palette.accent);
-                if wresp.clicked() {
-                    state.toggle_wishlist(product);
-                }
-            });
-            ui.add_space(14.0);
-
-            // Description
-            egui::Frame::new()
-                .fill(palette.soft_bg)
-                .corner_radius(14.0)
-                .inner_margin(14.0)
-                .show(ui, |ui| {
-                    ui.label(RichText::new(product.description).size(14.5).color(palette.text));
-                });
-            ui.add_space(14.0);
-
-            // Quality Metrics
-            egui::Frame::new()
-                .fill(Color32::from_rgba_unmultiplied(33, 150, 243, 16))
-                .corner_radius(18.0)
-                .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(33, 150, 243, 40)))
-                .inner_margin(14.0)
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Quality Metrics").size(18.0).strong().color(Color32::from_rgb(33, 150, 243)));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let (ir, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-                            paint_icon(ui.painter(), Icon::Shield, ir.center(), 20.0, Color32::from_rgb(33, 150, 243));
+                // Quality Metrics card (blue@6%)
+                egui::Frame::new()
+                    .fill(Color32::from_rgba_unmultiplied(33, 150, 243, 15))
+                    .corner_radius(20.0)
+                    .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(33, 150, 243, 36)))
+                    .inner_margin(18.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            ui.label(bold_text("Quality Metrics", 19.0, Color32::from_rgb(33, 150, 243)));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let (ir, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
+                                paint_icon(ui.painter(), Icon::Shield, ir.center(), 22.0, Color32::from_rgb(33, 150, 243));
+                            });
+                        });
+                        ui.add_space(12.0);
+                        let tile_w = ((ui.available_width() - 16.0) / 3.0).max(76.0);
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+                            for (lbl, val, ic, col, desc) in [
+                                ("Freshness", "98%", Icon::Leaf, GREEN, "Harvested within 24 hours"),
+                                ("Quality", "95%", Icon::Star, Color32::from_rgb(255, 152, 0), "Premium grade selection"),
+                                ("Purity", "99%", Icon::Water, Color32::from_rgb(139, 92, 246), "Zero contaminants"),
+                            ] {
+                                egui::Frame::new()
+                                    .fill(alpha(col, 20))
+                                    .corner_radius(15.0)
+                                    .inner_margin(10.0)
+                                    .show(ui, |ui| {
+                                        ui.set_width((tile_w - 20.0).max(56.0));
+                                        ui.vertical_centered(|ui| {
+                                            let (cr, _) = ui.allocate_exact_size(vec2(52.0, 52.0), Sense::hover());
+                                            ui.painter().circle_filled(cr.center(), 26.0, alpha(col, 38));
+                                            paint_icon(ui.painter(), ic, cr.center(), 26.0, col);
+                                            ui.add_space(6.0);
+                                            ui.label(bold_text(val, 16.0, col));
+                                            ui.label(RichText::new(lbl).size(12.0).color(palette.text_subtle));
+                                            ui.label(RichText::new(desc).size(10.0).italics().color(col));
+                                        });
+                                    });
+                            }
                         });
                     });
-                    ui.add_space(10.0);
-                    ui.columns(3, |cols| {
-                        let items = [
-                            (Icon::Leaf, Color32::from_rgb(76, 175, 80), "98%", "Freshness", "Harvested <24h"),
-                            (Icon::Star, Color32::from_rgb(255, 152, 0), "95%", "Quality", "Premium grade"),
-                            (Icon::Water, Color32::from_rgb(139, 92, 246), "99%", "Purity", "Zero contaminants"),
-                        ];
-                        for (i, (ic, c, val, lbl, sub)) in items.into_iter().enumerate() {
-                            cols[i].vertical_centered(|ui| {
-                                egui::Frame::new().fill(alpha(c, 22)).corner_radius(14.0).inner_margin(10.0).show(ui, |ui| {
-                                    ui.vertical_centered(|ui| {
-                                        let (cr, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
-                                        ui.painter().circle_filled(cr.center(), 24.0, alpha(c, 42));
-                                        paint_icon(ui.painter(), ic, cr.center(), 24.0, c);
-                                        ui.label(RichText::new(val).size(15.5).strong().color(c));
-                                        ui.label(RichText::new(lbl).size(11.5).color(palette.text_muted));
-                                        ui.label(RichText::new(sub).size(9.5).italics().color(c));
+                ui.add_space(16.0);
+
+                // Seasonal Availability card (horizontal 56x56 month circles Apr–Sep active)
+                themed_card(ui, palette, |ui| {
+                    card_header_row(ui, Icon::Calendar, "Seasonal Availability", palette);
+                    ScrollArea::horizontal().id_salt("season_months").show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                            for (i, m) in MONTHS.iter().enumerate() {
+                                let active = (3..=8).contains(&i);
+                                ui.vertical(|ui| {
+                                    let (cr, _) = ui.allocate_exact_size(vec2(56.0, 56.0), Sense::hover());
+                                    let fill = if active {
+                                        palette.accent
+                                    } else if palette.is_dark {
+                                        Color32::from_rgba_unmultiplied(255, 255, 255, 26)
+                                    } else {
+                                        Color32::from_rgb(240, 240, 240)
+                                    };
+                                    ui.painter().circle_filled(cr.center(), 28.0, fill);
+                                    ui.painter().text(
+                                        cr.center(),
+                                        Align2::CENTER_CENTER,
+                                        *m,
+                                        if active { bold_font(14.0) } else { FontId::proportional(14.0) },
+                                        if active { Color32::WHITE } else { palette.text_muted },
+                                    );
+                                    ui.add_space(4.0);
+                                    let (dr, _) = ui.allocate_exact_size(vec2(56.0, 8.0), Sense::hover());
+                                    if active {
+                                        ui.painter().circle_filled(dr.center(), 4.0, palette.accent);
+                                    }
+                                });
+                            }
+                        });
+                    });
+                    ui.add_space(8.0);
+                    ui.vertical_centered(|ui| {
+                        ui.label(RichText::new("Best availability from April to September").size(13.0).color(palette.text_muted));
+                    });
+                });
+                ui.add_space(16.0);
+
+                // Storage Guide card
+                themed_card(ui, palette, |ui| {
+                    card_header_row(ui, Icon::Thermometer, "Storage Guide", palette);
+                    for (idx, (ic, lbl, val)) in [
+                        (Icon::Thermometer, "Storage Temperature", product.storage),
+                        (Icon::Clock, "Best Consumed Within", "3 days of purchase"),
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        egui::Frame::new()
+                            .fill(palette.surface_subtle)
+                            .corner_radius(14.0)
+                            .inner_margin(14.0)
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.horizontal(|ui| {
+                                    let (ir, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
+                                    ui.painter().circle_filled(
+                                        ir.center(),
+                                        20.0,
+                                        if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::WHITE },
+                                    );
+                                    paint_icon(ui.painter(), ic, ir.center(), 22.0, palette.accent);
+                                    ui.vertical(|ui| {
+                                        ui.label(bold_text(lbl, 14.0, palette.text));
+                                        ui.label(RichText::new(val).size(13.0).color(palette.text_muted));
                                     });
                                 });
                             });
+                        if idx == 0 {
+                            ui.add_space(10.0);
                         }
-                    });
-                });
-            ui.add_space(14.0);
-
-            // Seasonal Availability
-            card_frame(palette, state.data.selected_ui, palette.surface, 18).show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    let (ir, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
-                    paint_icon(ui.painter(), Icon::Calendar, ir.center(), 19.0, palette.accent);
-                    ui.label(RichText::new("Seasonal Availability").size(17.0).strong().color(palette.text));
-                });
-                ui.add_space(10.0);
-                ScrollArea::horizontal().id_salt("pdp_months").show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        for (i, m) in MONTHS.iter().enumerate() {
-                            let active = (3..=8).contains(&i);
-                            let (mr, _) = ui.allocate_exact_size(vec2(48.0, 60.0), Sense::hover());
-                            ui.painter().circle_filled(
-                                pos2(mr.center().x, mr.top() + 24.0),
-                                22.0,
-                                if active { palette.accent } else { palette.surface_subtle },
-                            );
-                            ui.painter().text(
-                                pos2(mr.center().x, mr.top() + 24.0),
-                                Align2::CENTER_CENTER,
-                                *m,
-                                FontId::proportional(12.5),
-                                if active { Color32::WHITE } else { palette.text_muted },
-                            );
-                            if active {
-                                ui.painter().circle_filled(pos2(mr.center().x, mr.bottom() - 4.0), 3.5, palette.accent);
-                            }
-                        }
-                    });
-                });
-                ui.label(RichText::new("Best availability from April to September").size(12.0).color(palette.text_muted));
-            });
-            ui.add_space(14.0);
-
-            // Storage Guide & Serial Number
-            card_frame(palette, state.data.selected_ui, palette.surface, 18).show(ui, |ui| {
-                ui.label(RichText::new("Storage Guide").size(17.0).strong().color(palette.text));
-                ui.add_space(8.0);
-                for (ic, lbl, val) in [
-                    (Icon::Thermometer, "Storage Temperature", product.storage),
-                    (Icon::Clock, "Best Consumed Within", "3 days of purchase"),
-                ] {
-                    egui::Frame::new().fill(palette.surface_subtle).corner_radius(12.0).inner_margin(12.0).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            let (ir, _) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::hover());
-                            ui.painter().circle_filled(ir.center(), 18.0, palette.surface);
-                            paint_icon(ui.painter(), ic, ir.center(), 18.0, palette.accent);
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new(lbl).strong().color(palette.text));
-                                ui.label(RichText::new(val).size(12.5).color(palette.text_muted));
-                            });
-                        });
-                    });
-                    ui.add_space(6.0);
-                }
-            });
-            ui.add_space(14.0);
-
-            // Specifications grid
-            egui::Frame::new()
-                .fill(if palette.is_dark { Color32::from_rgb(42, 42, 42) } else { Color32::from_rgb(239, 235, 233) })
-                .corner_radius(16.0)
-                .inner_margin(14.0)
-                .show(ui, |ui| {
-                    ui.label(RichText::new("Product Specifications").size(17.0).strong().color(Color32::from_rgb(93, 64, 55)));
-                    ui.add_space(8.0);
-                    let specs = [
-                        ("Volume", product.volume, Color32::from_rgb(121, 85, 72)),
-                        ("Expiry", expiry.as_str(), Color32::from_rgb(255, 87, 34)),
-                        ("Origin", product.origin, Color32::from_rgb(33, 150, 243)),
-                        ("Storage", product.storage, Color32::from_rgb(76, 175, 80)),
-                        ("Category", product.category.label(), Color32::from_rgb(156, 39, 176)),
-                        ("SKU", product.id, Color32::from_rgb(96, 125, 139)),
-                    ];
-                    let cw = ((ui.available_width() - 10.0) * 0.5).max(110.0);
-                    for pair in specs.chunks(2) {
-                        ui.horizontal(|ui| {
-                            for (i, (k, v, c)) in pair.iter().enumerate() {
-                                egui::Frame::new()
-                                    .fill(palette.surface)
-                                    .corner_radius(12.0)
-                                    .stroke(Stroke::new(1.0, alpha(*c, 45)))
-                                    .inner_margin(10.0)
-                                    .show(ui, |ui| {
-                                        ui.set_width((cw - 20.0).max(80.0));
-                                        ui.label(RichText::new(*k).size(12.0).strong().color(*c));
-                                        ui.label(RichText::new(*v).size(13.0).color(palette.text));
-                                    });
-                                if i == 0 {
-                                    ui.add_space(10.0);
-                                }
-                            }
-                        });
-                        ui.add_space(8.0);
                     }
                 });
-            ui.add_space(14.0);
+                ui.add_space(16.0);
 
-            // Serial Number (click to copy)
-            card_frame(palette, state.data.selected_ui, palette.surface, 18).show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    let (ir, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
-                    ui.painter().circle_filled(ir.center(), 17.0, palette.accent_tint20);
-                    paint_icon(ui.painter(), Icon::Barcode, ir.center(), 18.0, palette.accent);
-                    ui.label(RichText::new("Serial Number").size(17.0).strong().color(palette.text));
-                });
-                ui.add_space(8.0);
-                let (sr, sresp) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::click());
-                ui.painter().rect_filled(sr, CornerRadius::same(12), palette.surface_subtle);
-                ui.painter().rect_stroke(sr, CornerRadius::same(12), Stroke::new(1.0, palette.border), egui::StrokeKind::Inside);
-                ui.painter().text(pos2(sr.left() + 14.0, sr.center().y), Align2::LEFT_CENTER, &info.serial, FontId::proportional(14.5), palette.text);
-                paint_icon(ui.painter(), Icon::Copy, pos2(sr.right() - 22.0, sr.center().y), 18.0, palette.accent);
-                if sresp.clicked() {
-                    ui.ctx().copy_text(info.serial.clone());
-                    state.show_toast("Copied!", "Serial number copied to clipboard", false);
-                }
-            });
-            ui.add_space(14.0);
+                // Product Specifications card (#EFEBE9 light / #2a2a2a dark, 2x3 colored badge grid)
+                egui::Frame::new()
+                    .fill(if palette.is_dark { Color32::from_rgb(42, 42, 42) } else { Color32::from_rgb(239, 235, 233) })
+                    .corner_radius(16.0)
+                    .inner_margin(18.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(bold_text("Product Specifications", 18.0, if palette.is_dark { Color32::WHITE } else { Color32::from_rgb(93, 64, 55) }));
+                        ui.add_space(12.0);
+                        let expiry_str = crate::formatters::iso_date_plus_days(product.category.expiry_days());
+                        let specs = [
+                            ("Volume", product.volume, Icon::Cube, Color32::from_rgb(121, 85, 72)),
+                            ("Expiry", expiry_str.as_str(), Icon::Calendar, Color32::from_rgb(255, 87, 34)),
+                            ("Origin", product.origin, Icon::Location, Color32::from_rgb(33, 150, 243)),
+                            ("Storage", product.storage, Icon::Thermometer, GREEN),
+                            ("Category", product.category.label(), Icon::Pricetag, Color32::from_rgb(156, 39, 176)),
+                            ("SKU", product.id, Icon::Barcode, Color32::from_rgb(96, 125, 139)),
+                        ];
+                        let col_w = ((ui.available_width() - 10.0) * 0.5).max(100.0);
+                        for pair in (0..specs.len()).step_by(2) {
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                                for off in 0..2 {
+                                    if let Some(&(lbl, val, ic, col)) = specs.get(pair + off) {
+                                        egui::Frame::new()
+                                            .fill(palette.surface)
+                                            .corner_radius(12.0)
+                                            .stroke(Stroke::new(1.0, alpha(col, 48)))
+                                            .inner_margin(12.0)
+                                            .show(ui, |ui| {
+                                                ui.set_width((col_w - 24.0).max(76.0));
+                                                ui.vertical(|ui| {
+                                                    egui::Frame::new()
+                                                        .fill(alpha(col, 24))
+                                                        .corner_radius(8.0)
+                                                        .inner_margin(6.0)
+                                                        .show(ui, |ui| {
+                                                            ui.horizontal(|ui| {
+                                                                let (ir, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                                                                paint_icon(ui.painter(), ic, ir.center(), 16.0, col);
+                                                                ui.label(bold_text(lbl, 13.0, col));
+                                                            });
+                                                        });
+                                                    ui.add_space(6.0);
+                                                    ui.label(RichText::new(val).size(13.5).color(palette.text));
+                                                });
+                                            });
+                                    }
+                                }
+                            });
+                            ui.add_space(10.0);
+                        }
+                    });
+                ui.add_space(16.0);
 
-            // Nutritional Information bars
-            egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(16.0).show(ui, |ui| {
-                ui.label(RichText::new("Nutritional Information").size(17.0).strong().color(palette.text));
-                ui.add_space(10.0);
-                let bars = [
-                    ("Calories", info.nutrition.calories as f32, 200.0, "kcal", Color32::from_rgb(255, 107, 107)),
-                    ("Protein", info.nutrition.protein, 10.0, "g", Color32::from_rgb(78, 205, 196)),
-                    ("Carbohydrates", info.nutrition.carbs, 50.0, "g", Color32::from_rgb(69, 183, 209)),
-                    ("Fat", info.nutrition.fat, 10.0, "g", Color32::from_rgb(150, 206, 180)),
-                    ("Fiber", info.nutrition.fiber, 10.0, "g", Color32::from_rgb(255, 215, 64)),
-                ];
-                for (lbl, val, max_v, unit, color) in bars {
+                // Serial Number copy card
+                themed_card(ui, palette, |ui| {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(lbl).color(palette.text));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(RichText::new(format!("{val} {unit}")).strong().color(palette.text));
-                        });
+                        let (ir, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
+                        ui.painter().circle_filled(ir.center(), 20.0, palette.accent_tint20);
+                        paint_icon(ui.painter(), Icon::Barcode, ir.center(), 22.0, palette.accent);
+                        ui.label(bold_text("Serial Number", 18.0, palette.text));
                     });
-                    let (tr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 10.0), Sense::hover());
-                    ui.painter().rect_filled(tr, CornerRadius::same(5), if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 25) } else { Color32::from_gray(230) });
-                    let pct = (val / max_v).clamp(0.0, 1.0);
-                    ui.painter().rect_filled(Rect::from_min_size(tr.min, vec2(tr.width() * pct, 10.0)), CornerRadius::same(5), color);
                     ui.add_space(10.0);
-                }
-            });
-            ui.add_space(14.0);
-
-            // Chemical Composition
-            egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(16.0).show(ui, |ui| {
-                ui.label(RichText::new("Chemical Composition").size(17.0).strong().color(palette.text));
-                ui.add_space(10.0);
-                let chem_colors = [Color32::from_rgb(229, 57, 53), Color32::from_rgb(251, 140, 0), Color32::from_rgb(67, 160, 71)];
-                for (idx, (name, qty, purpose)) in info.chemicals.iter().enumerate() {
-                    let c = chem_colors[idx % 3];
-                    egui::Frame::new().fill(palette.surface).corner_radius(12.0).inner_margin(12.0).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            let (ir, _) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::hover());
-                            ui.painter().circle_filled(ir.center(), 18.0, alpha(c, 35));
-                            paint_icon(ui.painter(), Icon::Flask, ir.center(), 18.0, c);
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new(*name).strong().color(palette.text));
-                                ui.label(RichText::new(*qty).size(12.0).color(palette.text_muted));
+                    let resp = egui::Frame::new()
+                        .fill(palette.surface_subtle)
+                        .corner_radius(12.0)
+                        .stroke(Stroke::new(1.0, palette.border))
+                        .inner_margin(14.0)
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                ui.label(bold_text(&info.serial, 15.0, palette.text));
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    let (cr, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
+                                    paint_icon(ui.painter(), Icon::Copy, cr.center(), 20.0, palette.accent);
+                                });
                             });
-                        });
-                        ui.add_space(6.0);
-                        let (tr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 6.0), Sense::hover());
-                        ui.painter().rect_filled(tr, CornerRadius::same(3), Color32::from_gray(235));
-                        ui.painter().rect_filled(Rect::from_min_size(tr.min, vec2(tr.width() * ((idx as f32 + 1.0) * 0.25), 6.0)), CornerRadius::same(3), c);
-                        ui.label(RichText::new(*purpose).size(12.0).italics().color(palette.text_muted));
-                    });
-                    ui.add_space(8.0);
-                }
-            });
-            ui.add_space(14.0);
+                        })
+                        .response
+                        .interact(Sense::click());
+                    if resp.clicked() {
+                        ui.ctx().copy_text(info.serial.clone());
+                        state.show_toast("Copied!", "Serial number copied to clipboard", false);
+                    }
+                });
+                ui.add_space(16.0);
 
-            // Certifications
-            egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(16.0).show(ui, |ui| {
-                ui.label(RichText::new("Certifications").size(17.0).strong().color(palette.text));
-                ui.add_space(10.0);
-                let cert_colors = [Color32::from_rgb(76, 175, 80), Color32::from_rgb(33, 150, 243), Color32::from_rgb(156, 39, 176)];
-                for (idx, (name, auth, valid)) in info.certifications.iter().enumerate() {
-                    let c = cert_colors[idx % 3];
-                    egui::Frame::new().fill(palette.surface).corner_radius(14.0).stroke(Stroke::new(1.0, palette.border)).inner_margin(12.0).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            let (ir, _) = ui.allocate_exact_size(vec2(44.0, 44.0), Sense::hover());
-                            ui.painter().circle_filled(ir.center(), 22.0, alpha(c, 36));
-                            ui.painter().circle_stroke(ir.center(), 22.0, Stroke::new(1.8, c));
-                            paint_icon(ui.painter(), Icon::Shield, ir.center(), 22.0, c);
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new(*name).strong().color(palette.text));
-                                ui.label(RichText::new(*auth).size(12.0).color(palette.text_muted));
-                                ui.label(RichText::new(format!("Valid: {valid}")).size(11.5).color(c));
+                // Nutritional Information
+                egui::Frame::new()
+                    .fill(palette.surface_elevated)
+                    .corner_radius(16.0)
+                    .inner_margin(18.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(bold_text("Nutritional Information", 18.0, palette.text));
+                        ui.add_space(12.0);
+                        let bars = [
+                            ("Calories", info.nutrition.calories as f32, 200.0, "kcal", Color32::from_rgb(255, 107, 107)),
+                            ("Protein", info.nutrition.protein as f32, 10.0, "g", Color32::from_rgb(78, 205, 196)),
+                            ("Carbohydrates", info.nutrition.carbs as f32, 50.0, "g", Color32::from_rgb(69, 183, 209)),
+                            ("Fat", info.nutrition.fat as f32, 10.0, "g", Color32::from_rgb(150, 206, 180)),
+                            ("Fiber", info.nutrition.fiber as f32, 10.0, "g", Color32::from_rgb(255, 215, 64)),
+                        ];
+                        for (lbl, val, max_v, unit, col) in bars {
+                            ui.horizontal(|ui| {
+                                let (lr, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
+                                ui.painter().circle_filled(lr.center(), 12.0, alpha(col, 36));
+                                ui.painter().text(lr.center(), Align2::CENTER_CENTER, &lbl[..1], bold_font(12.0), col);
+                                ui.label(RichText::new(lbl).size(14.0).color(if palette.is_dark { Color32::WHITE } else { Color32::from_rgb(85, 85, 85) }));
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    egui::Frame::new()
+                                        .fill(alpha(col, 36))
+                                        .corner_radius(10.0)
+                                        .inner_margin(egui::Margin::symmetric(8, 3))
+                                        .show(ui, |ui| {
+                                            ui.label(bold_text(format!("{val:.0} {unit}"), 13.0, palette.text));
+                                        });
+                                });
                             });
-                        });
+                            ui.add_space(5.0);
+                            let (tr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 12.0), Sense::hover());
+                            ui.painter().rect_filled(tr, CornerRadius::same(6), if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 20) } else { Color32::from_rgb(238, 238, 238) });
+                            ui.painter().rect_stroke(tr, CornerRadius::same(6), Stroke::new(1.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 51) } else { Color32::from_rgb(204, 204, 204) }), egui::StrokeKind::Inside);
+                            let pct = (val / max_v).clamp(0.05, 1.0);
+                            ui.painter().rect_filled(Rect::from_min_size(tr.min, vec2(tr.width() * pct, 12.0)), CornerRadius::same(6), col);
+                            ui.add_space(12.0);
+                        }
                     });
-                    ui.add_space(8.0);
-                }
+                ui.add_space(16.0);
+
+                // Chemical Composition
+                let chem_colors = [
+                    Color32::from_rgb(212, 84, 84),
+                    Color32::from_rgb(212, 160, 44),
+                    Color32::from_rgb(76, 175, 80),
+                    Color32::from_rgb(44, 152, 212),
+                ];
+                egui::Frame::new()
+                    .fill(palette.surface_elevated)
+                    .corner_radius(16.0)
+                    .inner_margin(18.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(bold_text("Chemical Composition", 18.0, palette.text));
+                        ui.add_space(12.0);
+                        for (i, chem) in info.chemicals.iter().enumerate() {
+                            let c = chem_colors[i % chem_colors.len()];
+                            egui::Frame::new()
+                                .fill(palette.surface)
+                                .corner_radius(12.0)
+                                .inner_margin(14.0)
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.horizontal(|ui| {
+                                        let (ir, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
+                                        ui.painter().circle_filled(ir.center(), 20.0, alpha(c, 42));
+                                        paint_icon(ui.painter(), Icon::Flask, ir.center(), 20.0, c);
+                                        ui.vertical(|ui| {
+                                            ui.label(bold_text(chem.0, 15.0, palette.text));
+                                            ui.label(RichText::new(chem.1).size(12.0).color(palette.text_muted));
+                                        });
+                                    });
+                                    ui.add_space(8.0);
+                                    let (tr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 6.0), Sense::hover());
+                                    ui.painter().rect_filled(tr, CornerRadius::same(3), Color32::from_rgb(240, 240, 240));
+                                    let pct = ((i + 1) as f32 * 0.25).min(1.0);
+                                    ui.painter().rect_filled(Rect::from_min_size(tr.min, vec2(tr.width() * pct, 6.0)), CornerRadius::same(3), c);
+                                    ui.add_space(6.0);
+                                    ui.label(RichText::new(chem.2).size(13.0).italics().color(palette.text_muted));
+                                });
+                            ui.add_space(10.0);
+                        }
+                    });
+                ui.add_space(16.0);
+
+                // Certifications 2x2 grid
+                egui::Frame::new()
+                    .fill(palette.surface_elevated)
+                    .corner_radius(16.0)
+                    .inner_margin(18.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(bold_text("Certifications", 18.0, palette.text));
+                        ui.add_space(12.0);
+                        let cert_colors = [
+                            Color32::from_rgb(212, 84, 84),
+                            Color32::from_rgb(139, 178, 44),
+                            Color32::from_rgb(44, 178, 128),
+                            Color32::from_rgb(64, 118, 212),
+                        ];
+                        let col_w = ((ui.available_width() - 10.0) * 0.5).max(110.0);
+                        for pair in (0..info.certifications.len()).step_by(2) {
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                                for off in 0..2 {
+                                    let idx = pair + off;
+                                    if let Some(cert) = info.certifications.get(idx) {
+                                        let c = cert_colors[idx % cert_colors.len()];
+                                        egui::Frame::new()
+                                            .fill(if palette.is_dark { Color32::from_rgb(26, 26, 26) } else { Color32::from_rgb(254, 254, 254) })
+                                            .corner_radius(16.0)
+                                            .stroke(Stroke::new(1.0, palette.border))
+                                            .inner_margin(14.0)
+                                            .show(ui, |ui| {
+                                                ui.set_width((col_w - 28.0).max(80.0));
+                                                ui.vertical(|ui| {
+                                                    let (ir, _) = ui.allocate_exact_size(vec2(54.0, 54.0), Sense::hover());
+                                                    ui.painter().circle_filled(ir.center(), 27.0, alpha(c, 55));
+                                                    ui.painter().circle_stroke(ir.center(), 27.0, Stroke::new(2.0, c));
+                                                    paint_icon(ui.painter(), Icon::Shield, ir.center(), 26.0, c);
+                                                    ui.add_space(8.0);
+                                                    ui.label(bold_text(cert.0, 15.0, palette.text));
+                                                    ui.label(RichText::new(cert.1).size(12.0).color(palette.text_subtle));
+                                                    ui.add_space(8.0);
+                                                    egui::Frame::new()
+                                                        .fill(alpha(c, if palette.is_dark { 45 } else { 25 }))
+                                                        .corner_radius(8.0)
+                                                        .inner_margin(6.0)
+                                                        .show(ui, |ui| {
+                                                            ui.label(bold_text(format!("Valid: {}", cert.2), 11.0, if palette.is_dark { Color32::WHITE } else { c }));
+                                                        });
+                                                });
+                                            });
+                                    }
+                                }
+                            });
+                            ui.add_space(10.0);
+                        }
+                    });
+                ui.add_space(32.0);
             });
-            ui.add_space(32.0);
-        });
     });
+}
+
+fn themed_card(ui: &mut Ui, palette: &Palette, body: impl FnOnce(&mut Ui)) {
+    egui::Frame::new()
+        .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 13) } else { Color32::WHITE })
+        .corner_radius(20.0)
+        .stroke(Stroke::new(1.0, palette.border))
+        .inner_margin(18.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            body(ui);
+        });
+}
+
+fn card_header_row(ui: &mut Ui, ic: Icon, title: &str, palette: &Palette) {
+    ui.horizontal(|ui| {
+        let (ir, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
+        paint_icon(ui.painter(), ic, ir.center(), 22.0, palette.accent);
+        ui.label(bold_text(title, 18.0, palette.text));
+    });
+    ui.add_space(12.0);
 }

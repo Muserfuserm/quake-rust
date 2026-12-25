@@ -67,7 +67,13 @@ fn main() -> eframe::Result<()> {
                     "send" => Overlay::SendQwik,
                     "history" => Overlay::TransactionHistory,
                     "profile" => Overlay::Profile(ProfileTab::Orders),
+                    "wishlist" => Overlay::Profile(ProfileTab::Wishlist),
                     "account" => Overlay::Profile(ProfileTab::Account),
+                    "edit_profile" => Overlay::EditProfile,
+                    "email_login" => Overlay::EmailLogin,
+                    "logout" => Overlay::LogoutConfirm,
+                    "ai_theme" => Overlay::AiTheme,
+                    "order_details" => Overlay::OrderDetails(0),
                     "language" => Overlay::Language,
                     "notifications" => Overlay::Notifications,
                     "signup" => Overlay::Signup,
@@ -75,6 +81,56 @@ fn main() -> eframe::Result<()> {
                     _ => Overlay::None,
                 };
                 i += 1;
+            }
+            "--categories" => {
+                state.data.show_categories = true;
+            }
+            "--search" if i + 1 < args.len() => {
+                state.search_query = args[i + 1].clone();
+                i += 1;
+            }
+            "--demo-data" => {
+                if let (Some(p1), Some(p2)) = (quake_rust::data::find_product("1p"), quake_rust::data::find_product("2p")) {
+                    state.data.cart.clear();
+                    state.data.cart.push(quake_rust::data::CartItem::from_product(p1, 2));
+                    state.data.cart.push(quake_rust::data::CartItem::from_product(p2, 1));
+                    let now_secs = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_secs())
+                        .unwrap_or(0);
+                    let total = state.cart_subtotal() + quake_rust::data::constants::DELIVERY_FEE;
+                    state.data.orders.insert(
+                        0,
+                        quake_rust::data::Order {
+                            id: "ORD-DEMO-101".to_owned(),
+                            timestamp_secs: now_secs,
+                            date_label: quake_rust::formatters::short_date_plus_days(0),
+                            delivery_date_label: quake_rust::formatters::short_date_plus_days(1),
+                            total,
+                            items: state.data.cart.clone(),
+                            payment_method: quake_rust::data::PaymentMethod::Qwik,
+                            crypto_type: None,
+                            delivery_location: "New Delhi, India".to_owned(),
+                        },
+                    );
+                    state.data.qwik_transactions.insert(
+                        0,
+                        quake_rust::data::QwikTransaction {
+                            timestamp_secs: now_secs,
+                            date_label: quake_rust::formatters::short_date_plus_days(0),
+                            amount_delta: -5050,
+                            description: "Purchase: 2 items".to_owned(),
+                            wallet_address: "QWIK-STORE".to_owned(),
+                        },
+                    );
+                    state.data.qwik_transactions.push(quake_rust::data::QwikTransaction {
+                        timestamp_secs: now_secs.saturating_sub(3600),
+                        date_label: quake_rust::formatters::short_date_plus_days(0),
+                        amount_delta: 5000,
+                        description: "Qwik Received".to_owned(),
+                        wallet_address: "@moisty".to_owned(),
+                    });
+                }
             }
             _ => {}
         }

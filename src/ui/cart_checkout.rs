@@ -1,7 +1,7 @@
-use egui::{Color32, CornerRadius, Rect, RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
 
-use crate::data::constants::{CRYPTO_OPTIONS, DELIVERY_FEE};
 use crate::data::PaymentMethod;
+use crate::data::constants::{CRYPTO_OPTIONS, DELIVERY_FEE};
 use crate::formatters::short_date_plus_days;
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
@@ -9,122 +9,163 @@ use crate::state::{AppState, Overlay};
 use crate::theme::{Palette, alpha};
 use crate::ui::icons::{Icon, paint_icon};
 use crate::ui::widgets::{
-    icon_button, paint_cached_image, paint_vertical_gradient, pill_button, render_card_form,
-    screen_header,
+    bold_font, bold_text, paint_cached_image, paint_vertical_gradient, paint_vertical_gradient_3,
+    render_card_form, screen_header,
 };
 
+const GREEN: Color32 = Color32::from_rgb(76, 175, 80);
+const BLUE: Color32 = Color32::from_rgb(33, 150, 243);
+const ORANGE: Color32 = Color32::from_rgb(255, 152, 0);
+
+/// Exact JS CartModal: 90%-height bottom sheet over dimmed backdrop!
 pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
     let s = tr(state.data.selected_language);
     let full = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, 140));
+    let backdrop_resp = ui.interact(full, ui.scope_id().with("cart_bg"), Sense::click());
+    ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, 128));
 
-    let sheet = Rect::from_min_max(pos2(full.left(), full.top() + full.height() * 0.1), full.max);
-    ui.painter().rect_filled(sheet, CornerRadius { nw: 28, ne: 28, sw: 0, se: 0 }, palette.surface);
+    let sheet_h = full.height() * 0.90;
+    let sheet_rect = Rect::from_min_max(pos2(full.left(), full.bottom() - sheet_h), full.max);
+    ui.painter().rect_filled(
+        sheet_rect,
+        CornerRadius { nw: 30, ne: 30, sw: 0, se: 0 },
+        palette.surface,
+    );
+    if backdrop_resp.clicked() && ui.input(|i| i.pointer.interact_pos().is_some_and(|p| p.y < sheet_rect.top())) {
+        state.close_overlay();
+        return;
+    }
 
-    let mut sui = ui.new_child(egui::UiBuilder::new().max_rect(sheet.shrink(18.0)));
-    sui.horizontal(|ui| {
-        ui.vertical(|ui| {
-            ui.label(RichText::new(s.shopping_cart).size(22.0).strong().color(palette.text_strong));
-            let qty = state.cart_total_qty();
-            ui.label(
-                RichText::new(format!("{qty} {}", if qty == 1 { "item" } else { "items" }))
-                    .size(13.0)
-                    .color(palette.text_muted),
-            );
+    let inner = sheet_rect.shrink(20.0);
+    let header_h = 68.0;
+    let footer_h = 112.0;
+    let header_rect = Rect::from_min_size(inner.min, vec2(inner.width(), header_h));
+    let list_rect = Rect::from_min_max(pos2(inner.left(), header_rect.bottom()), pos2(inner.right(), inner.bottom() - footer_h));
+    let footer_rect = Rect::from_min_max(pos2(inner.left(), inner.bottom() - footer_h), inner.max);
+
+    ui.scope_builder(egui::UiBuilder::new().max_rect(header_rect), |ui| {
+        // Header: title + subtitle + 40x40 close circle
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.label(bold_text(s.shopping_cart, 24.0, palette.text_strong));
+                let n = state.cart_total_qty();
+                ui.label(RichText::new(format!("{n} {}", if n == 1 { "item" } else { "items" })).size(14.0).color(palette.text_subtle));
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let (cr, resp) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::click());
+                ui.painter().circle_filled(
+                    cr.center(),
+                    20.0,
+                    if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgb(245, 245, 245) },
+                );
+                paint_icon(ui.painter(), Icon::Close, cr.center(), 22.0, palette.text);
+                if resp.clicked() {
+                    state.close_overlay();
+                }
+            });
         });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if icon_button(ui, Icon::Close, 38.0, palette.surface_subtle, palette.text).clicked() {
-                state.close_overlay();
-            }
-        });
+        ui.painter().line_segment(
+            [pos2(header_rect.left(), header_rect.bottom() - 8.0), pos2(header_rect.right(), header_rect.bottom() - 8.0)],
+            Stroke::new(1.0, palette.border),
+        );
     });
-    sui.separator();
 
-    let mut remove_idx = None;
-    let mut delta_op: Option<(usize, i32)> = None;
-
-    ScrollArea::vertical()
-        .id_salt("cart_scroll")
-        .max_height((sheet.height() - 200.0).max(160.0))
-        .show(&mut sui, |ui| {
-            if state.data.cart.is_empty() {
-                ui.vertical_centered(|ui| {
-                    ui.add_space(70.0);
-                    let (ir, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
-                    paint_icon(ui.painter(), Icon::Cart, ir.center(), 52.0, palette.text_muted);
-                    ui.add_space(10.0);
-                    ui.label(RichText::new("Your cart is empty").size(19.0).strong().color(palette.text));
-                    ui.label(RichText::new("Add items from the store to start shopping").color(palette.text_muted));
-                });
-            } else {
-                for (idx, item) in state.data.cart.iter().enumerate() {
-                    let url = query_url(&item.image_query, palette.is_dark);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(list_rect), |ui| {
+        if state.data.cart.is_empty() {
+            ui.vertical_centered(|ui| {
+                ui.add_space((list_rect.height() * 0.34).max(40.0));
+                let (ir, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
+                paint_icon(ui.painter(), Icon::Cart, ir.center(), 60.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 51) } else { Color32::from_rgb(221, 221, 221) });
+                ui.add_space(12.0);
+                ui.label(bold_text("Your cart is empty", 20.0, palette.text));
+                ui.label(RichText::new("Add items from the store to start shopping").size(14.0).color(palette.text_subtle));
+            });
+        } else {
+            ScrollArea::vertical().id_salt("cart_items_scroll").show(ui, |ui| {
+                let items = state.data.cart.clone();
+                let card_w = (list_rect.width() - 28.0).max(180.0);
+                for (idx, item) in items.iter().enumerate() {
                     egui::Frame::new()
                         .fill(palette.surface_elevated)
-                        .corner_radius(16.0)
-                        .inner_margin(10.0)
+                        .corner_radius(20.0)
+                        .inner_margin(12.0)
                         .show(ui, |ui| {
+                            ui.set_width(card_w);
                             ui.horizontal(|ui| {
-                                let (img_r, _) = ui.allocate_exact_size(vec2(58.0, 58.0), Sense::hover());
-                                paint_cached_image(ui, loader, &url, img_r, 12.0, 255, 160, palette.surface);
-                                ui.vertical(|ui| {
-                                    ui.set_max_width((sheet.width() - 230.0).max(80.0));
-                                    ui.label(RichText::new(&item.name).strong().color(palette.text_strong));
-                                    ui.label(RichText::new(format!("₹{}", item.unit_price)).color(palette.accent).strong());
-                                    ui.label(RichText::new(&item.volume).size(12.0).color(palette.text_muted));
+                                let (tr, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
+                                paint_cached_image(ui, loader, &query_url(&item.image_query, palette.is_dark), tr, 14.0, 255, 160, Color32::WHITE);
+                                ui.add_space(6.0);
+                                ui.allocate_ui(vec2((card_w - 220.0).max(80.0), 64.0), |ui| {
+                                    ui.vertical(|ui| {
+                                        ui.set_width((card_w - 220.0).max(80.0));
+                                        ui.label(bold_text(&item.name, 15.0, palette.text_strong));
+                                        ui.label(bold_text(format!("₹{}", item.unit_price), 14.0, palette.accent));
+                                        ui.label(RichText::new(&item.volume).size(12.0).color(palette.text_subtle));
+                                    });
                                 });
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    if icon_button(ui, Icon::Trash, 34.0, palette.accent, Color32::WHITE).clicked() {
-                                        remove_idx = Some(idx);
+                                    let (dr, dresp) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::click());
+                                    ui.painter().rect_filled(dr, CornerRadius::same(17), palette.accent);
+                                    paint_icon(ui.painter(), Icon::Trash, dr.center(), 17.0, Color32::WHITE);
+                                    if dresp.clicked() {
+                                        state.remove_cart_index(idx);
                                     }
-                                    if icon_button(ui, Icon::Plus, 28.0, palette.surface, palette.text).clicked() {
-                                        delta_op = Some((idx, 1));
-                                    }
-                                    ui.label(RichText::new(item.quantity.to_string()).strong().color(palette.text_strong));
-                                    if icon_button(ui, Icon::Minus, 28.0, palette.surface, palette.text).clicked() {
-                                        delta_op = Some((idx, -1));
-                                    }
+                                    ui.add_space(6.0);
+                                    egui::Frame::new()
+                                        .fill(if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::WHITE })
+                                        .corner_radius(22.0)
+                                        .stroke(Stroke::new(1.0, if palette.is_dark { Color32::from_rgb(68, 68, 68) } else { palette.border }))
+                                        .inner_margin(4.0)
+                                        .show(ui, |ui| {
+                                            ui.horizontal(|ui| {
+                                                let (pr, presp) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
+                                                ui.painter().circle_filled(pr.center(), 14.0, if palette.is_dark { Color32::from_rgb(34, 34, 34) } else { Color32::from_rgb(245, 245, 245) });
+                                                paint_icon(ui.painter(), Icon::Plus, pr.center(), 15.0, palette.text);
+                                                if presp.clicked() {
+                                                    state.update_cart_qty(idx, 1);
+                                                }
+                                                ui.label(bold_text(item.quantity.to_string(), 15.0, palette.text_strong));
+                                                let (mr, mresp) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
+                                                ui.painter().circle_filled(mr.center(), 14.0, if palette.is_dark { Color32::from_rgb(34, 34, 34) } else { Color32::from_rgb(245, 245, 245) });
+                                                paint_icon(ui.painter(), Icon::Minus, mr.center(), 15.0, palette.text);
+                                                if mresp.clicked() {
+                                                    state.update_cart_qty(idx, -1);
+                                                }
+                                            });
+                                        });
                                 });
                             });
                         });
-                    ui.add_space(10.0);
+                    ui.add_space(12.0);
                 }
-            }
-        });
-
-    if let Some(idx) = remove_idx {
-        state.remove_cart_index(idx);
-    }
-    if let Some((idx, d)) = delta_op {
-        state.update_cart_qty(idx, d);
-    }
-
-    sui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-        let disabled = state.data.cart.is_empty();
-        if pill_button(
-            ui,
-            ui.available_width(),
-            50.0,
-            alpha(palette.accent, if disabled { 120 } else { 255 }),
-            Color32::WHITE,
-            None,
-            Some(Icon::Cart),
-            "Proceed to Checkout",
-            25.0,
-        )
-        .clicked()
-            && !disabled
-        {
-            state.open_overlay(Overlay::Checkout);
+            });
         }
-        ui.add_space(10.0);
+    });
+
+    ui.scope_builder(egui::UiBuilder::new().max_rect(footer_rect), |ui| {
+        ui.painter().line_segment(
+            [pos2(footer_rect.left(), footer_rect.top()), pos2(footer_rect.right(), footer_rect.top())],
+            Stroke::new(1.0, palette.border),
+        );
+        ui.add_space(12.0);
         ui.horizontal(|ui| {
             ui.label(RichText::new("Subtotal").size(16.0).color(palette.text_muted));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new(format!("₹{}", state.cart_subtotal())).size(22.0).strong().color(palette.accent));
+                ui.label(bold_text(format!("₹{}", state.cart_subtotal()), 24.0, palette.accent));
             });
         });
-        ui.separator();
+        ui.add_space(12.0);
+        let enabled = !state.data.cart.is_empty();
+        let (br, bresp) = ui.allocate_exact_size(vec2(footer_rect.width(), 54.0), if enabled { Sense::click() } else { Sense::hover() });
+        ui.painter().rect_filled(br, CornerRadius::same(27), alpha(palette.accent, if enabled { 255 } else { 128 }));
+        let galley = ui.painter().layout_no_wrap("Proceed to Checkout".to_owned(), bold_font(17.0), Color32::WHITE);
+        let tw = 22.0 + 10.0 + galley.size().x;
+        let sx = br.center().x - tw * 0.5;
+        paint_icon(ui.painter(), Icon::Cart, pos2(sx + 11.0, br.center().y), 22.0, Color32::WHITE);
+        ui.painter().galley(pos2(sx + 32.0, br.center().y - galley.size().y * 0.5), galley, Color32::WHITE);
+        if enabled && bresp.clicked() {
+            state.open_overlay(Overlay::Checkout);
+        }
     });
 }
 
@@ -133,208 +174,291 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
     let full = ui.available_rect_before_wrap();
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
 
-    let (back, _) = screen_header(ui, s.checkout, palette.surface, palette.text, Some(palette.border), None);
+    let (back, _) = screen_header(ui, s.checkout, palette.surface, palette.text_strong, Some(palette.border_strong), None);
     if back {
         state.close_overlay();
         return;
     }
 
-    let bottom_h = 74.0;
-    let body_h = (ui.available_height() - bottom_h).max(120.0);
-    ScrollArea::vertical().id_salt("checkout_scroll").max_height(body_h).show(ui, |ui| {
-        egui::Frame::new().inner_margin(16.0).show(ui, |ui| {
-            ui.label(RichText::new("Order Summary").size(21.0).strong().color(palette.text));
-            ui.add_space(8.0);
-            egui::Frame::new().fill(palette.surface_subtle).corner_radius(18.0).inner_margin(12.0).show(ui, |ui| {
-                for item in &state.data.cart {
-                    let url = query_url(&item.image_query, palette.is_dark);
-                    ui.horizontal(|ui| {
-                        let (ir, _) = ui.allocate_exact_size(vec2(52.0, 52.0), Sense::hover());
-                        paint_cached_image(ui, loader, &url, ir, 10.0, 255, 160, palette.surface);
-                        ui.vertical(|ui| {
-                            ui.label(RichText::new(&item.name).strong().color(palette.text));
-                            ui.label(
-                                RichText::new(format!("Qty: {}   ₹{}", item.quantity, item.line_total()))
-                                    .color(palette.accent)
-                                    .strong(),
-                            );
-                        });
-                    });
-                    ui.add_space(8.0);
-                }
-            });
-            ui.add_space(16.0);
+    let footer_h = 82.0;
+    let scroll_h = (ui.available_height() - footer_h).max(160.0);
+    ui.allocate_ui(vec2(ui.available_width(), scroll_h), |ui| {
+        ScrollArea::vertical().id_salt("checkout_scroll").show(ui, |ui| {
+            egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
+                ui.label(bold_text("Order Summary", 24.0, palette.text));
+                ui.add_space(14.0);
 
-            ui.label(RichText::new("Payment Method").size(19.0).strong().color(palette.text));
-            ui.add_space(8.0);
-            let mut changed_pay = false;
-            for method in PaymentMethod::ALL {
-                let active = state.data.selected_payment == method;
-                let ic = match method {
-                    PaymentMethod::Card => Icon::Card,
-                    PaymentMethod::Qwik => Icon::Flash,
-                    PaymentMethod::Upi => Icon::Send,
-                    PaymentMethod::Crypto => Icon::Bitcoin,
-                    PaymentMethod::Cod => Icon::Cash,
-                };
-                let resp = egui::Frame::new()
-                    .fill(if active { palette.accent_tint10 } else { palette.surface })
-                    .corner_radius(14.0)
-                    .stroke(Stroke::new(1.2, if active { palette.accent } else { palette.border }))
-                    .inner_margin(12.0)
+                // Items summary panel
+                egui::Frame::new()
+                    .fill(palette.surface_subtle)
+                    .corner_radius(20.0)
+                    .inner_margin(14.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        let len = state.data.cart.len();
+                        for (idx, item) in state.data.cart.iter().enumerate() {
+                            ui.horizontal(|ui| {
+                                let (tr, _) = ui.allocate_exact_size(vec2(58.0, 58.0), Sense::hover());
+                                paint_cached_image(ui, loader, &query_url(&item.image_query, palette.is_dark), tr, 12.0, 255, 160, palette.surface);
+                                ui.painter().rect_stroke(tr, CornerRadius::same(12), Stroke::new(1.0, palette.border), egui::StrokeKind::Inside);
+                                ui.add_space(6.0);
+                                ui.vertical(|ui| {
+                                    ui.label(bold_text(&item.name, 16.0, palette.text));
+                                    ui.horizontal(|ui| {
+                                        egui::Frame::new()
+                                            .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgb(238, 238, 238) })
+                                            .corner_radius(10.0)
+                                            .inner_margin(egui::Margin::symmetric(8, 3))
+                                            .show(ui, |ui| {
+                                                ui.label(RichText::new(format!("Qty: {}", item.quantity)).size(13.0).color(palette.text_muted));
+                                            });
+                                        ui.label(bold_text(format!("₹{}", item.line_total()), 16.0, palette.accent));
+                                    });
+                                });
+                            });
+                            if idx + 1 < len {
+                                ui.add_space(8.0);
+                                ui.separator();
+                                ui.add_space(8.0);
+                            }
+                        }
+                    });
+                ui.add_space(18.0);
+
+                // Exact JS Order Details 2x3 colored metric grid!
+                if !state.data.cart.is_empty() {
+                    egui::Frame::new()
+                        .fill(palette.surface)
+                        .corner_radius(20.0)
+                        .stroke(Stroke::new(1.0, palette.border))
+                        .inner_margin(18.0)
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                let (ir, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
+                                ui.painter().circle_filled(ir.center(), 20.0, palette.accent_tint15);
+                                paint_icon(ui.painter(), Icon::Receipt, ir.center(), 22.0, palette.accent);
+                                ui.label(bold_text("Order Details", 19.0, palette.text));
+                            });
+                            ui.add_space(14.0);
+                            let first = &state.data.cart[0];
+                            let items_lbl = format!("{} {}", state.data.cart.len(), if state.data.cart.len() == 1 { "item" } else { "items" });
+                            let tiles = [
+                                ("Items", items_lbl.as_str(), Icon::Cart, GREEN),
+                                ("Category", first.category.label(), Icon::Pricetag, ORANGE),
+                                ("Storage", "Keep items cool", Icon::Thermometer, BLUE),
+                                ("Origin", first.origin.as_str(), Icon::Location, Color32::from_rgb(156, 39, 176)),
+                                ("Delivery", "Express Delivery", Icon::Bicycle, Color32::from_rgb(0, 188, 212)),
+                                ("Estimated Time", "30-45 minutes", Icon::Clock, Color32::from_rgb(255, 87, 34)),
+                            ];
+                            let col_w = ((ui.available_width() - 10.0) * 0.5).max(100.0);
+                            for pair in (0..tiles.len()).step_by(2) {
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                                    for off in 0..2 {
+                                        if let Some(&(lbl, val, ic, col)) = tiles.get(pair + off) {
+                                            egui::Frame::new()
+                                                .fill(palette.surface_subtle)
+                                                .corner_radius(14.0)
+                                                .stroke(Stroke::new(1.0, palette.border))
+                                                .inner_margin(12.0)
+                                                .show(ui, |ui| {
+                                                    ui.set_width((col_w - 24.0).max(76.0));
+                                                    ui.vertical(|ui| {
+                                                        let (ir, _) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::hover());
+                                                        ui.painter().circle_filled(ir.center(), 18.0, alpha(col, 24));
+                                                        paint_icon(ui.painter(), ic, ir.center(), 18.0, col);
+                                                        ui.add_space(6.0);
+                                                        ui.label(RichText::new(lbl).size(12.0).color(palette.text_subtle));
+                                                        ui.label(bold_text(val, 14.0, palette.text));
+                                                    });
+                                                });
+                                        }
+                                    }
+                                });
+                                ui.add_space(10.0);
+                            }
+                        });
+                    ui.add_space(18.0);
+                }
+
+                // Payment Method
+                ui.label(bold_text("Payment Method", 20.0, palette.text));
+                ui.add_space(12.0);
+                egui::Frame::new()
+                    .fill(palette.surface_subtle)
+                    .corner_radius(20.0)
+                    .inner_margin(14.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        for m in PaymentMethod::ALL {
+                            let active = state.data.selected_payment == m;
+                            let ic = match m {
+                                PaymentMethod::Card => Icon::Card,
+                                PaymentMethod::Qwik => Icon::Flash,
+                                PaymentMethod::Upi => Icon::Phone,
+                                PaymentMethod::Crypto => Icon::Bitcoin,
+                                PaymentMethod::Cod => Icon::Cash,
+                            };
+                            let resp = egui::Frame::new()
+                                .fill(if active { palette.accent_tint10 } else if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 13) } else { Color32::WHITE })
+                                .corner_radius(16.0)
+                                .stroke(Stroke::new(1.0, if active { palette.accent } else { palette.border }))
+                                .inner_margin(14.0)
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.horizontal(|ui| {
+                                        let (ir, _) = ui.allocate_exact_size(vec2(42.0, 42.0), Sense::hover());
+                                        ui.painter().circle_filled(
+                                            ir.center(),
+                                            21.0,
+                                            if active { palette.accent_tint20 } else if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgb(245, 245, 245) },
+                                        );
+                                        paint_icon(ui.painter(), ic, ir.center(), 22.0, if active { palette.accent } else { palette.icon_muted });
+                                        ui.vertical(|ui| {
+                                            ui.label(bold_text(m.name(), 16.0, if active { palette.accent } else { palette.text }));
+                                            ui.label(RichText::new(m.subtitle()).size(13.0).color(palette.text_muted));
+                                        });
+                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                            if active {
+                                                let (cr, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
+                                                ui.painter().circle_filled(cr.center(), 12.0, palette.accent);
+                                                paint_icon(ui.painter(), Icon::Check, cr.center(), 14.0, Color32::WHITE);
+                                            }
+                                        });
+                                    });
+                                })
+                                .response
+                                .interact(Sense::click());
+                            if resp.clicked() {
+                                state.data.selected_payment = m;
+                                state.persist();
+                            }
+                            ui.add_space(8.0);
+
+                            if active && m == PaymentMethod::Card {
+                                render_card_form(ui, &mut state.card_number, &mut state.card_name, &mut state.card_expiry, &mut state.card_cvv, palette.is_dark);
+                                ui.add_space(8.0);
+                            } else if active && m == PaymentMethod::Crypto {
+                                egui::Frame::new()
+                                    .fill(palette.surface_elevated)
+                                    .corner_radius(10.0)
+                                    .inner_margin(10.0)
+                                    .show(ui, |ui| {
+                                        for c in CRYPTO_OPTIONS {
+                                            let picked = state.data.selected_crypto == *c;
+                                            let r = egui::Frame::new()
+                                                .fill(if picked { if palette.is_dark { alpha(ORANGE, 51) } else { Color32::from_rgb(255, 243, 224) } } else { Color32::TRANSPARENT })
+                                                .corner_radius(8.0)
+                                                .inner_margin(10.0)
+                                                .show(ui, |ui| {
+                                                    ui.set_width(ui.available_width());
+                                                    ui.horizontal(|ui| {
+                                                        let (dr, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
+                                                        ui.painter().circle_filled(dr.center(), 4.0, if picked { ORANGE } else { Color32::from_rgb(204, 204, 204) });
+                                                        ui.label(if picked { bold_text(*c, 14.0, ORANGE) } else { RichText::new(*c).size(14.0).color(palette.text_muted) });
+                                                    });
+                                                })
+                                                .response
+                                                .interact(Sense::click());
+                                            if r.clicked() {
+                                                state.data.selected_crypto = (*c).to_owned();
+                                                state.persist();
+                                            }
+                                        }
+                                    });
+                                ui.add_space(8.0);
+                            }
+                        }
+                    });
+                ui.add_space(18.0);
+
+                // Delivery Details
+                ui.label(bold_text("Delivery Details", 20.0, palette.text));
+                ui.add_space(12.0);
+                egui::Frame::new()
+                    .fill(palette.surface_subtle)
+                    .corner_radius(20.0)
+                    .inner_margin(14.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
-                            let (ir, _) = ui.allocate_exact_size(vec2(38.0, 38.0), Sense::hover());
-                            ui.painter().circle_filled(ir.center(), 19.0, if active { palette.accent_tint20 } else { palette.surface_subtle });
-                            paint_icon(ui.painter(), ic, ir.center(), 19.0, if active { palette.accent } else { palette.text_muted });
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new(method.name()).strong().color(if active { palette.accent } else { palette.text }));
-                                let sub = if method == PaymentMethod::Qwik {
-                                    format!("Instant Settlement (Bal: {} QC)", state.data.qwik_balance)
-                                } else {
-                                    method.subtitle().to_owned()
-                                };
-                                ui.label(RichText::new(sub).size(12.0).color(palette.text_muted));
-                            });
-                            if active {
-                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    let (cr, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-                                    ui.painter().circle_filled(cr.center(), 12.0, palette.accent);
-                                    paint_icon(ui.painter(), Icon::Check, cr.center(), 14.0, Color32::WHITE);
-                                });
-                            }
+                            let (ir, _) = ui.allocate_exact_size(vec2(42.0, 42.0), Sense::hover());
+                            ui.painter().circle_filled(ir.center(), 21.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgb(238, 238, 238) });
+                            paint_icon(ui.painter(), Icon::Location, ir.center(), 22.0, palette.accent);
+                            ui.add(
+                                egui::TextEdit::multiline(&mut state.data.delivery_location)
+                                    .desired_rows(2)
+                                    .hint_text("Enter your delivery address")
+                                    .desired_width(ui.available_width()),
+                            );
                         });
-                    })
-                    .response;
-                if ui.interact(resp.rect, ui.scope_id().with(("pay", method.code())), Sense::click()).clicked() {
-                    state.data.selected_payment = method;
-                    changed_pay = true;
-                }
-                ui.add_space(6.0);
+                        ui.add_space(12.0);
+                        ui.horizontal(|ui| {
+                            let (ir, _) = ui.allocate_exact_size(vec2(42.0, 42.0), Sense::hover());
+                            ui.painter().circle_filled(ir.center(), 21.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgb(238, 238, 238) });
+                            paint_icon(ui.painter(), Icon::Calendar, ir.center(), 22.0, palette.accent);
+                            ScrollArea::horizontal().id_salt("delivery_dates").show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    for off in 1..=8 {
+                                        let active = state.checkout_delivery_day_offset == off;
+                                        let fill = if active { palette.accent_tint10 } else if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 13) } else { Color32::WHITE };
+                                        let resp = ui.add(
+                                            egui::Button::new(bold_text(short_date_plus_days(off), 13.5, if active { palette.accent } else { palette.text }))
+                                                .fill(fill)
+                                                .stroke(Stroke::new(1.0, if active { palette.accent } else { palette.border }))
+                                                .corner_radius(14.0)
+                                                .min_size(vec2(100.0, 40.0)),
+                                        );
+                                        if resp.clicked() {
+                                            state.checkout_delivery_day_offset = off;
+                                        }
+                                    }
+                                });
+                            });
+                        });
+                    });
+                ui.add_space(18.0);
 
-                if method == PaymentMethod::Card && active {
-                    render_card_form(
-                        ui,
-                        &mut state.card_number,
-                        &mut state.card_name,
-                        &mut state.card_expiry,
-                        &mut state.card_cvv,
-                        palette.is_dark,
-                    );
-                    ui.add_space(8.0);
-                }
-
-                if method == PaymentMethod::Crypto && active {
-                    egui::Frame::new().fill(palette.surface_elevated).corner_radius(12.0).inner_margin(10.0).show(ui, |ui| {
-                        for crypto in CRYPTO_OPTIONS {
-                            let picked = state.data.selected_crypto == *crypto;
-                            if ui
-                                .add(
-                                    egui::Button::new(
-                                        RichText::new(*crypto).color(if picked { Color32::from_rgb(255, 152, 0) } else { palette.text_muted }).strong(),
-                                    )
-                                    .fill(if picked { Color32::from_rgba_unmultiplied(255, 152, 0, 38) } else { Color32::TRANSPARENT })
-                                    .min_size(vec2(ui.available_width(), 32.0)),
-                                )
-                                .clicked()
-                            {
-                                state.data.selected_crypto = (*crypto).to_owned();
-                                changed_pay = true;
-                            }
-                        }
+                // Order Total box
+                let sub = state.cart_subtotal();
+                egui::Frame::new()
+                    .fill(palette.surface_elevated)
+                    .corner_radius(14.0)
+                    .inner_margin(16.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(bold_text("Order Total", 18.0, palette.text));
+                        ui.add_space(8.0);
+                        total_row(ui, "Subtotal", &format!("₹{sub}"), palette.text_muted, palette.text, false);
+                        total_row(ui, "Delivery Fee", &format!("₹{DELIVERY_FEE}"), palette.text_muted, palette.text, false);
+                        ui.add_space(6.0);
+                        ui.separator();
+                        ui.add_space(6.0);
+                        total_row(ui, "Total", &format!("₹{}", sub + DELIVERY_FEE), palette.text, palette.accent, true);
                     });
-                    ui.add_space(8.0);
-                }
-            }
-            if changed_pay {
-                state.persist();
-            }
-
-            ui.add_space(10.0);
-            ui.label(RichText::new("Delivery Details").size(19.0).strong().color(palette.text));
-            ui.add_space(8.0);
-            egui::Frame::new().fill(palette.surface_subtle).corner_radius(16.0).inner_margin(12.0).show(ui, |ui| {
-                ui.label(RichText::new("Delivery Address").size(12.5).color(palette.text_muted));
-                if ui
-                    .add(
-                        egui::TextEdit::multiline(&mut state.data.delivery_location)
-                            .hint_text("Enter your delivery address")
-                            .desired_rows(2)
-                            .desired_width(f32::INFINITY)
-                            .text_color(palette.text),
-                    )
-                    .changed()
-                {
-                    state.persist();
-                }
-                ui.add_space(10.0);
-                ui.label(RichText::new("Delivery Date").size(12.5).color(palette.text_muted));
-                ScrollArea::horizontal().id_salt("delivery_dates").show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        for d in 1..=8 {
-                            let active = state.checkout_delivery_day_offset == d;
-                            let lbl = short_date_plus_days(d);
-                            if ui
-                                .add(
-                                    egui::Button::new(RichText::new(lbl).color(if active { palette.accent } else { palette.text }))
-                                        .fill(if active { palette.accent_tint10 } else { palette.surface })
-                                        .stroke(Stroke::new(1.2, if active { palette.accent } else { palette.border }))
-                                        .corner_radius(12.0)
-                                        .min_size(vec2(96.0, 36.0)),
-                                )
-                                .clicked()
-                            {
-                                state.checkout_delivery_day_offset = d;
-                            }
-                        }
-                    });
-                });
-            });
-
-            ui.add_space(14.0);
-            let sub = state.cart_subtotal();
-            egui::Frame::new().fill(palette.surface_elevated).corner_radius(14.0).inner_margin(14.0).show(ui, |ui| {
-                ui.label(RichText::new("Order Total").size(17.0).strong().color(palette.text));
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("Subtotal").color(palette.text_muted));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new(format!("₹{sub}")).color(palette.text));
-                    });
-                });
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("Delivery Fee").color(palette.text_muted));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new(format!("₹{DELIVERY_FEE}")).color(palette.text));
-                    });
-                });
-                ui.separator();
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("Total").size(18.0).strong().color(palette.text));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new(format!("₹{}", sub + DELIVERY_FEE)).size(18.0).strong().color(palette.accent));
-                    });
-                });
+                ui.add_space(20.0);
             });
         });
     });
 
-    egui::Frame::new()
-        .fill(palette.surface)
-        .stroke(Stroke::new(1.0, palette.border))
-        .inner_margin(12.0)
-        .show(ui, |ui| {
-            if pill_button(ui, ui.available_width(), 50.0, palette.accent, Color32::WHITE, None, Some(Icon::Check), s.place_order, 25.0).clicked() {
-                match state.place_order() {
-                    Ok(order_id) => {
-                        state.show_toast("Order Placed!", format!("Order #{order_id} confirmed"), false);
-                        state.prev_overlay = None;
-                        state.overlay = Overlay::OrderDetails(0);
-                    }
-                    Err(msg) => state.show_toast("Checkout Error", msg, true),
-                }
+    // Sticky footer Place Order button
+    let foot_r = Rect::from_min_max(pos2(full.left(), full.bottom() - footer_h), full.max);
+    ui.painter().rect_filled(foot_r, CornerRadius::ZERO, palette.surface);
+    ui.painter().line_segment([foot_r.left_top(), foot_r.right_top()], Stroke::new(1.0, palette.border));
+    let btn_r = Rect::from_center_size(foot_r.center(), vec2(full.width() - 30.0, 52.0));
+    let resp = ui.interact(btn_r, ui.scope_id().with("place_order_btn"), Sense::click());
+    ui.painter().rect_filled(btn_r, CornerRadius::same(26), palette.accent);
+    ui.painter().text(btn_r.center(), Align2::CENTER_CENTER, s.place_order, bold_font(18.0), Color32::WHITE);
+    if resp.clicked() {
+        match state.place_order() {
+            Ok(id) => {
+                state.show_toast("Order Placed", format!("Order #{id} placed successfully!"), false);
+                state.overlay = Overlay::None;
             }
-        });
+            Err(msg) => state.show_toast("Checkout Error", msg, true),
+        }
+    }
 }
 
 pub fn render_order_details(
@@ -349,115 +473,143 @@ pub fn render_order_details(
         return;
     };
     let full = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
-    let top_c = if state.data.selected_design == crate::data::DesignId::Farm {
-        Color32::from_rgb(255, 69, 0)
-    } else {
-        palette.accent
-    };
-    paint_vertical_gradient(
-        ui.painter(),
-        Rect::from_min_size(full.min, vec2(full.width(), 190.0)),
-        top_c,
-        palette.bg,
-    );
+    ui.painter().rect_filled(full, CornerRadius::ZERO, if palette.is_dark { Color32::from_rgb(26, 26, 26) } else { Color32::from_rgb(245, 245, 245) });
 
-    let (back, share) = screen_header(ui, "Order Details", Color32::TRANSPARENT, Color32::WHITE, None, Some(Icon::Share));
-    if back {
+    let grad_r = Rect::from_min_size(full.min, vec2(full.width(), 200.0));
+    if palette.def.id == crate::data::DesignId::Farm {
+        paint_vertical_gradient_3(ui.painter(), grad_r, Color32::from_rgb(255, 69, 0), Color32::from_rgb(255, 140, 0), Color32::from_rgb(255, 165, 0));
+    } else {
+        paint_vertical_gradient(ui.painter(), grad_r, palette.accent, Color32::from_rgb(26, 26, 26));
+    }
+
+    // Floating top bar
+    let (tb, _) = ui.allocate_exact_size(vec2(full.width(), 56.0), Sense::hover());
+    let back_r = Rect::from_center_size(pos2(tb.left() + 28.0, tb.center().y), vec2(40.0, 40.0));
+    if ui.interact(back_r, ui.scope_id().with("od_back"), Sense::click()).clicked() {
         state.close_overlay();
         return;
     }
-    if share {
-        ui.ctx().copy_text(format!("Order #{} — ₹{} ({} items)", order.id, order.total, order.items.len()));
-        state.show_toast("Copied", "Order summary copied to clipboard", false);
+    paint_icon(ui.painter(), Icon::Back, back_r.center(), 24.0, Color32::WHITE);
+    ui.painter().text(tb.center(), Align2::CENTER_CENTER, "Order Details", bold_font(20.0), Color32::WHITE);
+
+    let sh_r = Rect::from_center_size(pos2(tb.right() - 28.0, tb.center().y), vec2(40.0, 40.0));
+    ui.painter().circle_filled(sh_r.center(), 20.0, Color32::from_rgba_unmultiplied(255, 255, 255, 64));
+    paint_icon(ui.painter(), Icon::Share, sh_r.center(), 20.0, Color32::WHITE);
+    if ui.interact(sh_r, ui.scope_id().with("od_share"), Sense::click()).clicked() {
+        ui.ctx().copy_text(format!("Order #{} — Total ₹{} ({} items)", order.id, order.total, order.items.len()));
+        state.show_toast("Copied", "Order summary copied to clipboard.", false);
     }
 
     ScrollArea::vertical().id_salt("order_details_scroll").show(ui, |ui| {
-        ui.add_space(20.0);
+        ui.add_space(56.0);
         egui::Frame::new()
             .fill(palette.surface)
-            .corner_radius(CornerRadius { nw: 26, ne: 26, sw: 0, se: 0 })
-            .inner_margin(18.0)
+            .corner_radius(CornerRadius { nw: 30, ne: 30, sw: 0, se: 0 })
+            .inner_margin(20.0)
             .show(ui, |ui| {
-                egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(14.0).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+
+                // Order header card
+                egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(18.0).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(format!("Order #{}", order.id)).strong().size(15.5).color(palette.text));
+                        ui.label(bold_text(format!("Order #{}", order.id), 17.0, palette.text));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let bc = if order.payment_method == PaymentMethod::Qwik {
-                                Color32::from_rgb(76, 175, 80)
-                            } else {
-                                Color32::from_rgb(33, 150, 243)
-                            };
-                            egui::Frame::new().fill(bc).corner_radius(10.0).inner_margin(vec2(8.0, 3.0)).show(ui, |ui| {
-                                ui.label(RichText::new(order.payment_method.code()).size(11.0).strong().color(Color32::WHITE));
+                            let bc = if order.payment_method == PaymentMethod::Qwik { GREEN } else { BLUE };
+                            egui::Frame::new().fill(bc).corner_radius(14.0).inner_margin(egui::Margin::symmetric(10, 4)).show(ui, |ui| {
+                                ui.label(bold_text(order.payment_method.code(), 12.0, Color32::WHITE));
                             });
                         });
                     });
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
-                            ui.label(RichText::new("Order Date").size(12.0).color(palette.text_muted));
-                            ui.label(RichText::new(&order.date_label).color(palette.text));
+                            ui.label(RichText::new("Order Date").size(13.0).color(palette.text_muted));
+                            ui.label(RichText::new(&order.date_label).size(15.0).color(palette.text));
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.vertical(|ui| {
-                                ui.label(RichText::new("Delivery Date").size(12.0).color(palette.text_muted));
-                                ui.label(RichText::new(&order.delivery_date_label).color(palette.text));
+                                ui.label(RichText::new("Delivery Date").size(13.0).color(palette.text_muted));
+                                ui.label(RichText::new(&order.delivery_date_label).size(15.0).color(palette.text));
                             });
                         });
                     });
-                    if let Some(ref c) = order.crypto_type {
-                        ui.add_space(6.0);
-                        ui.label(RichText::new(format!("Crypto: {c}")).size(13.0).color(palette.text_muted));
+                    if let Some(ref crypto) = order.crypto_type {
+                        ui.add_space(8.0);
+                        total_row(ui, "Crypto Type", crypto, palette.text_muted, palette.text, false);
                     }
                 });
                 ui.add_space(14.0);
 
-                egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(14.0).show(ui, |ui| {
-                    ui.label(RichText::new("Delivery Address").strong().color(palette.text));
-                    ui.label(RichText::new(&order.delivery_location).color(palette.text_muted));
+                // Delivery Address card
+                egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(18.0).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(bold_text("Delivery Address", 17.0, palette.text));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(&order.delivery_location).size(15.0).color(palette.text_muted));
                 });
-                ui.add_space(14.0);
+                ui.add_space(16.0);
 
-                ui.label(RichText::new("Order Items").size(17.0).strong().color(palette.text));
-                ui.add_space(8.0);
+                ui.label(bold_text("Order Items", 18.0, palette.text));
+                ui.add_space(10.0);
                 for item in &order.items {
-                    let url = query_url(&item.image_query, palette.is_dark);
-                    egui::Frame::new().fill(palette.surface).stroke(Stroke::new(1.0, palette.border)).corner_radius(14.0).inner_margin(12.0).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            let (ir, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
-                            paint_cached_image(ui, loader, &url, ir, 12.0, 255, 160, palette.surface_subtle);
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new(&item.name).strong().color(palette.text));
-                                ui.label(RichText::new(format!("Quantity: {}", item.quantity)).color(palette.text_muted));
-                                ui.label(RichText::new(format!("₹{}", item.line_total())).strong().color(palette.accent));
+                    egui::Frame::new()
+                        .fill(palette.surface)
+                        .corner_radius(15.0)
+                        .stroke(Stroke::new(1.0, palette.border))
+                        .inner_margin(14.0)
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                let (tr, _) = ui.allocate_exact_size(vec2(72.0, 72.0), Sense::hover());
+                                paint_cached_image(ui, loader, &query_url(&item.image_query, palette.is_dark), tr, 14.0, 255, 160, Color32::from_rgb(245, 245, 245));
+                                ui.add_space(6.0);
+                                ui.vertical(|ui| {
+                                    ui.label(bold_text(&item.name, 16.0, palette.text));
+                                    ui.add_space(6.0);
+                                    ui.horizontal(|ui| {
+                                        ui.label(RichText::new(format!("Quantity: {}", item.quantity)).size(14.0).color(palette.text_muted));
+                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                            ui.label(bold_text(format!("₹{}", item.line_total()), 16.0, palette.accent));
+                                        });
+                                    });
+                                });
                             });
                         });
-                    });
-                    ui.add_space(8.0);
+                    ui.add_space(10.0);
                 }
 
-                egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(14.0).show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Subtotal").color(palette.text_muted));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(RichText::new(format!("₹{}", order.total.saturating_sub(DELIVERY_FEE))).color(palette.text));
-                        });
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Delivery Fee").color(palette.text_muted));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(RichText::new(format!("₹{DELIVERY_FEE}")).color(palette.text));
-                        });
-                    });
+                // Order Summary
+                egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(18.0).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(bold_text("Order Summary", 17.0, palette.text));
+                    ui.add_space(8.0);
+                    total_row(ui, "Subtotal", &format!("₹{}", order.total.saturating_sub(DELIVERY_FEE)), palette.text_muted, palette.text, false);
+                    total_row(ui, "Delivery Fee", &format!("₹{DELIVERY_FEE}"), palette.text_muted, palette.text, false);
+                    ui.add_space(6.0);
                     ui.separator();
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Total").size(18.0).strong().color(palette.text));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(RichText::new(format!("₹{}", order.total)).size(18.0).strong().color(palette.accent));
-                        });
-                    });
+                    ui.add_space(6.0);
+                    total_row(ui, "Total", &format!("₹{}", order.total), palette.text, palette.accent, true);
                 });
+                ui.add_space(36.0);
             });
     });
+}
+
+fn total_row(ui: &mut Ui, label: &str, value: &str, l_col: Color32, v_col: Color32, bold: bool) {
+    ui.horizontal(|ui| {
+        if bold {
+            ui.label(bold_text(label, 18.0, l_col));
+        } else {
+            ui.label(RichText::new(label).size(15.0).color(l_col));
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if bold {
+                ui.label(bold_text(value, 18.0, v_col));
+            } else {
+                ui.label(RichText::new(value).font(FontId::proportional(15.0)).color(v_col));
+            }
+        });
+    });
+    ui.add_space(4.0);
 }

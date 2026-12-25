@@ -139,7 +139,7 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
 
             // Contacts glassCard (radius 28, padding 24, 60x60 avatars with 2px purple border)
             glass_card(ui, |ui| {
-                ui.label(bold_text("Contacts", 18.0, Color32::WHITE));
+                ui.label(bold_text(s.contacts, 18.0, Color32::WHITE));
                 ui.add_space(14.0);
                 ScrollArea::horizontal().id_salt("qwik_contacts").show(ui, |ui| {
                     ui.horizontal(|ui| {

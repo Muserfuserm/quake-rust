@@ -294,6 +294,8 @@ pub enum AnimationStyle {
 pub enum Language {
     #[default]
     English,
+    Bonjio,
+    Vangla,
     Hindi,
     Tamil,
     Bangla,
@@ -303,8 +305,11 @@ pub enum Language {
 }
 
 impl Language {
-    pub const ALL: [Self; 7] = [
-        Self::English,
+    /// Full-system tier (top box): changes everything including headings, buttons, tabs, settings, and catalog text.
+    pub const SYSTEM_TIER: [Self; 3] = [Self::English, Self::Bonjio, Self::Vangla];
+
+    /// Standard translation tier (bottom box): translates core content & shopping copy while keeping system chrome in English.
+    pub const STANDARD_TIER: [Self; 6] = [
         Self::Hindi,
         Self::Tamil,
         Self::Bangla,
@@ -313,9 +318,45 @@ impl Language {
         Self::Russian,
     ];
 
+    pub const ALL: [Self; 9] = [
+        Self::English,
+        Self::Bonjio,
+        Self::Vangla,
+        Self::Hindi,
+        Self::Tamil,
+        Self::Bangla,
+        Self::French,
+        Self::German,
+        Self::Russian,
+    ];
+
+    pub const fn is_system_tier(self) -> bool {
+        matches!(self, Self::English | Self::Bonjio | Self::Vangla)
+    }
+
+    pub const fn has_translation_pack(self) -> bool {
+        !matches!(self, Self::Bonjio | Self::Vangla)
+    }
+
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::English => "en",
+            Self::Bonjio => "bnj",
+            Self::Vangla => "vng",
+            Self::Hindi => "hi",
+            Self::Tamil => "ta",
+            Self::Bangla => "bn",
+            Self::French => "fr",
+            Self::German => "de",
+            Self::Russian => "ru",
+        }
+    }
+
     pub const fn label(self) -> &'static str {
         match self {
             Self::English => "English",
+            Self::Bonjio => "বঞ্জিও",
+            Self::Vangla => "Vangla",
             Self::Hindi => "हिंदी",
             Self::Tamil => "தமிழ்",
             Self::Bangla => "বাংলা",
@@ -327,10 +368,12 @@ impl Language {
 
     pub const fn region(self) -> &'static str {
         match self {
-            Self::English => "English (US)",
+            Self::English => "English (US) • Full System",
+            Self::Bonjio => "Bonjio • Full System (pack pending)",
+            Self::Vangla => "Vangla • Full System (pack pending)",
             Self::Hindi => "हिंदी (भारत)",
             Self::Tamil => "தமிழ் (இந்தியா)",
-            Self::Bangla => "বাংলা",
+            Self::Bangla => "বাংলা (বাংলাদেশ / ভারত)",
             Self::French => "Français (France)",
             Self::German => "Deutsch (Deutschland)",
             Self::Russian => "Русский (Россия)",

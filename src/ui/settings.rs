@@ -61,7 +61,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                     palette.accent,
                     if palette.is_dark { Color32::from_rgb(68, 68, 68) } else { Color32::from_rgb(248, 248, 248) },
                     Icon::Sun,
-                    "Light Mode",
+                    t.light_mode,
                     if is_space { "Dark Mode Only" } else if !palette.is_dark { "Currently Active" } else { "Tap to Activate" },
                     palette.text,
                     palette.text_subtle,
@@ -83,7 +83,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                     palette.accent,
                     Color32::from_rgb(34, 34, 34),
                     Icon::Moon,
-                    "Dark Mode",
+                    t.dark_mode,
                     if palette.is_dark { "Currently Active" } else { "Tap to Activate" },
                     Color32::WHITE,
                     Color32::from_rgb(153, 153, 153),
@@ -166,7 +166,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                         let (ir, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
                         ui.painter().circle_filled(ir.center(), 13.0, palette.accent_tint20);
                         paint_icon(ui.painter(), Icon::Pulse, ir.center(), 15.0, palette.accent);
-                        ui.label(bold_text("Haptic Feedback", 17.0, palette.text));
+                        ui.label(bold_text(t.haptic_feedback, 17.0, palette.text));
                     });
                     ui.add_space(4.0);
                     ui.label(RichText::new("Tap a level to set and preview button vibration strength.").size(11.5).color(palette.text_subtle));
@@ -210,7 +210,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
             // UI Style section box
             egui::Frame::new().fill(palette.surface_subtle).corner_radius(20.0).inner_margin(14.0).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(bold_text("UI Style", 18.0, palette.text));
+                ui.label(bold_text(t.ui_style, 18.0, palette.text));
                 ui.add_space(10.0);
                 let ow = ((ui.available_width() - 12.0) * 0.5).max(100.0);
                 ui.horizontal(|ui| {
@@ -238,7 +238,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                     ui.set_width(ui.available_width());
                     ui.label(RichText::new("Choose your preferred theme design and UI style. The Farm theme offers a natural, organic feel while the Space theme provides a futuristic experience.").size(12.5).color(palette.text_muted));
                     ui.add_space(14.0);
-                    ui.label(bold_text("Animations", 18.0, palette.text));
+                    ui.label(bold_text(t.animations, 18.0, palette.text));
                     ui.add_space(10.0);
                     let ow = ((ui.available_width() - 12.0) * 0.5).max(100.0);
                     ui.horizontal(|ui| {
@@ -404,7 +404,7 @@ pub fn render_theme_gallery(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
     let full = ui.available_rect_before_wrap();
     let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
-    let (back, _) = screen_header(ui, "Theme Settings", palette.surface, palette.text_strong, Some(palette.border_strong), None);
+    let (back, _) = screen_header(ui, tr(state.data.selected_language).theme_settings_header, palette.surface, palette.text_strong, Some(palette.border_strong), None);
     if back {
         state.haptic(HapticEvent::Light);
         state.close_overlay();
@@ -526,7 +526,7 @@ pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mu
     let full = ui.available_rect_before_wrap();
     let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
-    let (back, _) = screen_header(ui, "Visual Product Search", palette.surface, palette.text_strong, Some(palette.border_strong), None);
+    let (back, _) = screen_header(ui, tr(state.data.selected_language).visual_search_header, palette.surface, palette.text_strong, Some(palette.border_strong), None);
     if back {
         state.haptic(HapticEvent::Light);
         state.close_overlay();
@@ -585,13 +585,22 @@ pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mu
     });
 }
 
-/// Exact JS LanguageScreen: outer card, "Select Language", 40x40 circular icons, check circle.
+/// Split Language Settings screen:
+/// - Top box ("System Languages"): English, বঞ্জিও, Vangla — full system intensity (headings, buttons, tabs, settings, catalog).
+/// - Bottom box ("Other Languages"): Hindi, Tamil, Bangla, French, German, Russian — standard content translation only.
 pub fn render_language_screen(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
     let t = tr(state.data.selected_language);
     let full = ui.available_rect_before_wrap();
     let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
-    let (back, _) = screen_header(ui, t.language_settings, if palette.is_dark { Color32::from_rgb(42, 42, 42) } else { Color32::WHITE }, palette.text_strong, Some(palette.border_strong), None);
+    let (back, _) = screen_header(
+        ui,
+        t.language_settings,
+        if palette.is_dark { Color32::from_rgb(42, 42, 42) } else { Color32::WHITE },
+        palette.text_strong,
+        Some(palette.border_strong),
+        None,
+    );
     if back {
         state.haptic(HapticEvent::Light);
         state.close_overlay();
@@ -600,53 +609,151 @@ pub fn render_language_screen(ui: &mut Ui, state: &mut AppState, palette: &Palet
 
     ScrollArea::vertical().id_salt("lang_scroll").show(ui, |ui| {
         egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
-            egui::Frame::new().fill(palette.surface).corner_radius(20.0).stroke(Stroke::new(1.0, palette.border)).inner_margin(20.0).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(bold_text("Select Language", 18.0, palette.text));
-                ui.add_space(14.0);
-                for lang in Language::ALL {
-                    let active = state.data.selected_language == lang;
-                    let resp = egui::Frame::new()
-                        .fill(palette.surface_subtle)
-                        .corner_radius(12.0)
-                        .stroke(Stroke::new(2.0, if active { palette.accent } else { Color32::TRANSPARENT }))
-                        .inner_margin(15.0)
-                        .show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            ui.horizontal(|ui| {
-                                let (ir, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
-                                ui.painter().circle_filled(
-                                    ir.center(),
-                                    20.0,
-                                    if active { palette.accent_tint20 } else if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgb(240, 240, 240) },
+            // Top Box: Full-System Languages (English, বঞ্জিও, Vangla)
+            egui::Frame::new()
+                .fill(palette.surface)
+                .corner_radius(20.0)
+                .stroke(Stroke::new(1.5, palette.accent))
+                .inner_margin(18.0)
+                .show(ui, |ui| {
+                    let inner_w = (ui.available_width() - 36.0).max(160.0);
+                    ui.set_width(inner_w);
+                    ui.horizontal(|ui| {
+                        ui.label(bold_text("System Languages", 18.0, palette.text_strong));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            egui::Frame::new()
+                                .fill(palette.accent_tint20)
+                                .corner_radius(10.0)
+                                .inner_margin(egui::Margin::symmetric(8, 3))
+                                .show(ui, |ui| {
+                                    ui.label(bold_text("Full System", 10.5, palette.accent));
+                                });
+                        });
+                    });
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new("Full intensity: changes system headings, buttons, tabs, settings, labels, and catalog text across the entire app.")
+                            .size(12.0)
+                            .color(palette.text_muted),
+                    );
+                    ui.add_space(12.0);
+                    for lang in Language::SYSTEM_TIER {
+                        if language_row_card(ui, lang, state.data.selected_language == lang, true, palette) {
+                            state.haptic(HapticEvent::Selection);
+                            state.data.selected_language = lang;
+                            state.persist();
+                            if !lang.has_translation_pack() {
+                                state.show_toast(
+                                    "Translation Pack Pending",
+                                    format!("{} selected. Showing English until its pack is added.", lang.label()),
+                                    false,
                                 );
-                                paint_icon(ui.painter(), Icon::Language, ir.center(), 20.0, if active { palette.accent } else { palette.icon_muted });
-                                ui.vertical(|ui| {
-                                    ui.label(bold_text(lang.label(), 16.0, palette.text));
-                                    ui.label(RichText::new(lang.region()).size(13.0).color(palette.text_subtle));
-                                });
-                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    if active {
-                                        let (cr, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-                                        ui.painter().circle_filled(cr.center(), 12.0, palette.accent);
-                                        paint_icon(ui.painter(), Icon::Check, cr.center(), 14.0, Color32::WHITE);
-                                    }
-                                });
-                            });
-                        })
-                        .response
-                        .interact(Sense::click());
-                    if resp.clicked() {
-                        state.haptic(HapticEvent::Selection);
-                        state.data.selected_language = lang;
-                        state.persist();
+                            }
+                        }
+                        ui.add_space(8.0);
                     }
-                    ui.add_space(10.0);
-                }
-            });
+                });
+
+            ui.add_space(16.0);
+
+            // Bottom Box: Standard Languages (including Bangla)
+            egui::Frame::new()
+                .fill(palette.surface)
+                .corner_radius(20.0)
+                .stroke(Stroke::new(1.0, palette.border))
+                .inner_margin(18.0)
+                .show(ui, |ui| {
+                    let inner_w = (ui.available_width() - 36.0).max(160.0);
+                    ui.set_width(inner_w);
+                    ui.horizontal(|ui| {
+                        ui.label(bold_text("Other Languages", 18.0, palette.text_strong));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            egui::Frame::new()
+                                .fill(palette.surface_subtle)
+                                .corner_radius(10.0)
+                                .stroke(Stroke::new(1.0, palette.border))
+                                .inner_margin(egui::Margin::symmetric(8, 3))
+                                .show(ui, |ui| {
+                                    ui.label(bold_text("Standard", 10.5, palette.text_muted));
+                                });
+                        });
+                    });
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new("Standard intensity: translates core content, buttons, and shopping labels while keeping system headings and brand terms in English.")
+                            .size(12.0)
+                            .color(palette.text_muted),
+                    );
+                    ui.add_space(12.0);
+                    for lang in Language::STANDARD_TIER {
+                        if language_row_card(ui, lang, state.data.selected_language == lang, false, palette) {
+                            state.haptic(HapticEvent::Selection);
+                            state.data.selected_language = lang;
+                            state.persist();
+                        }
+                        ui.add_space(8.0);
+                    }
+                });
+
             ui.add_space(20.0 + bot_in);
         });
     });
+}
+
+fn language_row_card(ui: &mut Ui, lang: Language, active: bool, is_system: bool, palette: &Palette) -> bool {
+    let bg = if active && is_system {
+        palette.accent_tint10
+    } else {
+        palette.surface_subtle
+    };
+    let resp = egui::Frame::new()
+        .fill(bg)
+        .corner_radius(12.0)
+        .stroke(Stroke::new(if active { 2.0 } else { 1.0 }, if active { palette.accent } else { Color32::TRANSPARENT }))
+        .inner_margin(13.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                let (ir, _) = ui.allocate_exact_size(vec2(38.0, 38.0), Sense::hover());
+                ui.painter().circle_filled(
+                    ir.center(),
+                    19.0,
+                    if active {
+                        palette.accent_tint20
+                    } else if palette.is_dark {
+                        Color32::from_rgba_unmultiplied(255, 255, 255, 26)
+                    } else {
+                        Color32::from_rgb(236, 238, 242)
+                    },
+                );
+                paint_icon(ui.painter(), Icon::Language, ir.center(), 19.0, if active { palette.accent } else { palette.icon_muted });
+                ui.vertical(|ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(bold_text(lang.label(), 16.0, palette.text_strong));
+                        if !lang.has_translation_pack() {
+                            egui::Frame::new()
+                                .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 193, 7, 45) } else { Color32::from_rgb(255, 243, 205) })
+                                .corner_radius(6.0)
+                                .inner_margin(egui::Margin::symmetric(5, 1))
+                                .show(ui, |ui| {
+                                    ui.label(bold_text("Pending", 9.5, if palette.is_dark { Color32::from_rgb(255, 213, 79) } else { Color32::from_rgb(161, 98, 7) }));
+                                });
+                        }
+                    });
+                    ui.label(RichText::new(lang.region()).size(12.0).color(palette.text_subtle));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if active {
+                        let (cr, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
+                        ui.painter().circle_filled(cr.center(), 12.0, palette.accent);
+                        paint_icon(ui.painter(), Icon::Check, cr.center(), 14.0, Color32::WHITE);
+                    }
+                });
+            });
+        })
+        .response
+        .interact(Sense::click());
+    resp.clicked()
 }
 
 /// Exact JS NotificationSettingsScreen: outer card, orange warning banner if no email, 40x40 icons, 50x30 switches, About card.
@@ -668,7 +775,7 @@ pub fn render_notifications_screen(ui: &mut Ui, state: &mut AppState, palette: &
         egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
             egui::Frame::new().fill(palette.surface).corner_radius(20.0).stroke(Stroke::new(1.0, palette.border)).inner_margin(20.0).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(bold_text("Email Notifications", 18.0, palette.text));
+                ui.label(bold_text(t.email_notifications, 18.0, palette.text));
                 ui.add_space(12.0);
                 if state.data.account_email.is_empty() {
                     let warn_w = (ui.available_width() - 28.0).max(160.0);
@@ -716,7 +823,7 @@ pub fn render_notifications_screen(ui: &mut Ui, state: &mut AppState, palette: &
                 .inner_margin(20.0)
                 .show(ui, |ui| {
                     ui.set_width(about_w);
-                    ui.label(bold_text("About Notifications", 16.0, palette.text));
+                    ui.label(bold_text(t.about_notifications, 16.0, palette.text));
                     ui.add_space(6.0);
                     ui.add(
                         egui::Label::new(
@@ -807,7 +914,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
         bg,
     );
 
-    let (back, _) = screen_header(ui, "Aurora Animations", Color32::TRANSPARENT, Color32::WHITE, None, None);
+    let (back, _) = screen_header(ui, tr(state.data.selected_language).aurora_header, Color32::TRANSPARENT, Color32::WHITE, None, None);
     if back {
         state.haptic(HapticEvent::Light);
         state.close_overlay();

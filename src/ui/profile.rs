@@ -266,7 +266,7 @@ fn render_orders_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader
     if state.data.orders.is_empty() {
         ui.vertical_centered(|ui| {
             ui.add_space(60.0);
-            ui.label(bold_text("No order history found", 18.0, palette.text_subtle));
+            ui.label(bold_text(tr(state.data.selected_language).no_orders, 18.0, palette.text_subtle));
         });
         return;
     }
@@ -329,7 +329,7 @@ fn render_orders_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 egui::Frame::new().fill(palette.accent).corner_radius(12.0).inner_margin(egui::Margin::symmetric(12, 6)).show(ui, |ui| {
                                     ui.horizontal(|ui| {
-                                        ui.label(bold_text("Details", 13.0, Color32::WHITE));
+                                        ui.label(bold_text(tr(state.data.selected_language).details, 13.0, Color32::WHITE));
                                         let (cr, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
                                         paint_icon(ui.painter(), Icon::ChevronRight, cr.center(), 14.0, Color32::WHITE);
                                     });
@@ -355,7 +355,7 @@ fn render_wishlist_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
             let (ir, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
             paint_icon(ui.painter(), Icon::HeartOutline, ir.center(), 58.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 51) } else { Color32::from_rgb(221, 221, 221) });
             ui.add_space(12.0);
-            ui.label(bold_text("Your Wishlist is Empty", 18.0, palette.text));
+            ui.label(bold_text(tr(state.data.selected_language).empty_wishlist, 18.0, palette.text));
             ui.label(RichText::new("Add items to your wishlist by tapping the heart icon on products you love").size(14.0).color(palette.text_subtle));
         });
         return;
@@ -403,7 +403,7 @@ fn render_wishlist_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
 
 fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
     let t = tr(state.data.selected_language);
-    ui.label(bold_text("Account Information", 20.0, palette.text));
+    ui.label(bold_text(t.account_info, 20.0, palette.text));
     ui.add_space(14.0);
 
     // Exact JS Account Information card (matches final_step_60.png!)
@@ -508,7 +508,7 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
         (Icon::Person, "Edit Profile", "Change your name and profile picture", "Basic Info", 0u8),
         (Icon::Bell, t.notifications, "Manage your notification preferences", notif_badge, 1u8),
         (Icon::Lock, "Security", "Password and authentication settings", "Protected", 2u8),
-        (Icon::Language, "Language", "Change app language", state.data.selected_language.label(), 3u8),
+        (Icon::Language, t.language_label, "Change app language", state.data.selected_language.label(), 3u8),
         (Icon::Shield, "Privacy", "Manage your privacy settings", "Standard", 4u8),
     ];
     egui::Frame::new()
@@ -518,7 +518,7 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
         .inner_margin(20.0)
         .show(ui, |ui| {
             ui.set_width(card_w);
-            ui.label(bold_text("Account Settings", 19.0, palette.text));
+            ui.label(bold_text(t.account_settings, 19.0, palette.text));
             ui.add_space(12.0);
             let row_inner_w = (card_w - 30.0).max(150.0);
             let txt_w = (row_inner_w - 44.0 - 24.0 - 16.0).max(80.0);
@@ -586,7 +586,7 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
         .inner_margin(15.0)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(bold_text("App Information", 16.0, palette.text));
+            ui.label(bold_text(t.app_info, 16.0, palette.text));
             ui.add_space(6.0);
             info_row(ui, "Version", APP_VERSION, palette, true);
             info_row(ui, "Build", APP_BUILD, palette, true);
@@ -678,7 +678,7 @@ fn icon_pill(
 pub fn render_edit_profile(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
     let full = ui.available_rect_before_wrap();
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
-    let (back, _) = crate::ui::widgets::screen_header(ui, "Edit Profile", palette.surface, palette.text_strong, Some(palette.border_strong), None);
+    let (back, _) = crate::ui::widgets::screen_header(ui, tr(state.data.selected_language).edit_profile, palette.surface, palette.text_strong, Some(palette.border_strong), None);
     if back {
         state.haptic(HapticEvent::Light);
         state.close_overlay();

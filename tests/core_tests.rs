@@ -157,10 +157,27 @@ fn all_themes_and_languages_present() {
     assert!(parse_hex_color("#abc").is_some());
     assert!(parse_hex_color("zzz").is_none());
 
+    assert_eq!(Language::SYSTEM_TIER, [Language::English, Language::Bonjio, Language::Vangla]);
+    assert_eq!(Language::STANDARD_TIER.len(), 6);
+    assert!(Language::STANDARD_TIER.contains(&Language::Bangla));
+    assert_eq!(Language::ALL.len(), 9);
+    assert!(Language::Bonjio.is_system_tier());
+    assert!(Language::Vangla.is_system_tier());
+    assert!(!Language::Bangla.is_system_tier());
+    assert!(!Language::Bonjio.has_translation_pack());
+    assert!(!Language::Vangla.has_translation_pack());
+    assert!(Language::Bangla.has_translation_pack());
+
+    // Standard tier translates content (shopping_cart) while preserving system headers in English
+    assert_ne!(tr(Language::Bangla).shopping_cart, tr(Language::English).shopping_cart);
+    assert_eq!(tr(Language::Bangla).verification_test_header, "Verification Test");
+    assert_eq!(tr(Language::Hindi).aurora_header, "Aurora Animations");
+
     let mut profiles = HashSet::new();
     for lang in Language::ALL {
         profiles.insert(tr(lang).shopping_cart);
     }
+    // 7 distinct shopping_cart translations across 9 entries (Bonjio & Vangla fall back to English until translated)
     assert_eq!(profiles.len(), 7);
 }
 

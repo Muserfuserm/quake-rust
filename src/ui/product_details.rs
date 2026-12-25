@@ -266,7 +266,7 @@ pub fn render_product_details(
                             ui.painter().circle_filled(ir.center(), 20.0, if palette.is_dark { alpha(GREEN, 60) } else { Color32::from_rgb(200, 230, 201) });
                             paint_icon(ui.painter(), Icon::Leaf, ir.center(), 22.0, GREEN);
                             ui.vertical(|ui| {
-                                ui.label(bold_text("Freshness Guarantee", 16.0, if palette.is_dark { Color32::from_rgb(165, 214, 167) } else { Color32::from_rgb(46, 125, 50) }));
+                                ui.label(bold_text(s.freshness_guarantee, 16.0, if palette.is_dark { Color32::from_rgb(165, 214, 167) } else { Color32::from_rgb(46, 125, 50) }));
                                 ui.label(
                                     RichText::new(format!("{} days until expiry", product.category.expiry_days()))
                                         .size(13.0)
@@ -338,7 +338,7 @@ pub fn render_product_details(
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
-                            ui.label(bold_text("Quality Metrics", 19.0, Color32::from_rgb(33, 150, 243)));
+                            ui.label(bold_text(s.quality_metrics, 19.0, Color32::from_rgb(33, 150, 243)));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 let (ir, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
                                 paint_icon(ui.painter(), Icon::Shield, ir.center(), 22.0, Color32::from_rgb(33, 150, 243));
@@ -376,7 +376,7 @@ pub fn render_product_details(
 
                 // Seasonal Availability card (horizontal 56x56 month circles Apr–Sep active)
                 themed_card(ui, palette, |ui| {
-                    card_header_row(ui, Icon::Calendar, "Seasonal Availability", palette);
+                    card_header_row(ui, Icon::Calendar, s.seasonal_availability, palette);
                     ScrollArea::horizontal().id_salt("season_months").show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
@@ -417,7 +417,7 @@ pub fn render_product_details(
 
                 // Storage Guide card
                 themed_card(ui, palette, |ui| {
-                    card_header_row(ui, Icon::Thermometer, "Storage Guide", palette);
+                    card_header_row(ui, Icon::Thermometer, s.storage_guide, palette);
                     for (idx, (ic, lbl, val)) in [
                         (Icon::Thermometer, "Storage Temperature", product.storage),
                         (Icon::Clock, "Best Consumed Within", "3 days of purchase"),
@@ -459,7 +459,7 @@ pub fn render_product_details(
                     .inner_margin(18.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(bold_text("Product Specifications", 18.0, if palette.is_dark { Color32::WHITE } else { Color32::from_rgb(93, 64, 55) }));
+                        ui.label(bold_text(s.product_specs, 18.0, if palette.is_dark { Color32::WHITE } else { Color32::from_rgb(93, 64, 55) }));
                         ui.add_space(12.0);
                         let expiry_str = crate::formatters::iso_date_plus_days(product.category.expiry_days());
                         let specs = [
@@ -513,7 +513,7 @@ pub fn render_product_details(
                         let (ir, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
                         ui.painter().circle_filled(ir.center(), 20.0, palette.accent_tint20);
                         paint_icon(ui.painter(), Icon::Barcode, ir.center(), 22.0, palette.accent);
-                        ui.label(bold_text("Serial Number", 18.0, palette.text));
+                        ui.label(bold_text(s.serial_number, 18.0, palette.text));
                     });
                     ui.add_space(10.0);
                     let resp = egui::Frame::new()
@@ -548,7 +548,7 @@ pub fn render_product_details(
                     .inner_margin(18.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(bold_text("Nutritional Information", 18.0, palette.text));
+                        ui.label(bold_text(s.nutritional_info, 18.0, palette.text));
                         ui.add_space(12.0);
                         let bars = [
                             ("Calories", info.nutrition.calories as f32, 200.0, "kcal", Color32::from_rgb(255, 107, 107)),
@@ -603,7 +603,7 @@ pub fn render_product_details(
                     .inner_margin(18.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(bold_text("Chemical Composition", 18.0, palette.text));
+                        ui.label(bold_text(s.chemical_comp, 18.0, palette.text));
                         ui.add_space(12.0);
                         for (i, chem) in info.chemicals.iter().enumerate() {
                             let c = chem_colors[i % chem_colors.len()];
@@ -642,7 +642,7 @@ pub fn render_product_details(
                     .inner_margin(18.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(bold_text("Certifications", 18.0, palette.text));
+                        ui.label(bold_text(s.certifications, 18.0, palette.text));
                         ui.add_space(12.0);
                         let cert_colors = [
                             Color32::from_rgb(212, 84, 84),

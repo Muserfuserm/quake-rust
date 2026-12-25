@@ -46,8 +46,8 @@ fn render_header_inner(
     let rect = Rect::from_min_max(pos2(full_hdr.left(), full_hdr.top() + top_pad), full_hdr.max);
 
     // Profile pill: #4A4A4A (or translucent dark glass over gradient), radius 25, avatar 30x30
-    let display_name = if state.data.account_name.is_empty() {
-        "sign in".to_owned()
+    let display_name = if state.data.account_name.is_empty() || state.data.account_name == "sign in" {
+        tr(state.data.selected_language).sign_in.to_owned()
     } else {
         state.data.account_name.clone()
     };
@@ -176,7 +176,7 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
             if !state.search_query.trim().is_empty() && products.is_empty() {
                 ui.vertical_centered(|ui| {
                     ui.add_space(40.0);
-                    ui.label(RichText::new("No matching products found").size(16.0).color(palette.text_muted));
+                    ui.label(RichText::new(s.no_matches).size(16.0).color(palette.text_muted));
                 });
             }
 
@@ -255,7 +255,11 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
         sheet_ui.horizontal(|ui| {
             ui.label(bold_text(s.categories, 20.0, palette.text));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let catalog_lbl = format!("{} items", crate::formatters::format_commas(crate::data::PRODUCTS.len() as u64));
+                let catalog_lbl = format!(
+                    "{} {}",
+                    crate::formatters::format_commas(crate::data::PRODUCTS.len() as u64),
+                    s.items_word
+                );
                 egui::Frame::new()
                     .fill(palette.accent_tint10)
                     .corner_radius(10.0)
@@ -283,10 +287,14 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                     } else {
                         Color32::from_rgb(51, 51, 51)
                     };
+                    let cat_txt = crate::i18n::category_label(cat, state.data.selected_language);
                     let label = if cat == FilterCategory::All {
-                        format!("All ({})", crate::formatters::format_commas(crate::data::PRODUCTS.len() as u64))
+                        format!(
+                            "{cat_txt} ({})",
+                            crate::formatters::format_commas(crate::data::PRODUCTS.len() as u64)
+                        )
                     } else {
-                        cat.label().to_owned()
+                        cat_txt.to_owned()
                     };
                     let rt = if selected {
                         bold_text(label, 13.0, fg)
@@ -383,7 +391,7 @@ fn render_search_banner(
         state.banner_index = (state.banner_index + 1) % palette.def.banner_queries.len();
     }
 
-    let heading = category_banner_title(state.data.selected_category);
+    let heading = category_banner_title(state.data.selected_category, state.data.selected_language);
     ui.painter().text(
         pos2(rect.center().x - 1.0, rect.top() + 45.0),
         Align2::CENTER_CENTER,
@@ -441,7 +449,7 @@ fn render_search_banner(
         ui.painter().rect_stroke(dd_rect, CornerRadius::same(12), Stroke::new(1.0, palette.border), egui::StrokeKind::Inside);
 
         if dd_matches.is_empty() {
-            ui.painter().text(dd_rect.center(), Align2::CENTER_CENTER, "No matching products found", FontId::proportional(14.0), palette.text_subtle);
+            ui.painter().text(dd_rect.center(), Align2::CENTER_CENTER, tr(state.data.selected_language).no_matches, FontId::proportional(14.0), palette.text_subtle);
         } else {
             for (i, p) in dd_matches.iter().enumerate() {
                 let rr = Rect::from_min_size(pos2(dd_rect.left() + 8.0, dd_rect.top() + 8.0 + i as f32 * row_h), vec2(bar_w - 16.0, row_h));
@@ -684,7 +692,7 @@ fn render_product_card(
                 ui.horizontal(|ui| {
                     let resp_in = ui.add(
                         egui::TextEdit::singleline(&mut state.product_chat_input)
-                            .hint_text("Ask about this product...")
+                            .hint_text(tr(state.data.selected_language).ask_product)
                             .desired_width((card_w - 84.0).max(120.0))
                             .text_color(palette.text),
                     );

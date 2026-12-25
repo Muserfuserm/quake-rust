@@ -242,7 +242,8 @@ fn sum_line(ui: &mut Ui, k: &str, v: &str, vc: Color32) {
 pub fn render_send_qwik(ui: &mut Ui, state: &mut AppState, _loader: &mut crate::image_loader::ImageLoader) {
     let full = ui.available_rect_before_wrap();
     ui.painter().rect_filled(full, CornerRadius::ZERO, BG);
-    let (back, _) = screen_header(ui, "Send QC", Color32::TRANSPARENT, Color32::WHITE, None, None);
+    let hdr = crate::i18n::tr(state.data.selected_language).send_qc_header;
+    let (back, _) = screen_header(ui, hdr, Color32::TRANSPARENT, Color32::WHITE, None, None);
     if back {
         state.haptic(HapticEvent::Light);
         state.close_overlay();
@@ -317,7 +318,8 @@ pub fn render_transaction_history(ui: &mut Ui, state: &mut AppState, _palette: &
     let full = ui.available_rect_before_wrap();
     let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, BG);
-    let (back, _) = screen_header(ui, "Transaction History", Color32::from_rgb(26, 26, 26), Color32::WHITE, Some(Color32::from_rgba_unmultiplied(255, 255, 255, 26)), None);
+    let hdr = crate::i18n::tr(state.data.selected_language).tx_history_header;
+    let (back, _) = screen_header(ui, hdr, Color32::from_rgb(26, 26, 26), Color32::WHITE, Some(Color32::from_rgba_unmultiplied(255, 255, 255, 26)), None);
     if back {
         state.haptic(HapticEvent::Light);
         state.close_overlay();

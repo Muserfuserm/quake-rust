@@ -107,6 +107,20 @@ fn main() -> eframe::Result<()> {
             "--aurora-on" => {
                 state.data.selected_animation = quake_rust::data::AnimationStyle::Aurora;
             }
+            "--lang" if i + 1 < args.len() => {
+                state.data.selected_language = match args[i + 1].as_str() {
+                    "bonjio" | "bnj" => quake_rust::data::Language::Bonjio,
+                    "vangla" | "vng" => quake_rust::data::Language::Vangla,
+                    "hi" | "hindi" => quake_rust::data::Language::Hindi,
+                    "ta" | "tamil" => quake_rust::data::Language::Tamil,
+                    "bn" | "bangla" => quake_rust::data::Language::Bangla,
+                    "fr" | "french" => quake_rust::data::Language::French,
+                    "de" | "german" => quake_rust::data::Language::German,
+                    "ru" | "russian" => quake_rust::data::Language::Russian,
+                    _ => quake_rust::data::Language::English,
+                };
+                i += 1;
+            }
             "--product" if i + 1 < args.len() => {
                 let target_id = args[i + 1].clone();
                 if let Some(p) = quake_rust::data::find_product(&target_id) {

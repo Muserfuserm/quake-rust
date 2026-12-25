@@ -227,7 +227,7 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
     ui.allocate_ui(vec2(ui.available_width(), scroll_h), |ui| {
         ScrollArea::vertical().id_salt("checkout_scroll").show(ui, |ui| {
             egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
-                ui.label(bold_text("Order Summary", 24.0, palette.text));
+                ui.label(bold_text(s.order_summary, 24.0, palette.text));
                 ui.add_space(14.0);
 
                 // Items summary panel
@@ -418,7 +418,7 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                 ui.add_space(18.0);
 
                 // Delivery Details
-                ui.label(bold_text("Delivery Details", 20.0, palette.text));
+                ui.label(bold_text(s.delivery_details, 20.0, palette.text));
                 ui.add_space(12.0);
                 egui::Frame::new()
                     .fill(palette.surface_subtle)
@@ -473,10 +473,10 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                     .inner_margin(16.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(bold_text("Order Total", 18.0, palette.text));
+                        ui.label(bold_text(s.order_total, 18.0, palette.text));
                         ui.add_space(8.0);
-                        total_row(ui, "Subtotal", &format!("₹{sub}"), palette.text_muted, palette.text, false);
-                        total_row(ui, "Delivery Fee", &format!("₹{DELIVERY_FEE}"), palette.text_muted, palette.text, false);
+                        total_row(ui, s.subtotal, &format!("₹{sub}"), palette.text_muted, palette.text, false);
+                        total_row(ui, s.delivery_fee, &format!("₹{DELIVERY_FEE}"), palette.text_muted, palette.text, false);
                         ui.add_space(6.0);
                         ui.separator();
                         ui.add_space(6.0);
@@ -522,6 +522,7 @@ pub fn render_order_details(
         state.close_overlay();
         return;
     };
+    let s = tr(state.data.selected_language);
     let full = ui.available_rect_before_wrap();
     let top_in = safe_top(ui);
     let bot_in = safe_bottom(ui);
@@ -587,13 +588,13 @@ pub fn render_order_details(
                         let hw = (ui.available_width() - 12.0) * 0.5;
                         ui.allocate_ui(vec2(hw, 42.0), |ui| {
                             ui.vertical(|ui| {
-                                ui.label(RichText::new("Order Date").size(13.0).color(palette.text_muted));
+                                ui.label(RichText::new(s.order_date).size(13.0).color(palette.text_muted));
                                 ui.label(RichText::new(&order.date_label).size(15.0).color(palette.text));
                             });
                         });
                         ui.allocate_ui(vec2(hw, 42.0), |ui| {
                             ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
-                                ui.label(RichText::new("Delivery Date").size(13.0).color(palette.text_muted));
+                                ui.label(RichText::new(s.delivery_date).size(13.0).color(palette.text_muted));
                                 ui.label(RichText::new(&order.delivery_date_label).size(15.0).color(palette.text));
                             });
                         });
@@ -608,13 +609,13 @@ pub fn render_order_details(
                 // Delivery Address card
                 egui::Frame::new().fill(palette.surface_elevated).corner_radius(16.0).inner_margin(18.0).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(bold_text("Delivery Address", 17.0, palette.text));
+                    ui.label(bold_text(s.delivery_address, 17.0, palette.text));
                     ui.add_space(6.0);
                     ui.label(RichText::new(&order.delivery_location).size(15.0).color(palette.text_muted));
                 });
                 ui.add_space(16.0);
 
-                ui.label(bold_text("Order Items", 18.0, palette.text));
+                ui.label(bold_text(s.order_items, 18.0, palette.text));
                 ui.add_space(10.0);
                 for item in &order.items {
                     egui::Frame::new()
@@ -632,7 +633,7 @@ pub fn render_order_details(
                                     ui.label(bold_text(&item.name, 16.0, palette.text));
                                     ui.add_space(6.0);
                                     ui.horizontal(|ui| {
-                                        ui.label(RichText::new(format!("Quantity: {}", item.quantity)).size(14.0).color(palette.text_muted));
+                                        ui.label(RichText::new(format!("{}: {}", s.quantity, item.quantity)).size(14.0).color(palette.text_muted));
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                             ui.label(bold_text(format!("₹{}", item.line_total()), 16.0, palette.accent));
                                         });

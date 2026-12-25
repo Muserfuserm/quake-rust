@@ -333,7 +333,8 @@ pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
         BG_DARK,
     );
 
-    let (back, hist) = screen_header(ui, "Verification Test", Color32::TRANSPARENT, Color32::WHITE, None, Some(Icon::Clock));
+    let hdr = crate::i18n::tr(state.data.selected_language).verification_test_header;
+    let (back, hist) = screen_header(ui, hdr, Color32::TRANSPARENT, Color32::WHITE, None, Some(Icon::Clock));
     if back {
         state.haptic(HapticEvent::Light);
         state.close_overlay();
@@ -496,7 +497,8 @@ pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
 pub fn render_network_test(ui: &mut Ui, state: &mut AppState) {
     let full = ui.available_rect_before_wrap();
     ui.painter().rect_filled(full, CornerRadius::ZERO, BG_DARK);
-    let (back, _) = screen_header(ui, "Network Test", Color32::TRANSPARENT, Color32::WHITE, None, None);
+    let hdr = crate::i18n::tr(state.data.selected_language).network_test_header;
+    let (back, _) = screen_header(ui, hdr, Color32::TRANSPARENT, Color32::WHITE, None, None);
     if back {
         state.haptic(HapticEvent::Light);
         state.close_overlay();

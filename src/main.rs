@@ -78,6 +78,7 @@ fn main() -> eframe::Result<()> {
                     "notifications" => Overlay::Notifications,
                     "signup" => Overlay::Signup,
                     "aurora" => Overlay::AuroraSettings,
+                    "security" => Overlay::Security,
                     "product" => Overlay::ProductDetails("1p"),
                     _ => Overlay::None,
                 };
@@ -116,6 +117,20 @@ fn main() -> eframe::Result<()> {
             }
             "--sticky-bar" => {
                 state.data.sticky_product_bar = true;
+            }
+            "--toast-demo" => {
+                if let Some(p) = quake_rust::data::find_product("5p") {
+                    state.add_variant_to_cart(p, "50g", p.discounted_price(), 2, None);
+                }
+            }
+            "--toast-expanded" => {
+                if let Some(p) = quake_rust::data::find_product("5p") {
+                    state.add_variant_to_cart(p, "50g", p.discounted_price(), 2, None);
+                    if let Some(ref mut t) = state.toast {
+                        t.expanded = true;
+                        t.expand_t = 1.0;
+                    }
+                }
             }
             "--scroll-details" if i + 1 < args.len() => {
                 if let Ok(y) = args[i + 1].parse::<f32>() {

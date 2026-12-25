@@ -1124,7 +1124,7 @@ pub fn render_product_details(
         );
     }
 
-    // OPTIONAL STICKY BOTTOM BAR (OFF by default, toggleable in Theme Options!)
+    // STICKY BOTTOM BAR (ON by default in v3.3, toggleable in Theme Options!)
     if state.data.sticky_product_bar && scroll_y > 600.0 {
         let slide_t = state.aurora.glide(&acfg, anim_ids::STICKY_BAR_SLIDE, 0x571C_0001, 1.0, 220.0);
         let bar_h = 68.0 + bot_in;

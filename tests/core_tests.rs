@@ -249,9 +249,116 @@ fn all_themes_and_languages_present() {
 }
 
 #[test]
-fn sticky_product_bar_defaults_off() {
+fn v3_3_defaults_dark_default_anim_and_sticky_bar_on() {
     let data = quake_rust::data::PersistedData::default();
-    assert!(!data.sticky_product_bar, "sticky product bottom bar must default to OFF");
+    assert!(data.is_dark_theme, "dark mode must default to ON in v3.3");
+    assert_eq!(data.selected_animation, quake_rust::data::AnimationStyle::Default, "Default animation must be default in v3.3");
+    assert!(data.sticky_product_bar, "sticky product bottom bar must default to ON in v3.3");
+    assert_eq!(quake_rust::data::constants::APP_VERSION, "3.3");
+    // Ensure old JSON missing sticky_product_bar deserializes with default true
+    let j = serde_json::to_value(&data).unwrap();
+    let mut obj = j.as_object().unwrap().clone();
+    obj.remove("sticky_product_bar");
+    let decoded: quake_rust::data::PersistedData = serde_json::from_value(serde_json::Value::Object(obj)).unwrap();
+    assert!(decoded.sticky_product_bar);
+}
+
+#[test]
+fn auth_validation_lockout_and_constant_time_eq() {
+    use quake_rust::auth::{
+        AuthConfig, AuthRateLimiter, constant_time_eq, password_strength_score,
+        validate_email, validate_password_strong,
+    };
+
+    assert_eq!(validate_email("  Alice@Example.COM ").unwrap(), "alice@example.com");
+    assert!(validate_email("bad-email").is_err());
+    assert!(validate_email("a..b@example.com").is_err());
+    assert!(validate_email("alice@example.c").is_err());
+    assert!(validate_email("alice bob@example.com").is_err());
+
+    assert!(validate_password_strong("StrongPass1").is_ok());
+    assert!(validate_password_strong("weak").is_err());
+    assert!(validate_password_strong("alllowercase1").is_err());
+    assert!(validate_password_strong("NoDigitsHere").is_err());
+    assert!(password_strength_score("Str0ng!Pass123").0 >= 4);
+
+    assert!(constant_time_eq(b"secret-tok", b"secret-tok"));
+    assert!(!constant_time_eq(b"secret-tok", b"secret-toX"));
+    assert!(!constant_time_eq(b"short", b"longer"));
+
+    let mut rl = AuthRateLimiter::default();
+    for _ in 0..4 {
+        rl.record_failure(1000);
+        assert!(!rl.is_locked(1000));
+    }
+    rl.record_failure(1000);
+    assert!(rl.is_locked(1000));
+    assert_eq!(rl.remaining_lockout_secs(1000), 60);
+    rl.record_success();
+    assert!(!rl.is_locked(1000));
+
+    let bad_http = AuthConfig {
+        api_key: "AIzaTest".to_owned(),
+        custom_base_url: "http://insecure.example.com".to_owned(),
+    };
+    assert!(bad_http.effective_base_url().is_err(), "plaintext http:// auth endpoints must be rejected");
+}
+
+#[test]
+fn per_card_shimmer_is_strictly_isolated_and_toast_pauses_when_expanded() {
+    use quake_rust::animations::{AuroraConfig, AuroraEngine, AuroraIntensity, ids};
+
+    let cfg = AuroraConfig::default();
+    let mut eng = AuroraEngine::new();
+    eng.begin_frame(1.0, true, AuroraIntensity::Balanced);
+    // Active card A shines; untouched card B NEVER shines in the same frame!
+    assert!(eng.per_card_shimmer(&cfg, ids::SHIMMER_CARD, 1001, true, 0.85).is_some());
+    assert!(eng.per_card_shimmer(&cfg, ids::SHIMMER_CARD, 2002, false, 0.85).is_none());
+
+    // Toast pauses expiry while expanded, expires after 3.0s when collapsed
+    let tmp = std::env::temp_dir().join("quake_rust_toast_tests");
+    let _ = std::fs::remove_dir_all(&tmp);
+    quake_rust::storage::init_dirs(tmp.join("data"), tmp.join("cache"));
+    let mut state = AppState::load();
+    let p = find_product("1p").unwrap();
+    state.add_or_increment_cart(p);
+    let t = state.toast.as_mut().expect("toast should appear on add to cart");
+    assert!(!t.details.is_empty(), "Added to Cart pill must include structured details");
+    t.expanded = true;
+    t.created_at = std::time::Instant::now() - std::time::Duration::from_secs(10);
+    state.tick_timers();
+    assert!(state.toast.is_some(), "expanded toast must NOT time out");
+    state.toast.as_mut().unwrap().expanded = false;
+    state.tick_timers();
+    assert!(state.toast.is_none(), "collapsed toast must expire after 3.0s");
+}
+
+#[test]
+fn catalog_images_contain_zero_known_bad_mismatches() {
+    for p in PRODUCTS {
+        assert!(!p.image_query.contains("30278116"), "tea mug leaked on {}", p.id);
+        assert!(!p.image_query.contains("5202126"), "sparse table leaked on {}", p.id);
+        assert!(!p.image_query.contains("5187658"), "forbidden id leaked on {}", p.id);
+        let l = p.name.to_ascii_lowercase();
+        if l.contains("caviar") {
+            assert!(!p.image_query.contains("14062142"), "salmon leaked onto caviar {}", p.id);
+        }
+        if l.contains("broccoli") {
+            assert!(!p.image_query.contains("15279926"), "carrots leaked onto broccoli {}", p.id);
+        }
+        if l.contains("spinach") {
+            assert!(!p.image_query.contains("41497878"), "cucumbers leaked onto spinach {}", p.id);
+        }
+        if l.contains("basmati") {
+            assert!(!p.image_query.contains("1640767"), "granola jar leaked onto rice {}", p.id);
+        }
+        if l.contains("bird’s nest") || l.contains("bird's nest") {
+            assert!(!p.image_query.contains("4480158"), "honey jar leaked onto bird's nest {}", p.id);
+        }
+        if l.contains("biscotti") {
+            assert!(!p.image_query.contains("3252137"), "Oreo cookie leaked onto biscotti {}", p.id);
+        }
+    }
 }
 
 #[test]

@@ -764,54 +764,274 @@ pub fn metric_tile(ui: &mut Ui, width: f32, icon: Icon, color: Color32, value: &
 }
 
 pub fn toast_overlay(ui: &Ui, full_rect: Rect, lang: crate::data::Language, title: &str, message: &str, is_error: bool) {
-    toast_overlay_animated(ui, full_rect, lang, title, message, is_error, None);
+    let mut temp = crate::state::Toast {
+        title: title.to_owned(),
+        message: message.to_owned(),
+        is_error,
+        created_at: std::time::Instant::now(),
+        details: Vec::new(),
+        expanded: false,
+        drag_y: 0.0,
+        expand_t: 0.0,
+    };
+    let _ = toast_pill_overlay(ui, full_rect, lang, &mut temp, 96.0 + safe_bottom(ui), false);
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn toast_overlay_animated(
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToastPillAction {
+    None,
+    ToggleExpand,
+    Dismiss,
+}
+
+/// Sleek bottom-centered glass capsule pill positioned above the 3-line menu button.
+/// - Text reveals with a diagonal light-sweep effect on entry.
+/// - Auto-dismisses after 3.0s unless tapped to expand (timeout pauses until tap outside).
+/// - Swiping down (`dy > 28pt`) dismisses immediately with smooth pull-down fade.
+pub fn toast_pill_overlay(
     ui: &Ui,
     full_rect: Rect,
     lang: crate::data::Language,
-    title: &str,
-    message: &str,
-    is_error: bool,
-    elapsed_frac: Option<f32>,
-) {
-    let title = crate::lang_packs::tx(lang, title);
-    let message = crate::lang_packs::tx(lang, message);
-    let painter = ui.painter();
-    let w = (full_rect.width() - 32.0).min(380.0);
-    let top_in = safe_top(ui);
-    let drop_y = elapsed_frac
-        .map(|f| {
-            let enter = (f / 0.08).clamp(0.0, 1.0);
-            let eased = 1.0 - (1.0 - enter).powi(3);
-            (1.0 - eased) * -28.0
-        })
-        .unwrap_or(0.0);
-    let box_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.top() + top_in + 50.0 + drop_y), vec2(w, 60.0));
-    let accent = if is_error { Color32::from_rgb(244, 67, 54) } else { Color32::from_rgb(76, 175, 80) };
-    painter.rect_filled(box_rect, CornerRadius::same(14), Color32::from_rgba_unmultiplied(24, 24, 24, 244));
-    painter.rect_stroke(box_rect, CornerRadius::same(14), Stroke::new(1.5, accent), egui::StrokeKind::Inside);
-    if let Some(f) = elapsed_frac {
-        let rem = (1.0 - f).clamp(0.0, 1.0);
-        let bar_r = Rect::from_min_size(pos2(box_rect.left() + 10.0, box_rect.bottom() - 4.0), vec2((box_rect.width() - 20.0) * rem, 3.0));
-        painter.rect_filled(bar_r, CornerRadius::same(2), accent);
+    toast: &mut crate::state::Toast,
+    bottom_offset: f32,
+    is_aurora: bool,
+) -> ToastPillAction {
+    let title = crate::lang_packs::tx(lang, &toast.title);
+    let message = crate::lang_packs::tx(lang, &toast.message);
+    let accent = if toast.is_error {
+        Color32::from_rgb(248, 113, 113)
+    } else {
+        Color32::from_rgb(52, 211, 153)
+    };
+    let has_extra = !toast.details.is_empty() || !message.is_empty();
+
+    let age = toast.created_at.elapsed().as_secs_f32();
+    let enter_t = (age / 0.28).clamp(0.0, 1.0);
+    let enter_eased = 1.0 - (1.0 - enter_t).powi(3);
+    if enter_t < 1.0 {
+        ui.ctx().request_repaint();
     }
-    let ic_pos = pos2(box_rect.left() + 24.0, box_rect.center().y);
-    paint_icon(painter, if is_error { Icon::Warning } else { Icon::CheckCircle }, ic_pos, 22.0, accent);
-    painter.text(
-        pos2(box_rect.left() + 44.0, box_rect.top() + 19.0),
+
+    // Smooth height expansion transition
+    let target_exp = if toast.expanded { 1.0 } else { 0.0 };
+    toast.expand_t += (target_exp - toast.expand_t) * 0.26;
+    if (target_exp - toast.expand_t).abs() > 0.01 {
+        ui.ctx().request_repaint();
+    } else {
+        toast.expand_t = target_exp;
+    }
+
+    // Subtle fade on entry + pull-down swipe fade
+    let drag_frac = (toast.drag_y / 72.0).clamp(0.0, 1.0);
+    let exit_fade = if toast.expanded {
+        1.0
+    } else if age > 2.68 {
+        (1.0 - (age - 2.68) / 0.32).clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    let vis_a = (enter_eased * (1.0 - drag_frac * 0.85) * exit_fade).clamp(0.0, 1.0);
+
+    // Measure text so collapsed pill hugs content cleanly
+    let title_galley = ui.painter().layout_no_wrap(title.to_owned(), bold_font(13.5), Color32::WHITE);
+    let max_w = (full_rect.width() - 32.0).min(348.0);
+    let collapsed_w = (title_galley.size().x + 68.0 + if has_extra { 16.0 } else { 0.0 }).clamp(176.0, max_w);
+    let expanded_w = max_w;
+    let cur_w = collapsed_w + (expanded_w - collapsed_w) * toast.expand_t;
+
+    let detail_rows = toast.details.len().max(if !message.is_empty() { 1 } else { 0 });
+    let expanded_h = 56.0 + (detail_rows as f32 * 22.0) + if !toast.details.is_empty() && !message.is_empty() { 20.0 } else { 0.0 } + 24.0;
+    let collapsed_h = 44.0;
+    let cur_h = collapsed_h + (expanded_h - collapsed_h) * toast.expand_t;
+
+    let anchor_bottom = full_rect.bottom() - bottom_offset + (1.0 - enter_eased) * 18.0 + toast.drag_y;
+    let pill_rect = Rect::from_center_size(
+        pos2(full_rect.center().x, anchor_bottom - cur_h * 0.5),
+        vec2(cur_w, cur_h),
+    );
+
+    // When expanded, tap anywhere outside dismisses the pill (and never times out!)
+    let mut action = ToastPillAction::None;
+    let pointer_down = ui.input(|i| i.pointer.primary_pressed());
+    let press_pos = ui.input(|i| i.pointer.press_origin());
+    let released = ui.input(|i| i.pointer.primary_released());
+    let delta_y = ui.input(|i| i.pointer.delta().y);
+    let dragging_here = ui.input(|i| i.pointer.any_down()) && press_pos.is_some_and(|p| pill_rect.expand(10.0).contains(p));
+
+    if toast.expanded && pointer_down {
+        if let Some(p) = ui.input(|i| i.pointer.interact_pos()) {
+            if !pill_rect.expand(6.0).contains(p) {
+                return ToastPillAction::Dismiss;
+            }
+        }
+    }
+
+    let id = egui::Id::unique("quake_toast_pill");
+    let resp = ui.interact(pill_rect, id, Sense::click_and_drag());
+    if resp.dragged() || dragging_here {
+        if delta_y > 0.0 || toast.drag_y > 0.0 {
+            toast.drag_y = (toast.drag_y + delta_y).max(0.0);
+            ui.ctx().request_repaint();
+        }
+    }
+    if resp.drag_stopped() || released {
+        if toast.drag_y > 28.0 {
+            return ToastPillAction::Dismiss;
+        }
+        toast.drag_y *= 0.55;
+        if toast.drag_y < 1.0 {
+            toast.drag_y = 0.0;
+        } else {
+            ui.ctx().request_repaint();
+        }
+    }
+    if resp.clicked() && toast.drag_y < 6.0 {
+        action = ToastPillAction::ToggleExpand;
+    }
+
+    // Repaint gently for live light-sweep + 3s drain
+    if !toast.expanded && age < 3.05 {
+        ui.ctx().request_repaint();
+    }
+
+    // Soft subtle drop shadow beneath capsule (no hard outline blocking UI behind!)
+    let rounding = (22.0 + 2.0 * (1.0 - toast.expand_t)).round() as u8;
+    let p = ui.painter();
+    p.rect_filled(
+        pill_rect.translate(vec2(0.0, 6.0)),
+        CornerRadius::same(rounding),
+        Color32::from_rgba_unmultiplied(0, 0, 0, (92.0 * vis_a) as u8),
+    );
+    p.rect_filled(
+        pill_rect.translate(vec2(0.0, 2.0)),
+        CornerRadius::same(rounding),
+        Color32::from_rgba_unmultiplied(0, 0, 0, (54.0 * vis_a) as u8),
+    );
+
+    // Translucent dark obsidian glass capsule body (opaque enough when expanded that text behind never bleeds through)
+    let bg_alpha = ((240.0 + 12.0 * toast.expand_t) * vis_a).clamp(0.0, 255.0) as u8;
+    p.rect_filled(
+        pill_rect,
+        CornerRadius::same(rounding),
+        Color32::from_rgba_unmultiplied(18, 20, 26, bg_alpha),
+    );
+    // Razor-thin specular inner hairline (subtle, NOT a bold outline box)
+    let stroke_c = if toast.is_error {
+        Color32::from_rgba_unmultiplied(248, 113, 113, (95.0 * vis_a) as u8)
+    } else {
+        Color32::from_rgba_unmultiplied(255, 255, 255, (38.0 * vis_a) as u8)
+    };
+    p.rect_stroke(pill_rect, CornerRadius::same(rounding), Stroke::new(1.0, stroke_c), egui::StrokeKind::Inside);
+
+    // Subtle 1.5pt bottom hairline timer (3.0s) — completely pauses & hides while expanded
+    if !toast.expanded && vis_a > 0.05 {
+        let rem = (1.0 - age / 3.0).clamp(0.0, 1.0);
+        let pad = 20.0;
+        let bar_w = (pill_rect.width() - pad * 2.0).max(0.0) * rem;
+        let bar_r = Rect::from_min_size(pos2(pill_rect.left() + pad, pill_rect.bottom() - 3.0), vec2(bar_w, 1.6));
+        p.rect_filled(bar_r, CornerRadius::same(1), alpha(accent, (175.0 * vis_a) as u8));
+    }
+
+    // Header row inside pill
+    let head_cy = pill_rect.top() + 22.0;
+    let icon_c = pos2(pill_rect.left() + 22.0, head_cy);
+    p.circle_filled(icon_c, 11.0, alpha(accent, (42.0 * vis_a) as u8));
+    paint_icon(
+        p,
+        if toast.is_error { Icon::Warning } else { Icon::CheckCircle },
+        icon_c,
+        14.0,
+        alpha(accent, (255.0 * vis_a) as u8),
+    );
+
+    // Title text reveal with clipped diagonal LIGHT SWEEP across the text
+    let sweep_ph = (age / 0.92).clamp(0.0, 1.0);
+    let text_reveal_a = (0.32 + 0.68 * (sweep_ph * 1.4).clamp(0.0, 1.0)) * vis_a;
+    let title_pos = pos2(pill_rect.left() + 40.0, head_cy);
+    p.text(
+        title_pos,
         Align2::LEFT_CENTER,
         title,
-        FontId::proportional(14.0),
-        Color32::WHITE,
+        bold_font(13.5),
+        Color32::from_rgba_unmultiplied(255, 255, 255, (255.0 * text_reveal_a) as u8),
     );
-    painter.text(
-        pos2(box_rect.left() + 44.0, box_rect.top() + 40.0),
-        Align2::LEFT_CENTER,
-        message,
-        FontId::proportional(12.0),
-        Color32::from_rgba_unmultiplied(255, 255, 255, 200),
-    );
+
+    // Diagonal light-sweep sheen strictly clipped to pill capsule on entry (or gentle aura shimmer)
+    if sweep_ph < 1.0 {
+        let clip_p = p.with_clip_rect(pill_rect.shrink(1.0));
+        let band_x = pill_rect.left() - 60.0 + (pill_rect.width() + 120.0) * sweep_ph;
+        let band_w = 54.0;
+        let bell = (sweep_ph * std::f32::consts::PI).sin();
+        let sa = (96.0 * bell * vis_a * if is_aurora { 1.15 } else { 1.0 }).clamp(0.0, 145.0) as u8;
+        let pts = vec![
+            pos2(band_x - band_w * 0.5, pill_rect.bottom()),
+            pos2(band_x + band_w * 0.1, pill_rect.top()),
+            pos2(band_x + band_w * 0.7, pill_rect.top()),
+            pos2(band_x + band_w * 0.1, pill_rect.bottom()),
+        ];
+        clip_p.add(egui::Shape::convex_polygon(
+            pts,
+            Color32::from_rgba_unmultiplied(255, 255, 255, sa),
+            Stroke::NONE,
+        ));
+    }
+
+    // Subtle chevron cue on right when expandable
+    if has_extra {
+        let ch_c = pos2(pill_rect.right() - 18.0, head_cy);
+        let dir = if toast.expanded { 1.0 } else { -1.0 };
+        let cc = Color32::from_rgba_unmultiplied(255, 255, 255, (155.0 * vis_a) as u8);
+        let st = Stroke::new(1.7, cc);
+        p.line_segment([pos2(ch_c.x - 4.0, ch_c.y + 1.8 * dir), pos2(ch_c.x, ch_c.y - 2.2 * dir)], st);
+        p.line_segment([pos2(ch_c.x, ch_c.y - 2.2 * dir), pos2(ch_c.x + 4.0, ch_c.y + 1.8 * dir)], st);
+    }
+
+    // Expanded details body (only painted once expand_t > 0.08)
+    if toast.expand_t > 0.08 {
+        let da = ((toast.expand_t - 0.08) / 0.92).clamp(0.0, 1.0) * vis_a;
+        let clip_d = p.with_clip_rect(pill_rect.shrink(2.0));
+        let sep_y = pill_rect.top() + 43.0;
+        clip_d.line_segment(
+            [pos2(pill_rect.left() + 16.0, sep_y), pos2(pill_rect.right() - 16.0, sep_y)],
+            Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, (28.0 * da) as u8)),
+        );
+        let mut cy = sep_y + 14.0;
+        if !toast.details.is_empty() {
+            for (k, v) in &toast.details {
+                clip_d.text(
+                    pos2(pill_rect.left() + 18.0, cy),
+                    Align2::LEFT_CENTER,
+                    crate::lang_packs::tx(lang, k),
+                    FontId::proportional(12.0),
+                    Color32::from_rgba_unmultiplied(185, 195, 210, (235.0 * da) as u8),
+                );
+                clip_d.text(
+                    pos2(pill_rect.right() - 18.0, cy),
+                    Align2::RIGHT_CENTER,
+                    v,
+                    bold_font(12.5),
+                    Color32::from_rgba_unmultiplied(255, 255, 255, (255.0 * da) as u8),
+                );
+                cy += 22.0;
+            }
+        }
+        if !message.is_empty() {
+            clip_d.text(
+                pos2(pill_rect.left() + 18.0, cy),
+                Align2::LEFT_CENTER,
+                message,
+                FontId::proportional(11.5),
+                Color32::from_rgba_unmultiplied(210, 216, 228, (220.0 * da) as u8),
+            );
+        }
+        clip_d.text(
+            pos2(pill_rect.center().x, pill_rect.bottom() - 11.0),
+            Align2::CENTER_CENTER,
+            "Tap outside or swipe down to close",
+            FontId::proportional(10.0),
+            Color32::from_rgba_unmultiplied(150, 160, 178, (195.0 * da) as u8),
+        );
+    }
+
+    action
 }

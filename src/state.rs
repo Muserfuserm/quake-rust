@@ -61,7 +61,7 @@ pub enum ProfileTab {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoginStep {
     Email,
-    Otp,
+    VerifyEmail,
     Setup,
 }
 
@@ -90,6 +90,7 @@ pub enum Overlay {
     EditProfile,
     LogoutConfirm,
     AuroraSettings,
+    Security,
 }
 
 pub struct Toast {
@@ -97,6 +98,10 @@ pub struct Toast {
     pub message: String,
     pub is_error: bool,
     pub created_at: Instant,
+    pub details: Vec<(String, String)>,
+    pub expanded: bool,
+    pub drag_y: f32,
+    pub expand_t: f32,
 }
 
 pub struct SuccessBanner {
@@ -187,8 +192,17 @@ pub struct AppState {
     // Auth / Profile edit / AI theme
     pub login_step: LoginStep,
     pub login_email: String,
-    pub login_otp_input: String,
-    pub login_otp_expected: String,
+    pub login_password: String,
+    pub login_password_confirm: String,
+    pub auth_is_signup: bool,
+    pub auth_show_config: bool,
+    pub auth_api_key_draft: String,
+    pub auth_base_url_draft: String,
+    pub auth_config: crate::auth::AuthConfig,
+    pub auth_session: Option<crate::auth::AuthSession>,
+    pub auth_limiter: crate::auth::AuthRateLimiter,
+    pub auth_pending: Option<crate::auth::PendingAuth>,
+    pub auth_last_error: String,
     pub login_name: String,
     pub login_avatar_url: String,
     pub edit_name_buf: String,
@@ -271,8 +285,17 @@ impl AppState {
             net_test_result: None,
             login_step: LoginStep::Email,
             login_email: String::new(),
-            login_otp_input: String::new(),
-            login_otp_expected: String::new(),
+            login_password: String::new(),
+            login_password_confirm: String::new(),
+            auth_is_signup: false,
+            auth_show_config: false,
+            auth_api_key_draft: crate::auth::load_config().api_key,
+            auth_base_url_draft: crate::auth::load_config().custom_base_url,
+            auth_config: crate::auth::load_config(),
+            auth_session: crate::auth::load_session(),
+            auth_limiter: crate::auth::load_limiter(),
+            auth_pending: None,
+            auth_last_error: String::new(),
             login_name: String::new(),
             login_avatar_url: String::new(),
             ai_theme_prompt: String::new(),
@@ -298,6 +321,29 @@ impl AppState {
             message: message.into(),
             is_error,
             created_at: Instant::now(),
+            details: Vec::new(),
+            expanded: false,
+            drag_y: 0.0,
+            expand_t: 0.0,
+        });
+    }
+
+    pub fn show_toast_with_details(
+        &mut self,
+        title: impl Into<String>,
+        message: impl Into<String>,
+        is_error: bool,
+        details: Vec<(String, String)>,
+    ) {
+        self.toast = Some(Toast {
+            title: title.into(),
+            message: message.into(),
+            is_error,
+            created_at: Instant::now(),
+            details,
+            expanded: false,
+            drag_y: 0.0,
+            expand_t: 0.0,
         });
     }
 
@@ -404,22 +450,57 @@ impl AppState {
 
     pub fn toggle_cart_product(&mut self, p: &Product) {
         if let Some(idx) = self.data.cart.iter().position(|i| i.product_id == p.id) {
-            self.data.cart.remove(idx);
-            self.show_toast("Cart", format!("Removed {}", p.name), false);
+            let removed = self.data.cart.remove(idx);
+            self.show_toast_with_details(
+                "Removed from Cart",
+                "",
+                false,
+                vec![
+                    ("Item".to_owned(), p.name.to_owned()),
+                    ("Pack".to_owned(), removed.volume),
+                    ("Qty".to_owned(), removed.quantity.to_string()),
+                ],
+            );
         } else {
             self.data.cart.push(CartItem::from_product(p, 1));
-            self.show_toast("Added to Cart", format!("{} — {}", p.name, crate::formatters::format_inr(p.discounted_price())), false);
+            let price = p.discounted_price();
+            self.show_toast_with_details(
+                "Added to Cart",
+                "",
+                false,
+                vec![
+                    ("Item".to_owned(), p.name.to_owned()),
+                    ("Pack".to_owned(), p.volume.to_owned()),
+                    ("Qty".to_owned(), "1".to_owned()),
+                    ("Price".to_owned(), crate::formatters::format_inr(price)),
+                ],
+            );
         }
         self.persist();
     }
 
     pub fn add_or_increment_cart(&mut self, p: &Product) {
-        if let Some(item) = self.data.cart.iter_mut().find(|i| i.product_id == p.id) {
+        let new_qty = if let Some(item) = self.data.cart.iter_mut().find(|i| i.product_id == p.id) {
             item.quantity += 1;
+            item.quantity
         } else {
             self.data.cart.push(CartItem::from_product(p, 1));
-        }
-        self.show_toast("Added to Cart", format!("{} ({})", p.name, crate::formatters::format_inr(p.discounted_price())), false);
+            1
+        };
+        let unit = p.discounted_price();
+        self.show_toast_with_details(
+            "Added to Cart",
+            "",
+            false,
+            vec![
+                ("Item".to_owned(), p.name.to_owned()),
+                ("Pack".to_owned(), p.volume.to_owned()),
+                ("Qty Added".to_owned(), "1".to_owned()),
+                ("In Cart".to_owned(), new_qty.to_string()),
+                ("Unit Price".to_owned(), crate::formatters::format_inr(unit)),
+                ("Cart Line Total".to_owned(), crate::formatters::format_inr(unit.saturating_mul(new_qty))),
+            ],
+        );
         self.persist();
     }
 
@@ -429,19 +510,35 @@ impl AppState {
             None => variant_label.to_owned(),
         };
         let qty = qty.max(1);
-        if let Some(item) = self.data.cart.iter_mut().find(|i| i.product_id == p.id && i.volume == vol) {
+        let total_in_cart = if let Some(item) = self.data.cart.iter_mut().find(|i| i.product_id == p.id && i.volume == vol) {
             item.quantity += qty;
+            item.quantity
         } else {
             let mut item = CartItem::from_product(p, qty);
             item.volume = vol;
             item.unit_price = unit_price;
             self.data.cart.push(item);
+            qty
+        };
+        let added_total = unit_price.saturating_mul(qty);
+        let mut details = vec![
+            ("Item".to_owned(), p.name.to_owned()),
+            ("Pack".to_owned(), variant_label.to_owned()),
+            ("Qty Added".to_owned(), qty.to_string()),
+            ("Unit Price".to_owned(), crate::formatters::format_inr(unit_price)),
+            ("Total Added".to_owned(), crate::formatters::format_inr(added_total)),
+        ];
+        if total_in_cart != qty {
+            details.push(("In Cart".to_owned(), total_in_cart.to_string()));
         }
-        let total = unit_price.saturating_mul(qty);
-        self.show_toast(
+        if let Some(freq) = sub_label {
+            details.push(("Schedule".to_owned(), freq.to_owned()));
+        }
+        self.show_toast_with_details(
             if sub_label.is_some() { "Subscription Added" } else { "Added to Cart" },
-            format!("{qty}× {} ({}) — {}", p.name, variant_label, crate::formatters::format_inr(total)),
+            "",
             false,
+            details,
         );
         self.persist();
     }
@@ -468,10 +565,23 @@ impl AppState {
     pub fn toggle_wishlist(&mut self, p: &Product) {
         if let Some(pos) = self.data.wishlist_ids.iter().position(|x| x == p.id) {
             self.data.wishlist_ids.remove(pos);
-            self.show_toast("Wishlist", format!("Removed {}", p.name), false);
+            self.show_toast_with_details(
+                "Removed from Wishlist",
+                "",
+                false,
+                vec![("Item".to_owned(), p.name.to_owned())],
+            );
         } else {
             self.data.wishlist_ids.push(p.id.to_owned());
-            self.show_toast("Wishlist", format!("Saved {}", p.name), false);
+            self.show_toast_with_details(
+                "Saved to Wishlist",
+                "",
+                false,
+                vec![
+                    ("Item".to_owned(), p.name.to_owned()),
+                    ("Price".to_owned(), crate::formatters::format_inr(p.discounted_price())),
+                ],
+            );
         }
         self.persist();
     }
@@ -667,8 +777,14 @@ impl AppState {
     }
 
     pub fn logout(&mut self) {
+        crate::auth::clear_session();
+        self.auth_session = None;
+        self.auth_pending = None;
+        self.login_password.clear();
+        self.login_password_confirm.clear();
+        self.auth_last_error.clear();
         self.data.account_email.clear();
-        self.data.account_name = "Hashmelons".to_owned();
+        self.data.account_name = "sign in".to_owned();
         self.data.avatar_url = None;
         self.data.cart.clear();
         self.data.orders.clear();
@@ -676,10 +792,117 @@ impl AppState {
         self.data.selected_category = FilterCategory::FrequentlyPurchased;
         self.data.show_categories = true;
         self.persist();
-        self.show_toast("Logged Out", "Your account details and cart were cleared.", false);
+        self.show_toast("Logged Out", "Session revoked and account details cleared.", false);
+    }
+
+    pub fn poll_auth(&mut self) {
+        let Some(ref pending) = self.auth_pending else {
+            return;
+        };
+        let Ok(outcome) = pending.rx.try_recv() else {
+            return;
+        };
+        self.auth_pending = None;
+        match outcome {
+            crate::auth::AuthOutcome::SignedIn(sess) => {
+                self.auth_limiter.record_success();
+                crate::auth::save_limiter(&self.auth_limiter);
+                crate::auth::save_session(&sess);
+                self.auth_last_error.clear();
+                self.data.account_email = sess.email.clone();
+                if !sess.display_name.is_empty() {
+                    self.data.account_name = sess.display_name.clone();
+                } else if self.data.account_name == "sign in" || self.data.account_name == "Guest" {
+                    self.data.account_name = sess.email.split('@').next().unwrap_or("Member").to_owned();
+                }
+                let verified = sess.email_verified;
+                let email = sess.email.clone();
+                self.auth_session = Some(sess);
+                self.persist();
+                if verified {
+                    self.haptic(crate::platform::HapticEvent::Success);
+                    self.show_toast_with_details(
+                        "Signed In",
+                        "",
+                        false,
+                        vec![
+                            ("Email".to_owned(), email),
+                            ("Status".to_owned(), "Verified".to_owned()),
+                        ],
+                    );
+                    self.overlay = Overlay::None;
+                    self.overlay_stack.clear();
+                } else {
+                    self.login_step = LoginStep::VerifyEmail;
+                    self.show_toast("Verify Email", "Check your inbox to verify your email address.", false);
+                }
+            }
+            crate::auth::AuthOutcome::SignedUp { session, verification_sent } => {
+                self.auth_limiter.record_success();
+                crate::auth::save_limiter(&self.auth_limiter);
+                crate::auth::save_session(&session);
+                self.auth_last_error.clear();
+                self.data.account_email = session.email.clone();
+                if !session.display_name.is_empty() {
+                    self.data.account_name = session.display_name.clone();
+                }
+                let email = session.email.clone();
+                self.auth_session = Some(session);
+                self.persist();
+                self.login_step = LoginStep::VerifyEmail;
+                self.haptic(crate::platform::HapticEvent::Success);
+                let msg = if verification_sent {
+                    format!("Verification link sent to {email}.")
+                } else {
+                    "Account created. Tap Resend to send verification email.".to_owned()
+                };
+                self.show_toast("Account Created", msg, false);
+            }
+            crate::auth::AuthOutcome::VerificationSent(email) => {
+                self.auth_last_error.clear();
+                self.haptic(crate::platform::HapticEvent::Success);
+                self.show_toast("Verification Sent", format!("Check inbox at {email}."), false);
+            }
+            crate::auth::AuthOutcome::PasswordResetSent(email) => {
+                self.auth_last_error.clear();
+                self.haptic(crate::platform::HapticEvent::Success);
+                self.show_toast("Reset Link Sent", format!("Password reset sent to {email}."), false);
+            }
+            crate::auth::AuthOutcome::AccountRefreshed(sess) => {
+                let verified = sess.email_verified;
+                let email = sess.email.clone();
+                crate::auth::save_session(&sess);
+                self.auth_session = Some(sess);
+                if verified {
+                    self.auth_last_error.clear();
+                    self.haptic(crate::platform::HapticEvent::Success);
+                    self.show_toast_with_details(
+                        "Email Verified",
+                        "",
+                        false,
+                        vec![("Account".to_owned(), email)],
+                    );
+                    if matches!(self.overlay, Overlay::EmailLogin) {
+                        self.login_step = LoginStep::Setup;
+                    }
+                } else {
+                    self.show_toast("Not Verified Yet", "Open the link in your email inbox, then check again.", true);
+                }
+            }
+            crate::auth::AuthOutcome::Error { message, counts_as_failure } => {
+                if counts_as_failure {
+                    self.auth_limiter.record_failure(now_secs());
+                    crate::auth::save_limiter(&self.auth_limiter);
+                }
+                self.auth_last_error = message.clone();
+                self.haptic(crate::platform::HapticEvent::Error);
+                self.show_toast("Auth Error", message, true);
+            }
+        }
     }
 
     pub fn tick_timers(&mut self) {
+        self.poll_auth();
         if self.last_tick_at.elapsed().as_secs() >= 60 {
             self.last_tick_at = Instant::now();
             let roll = now_millis() % 10;
@@ -710,7 +933,7 @@ impl AppState {
             }
         }
         if let Some(ref toast) = self.toast {
-            if toast.created_at.elapsed().as_secs_f32() >= 3.2 {
+            if !toast.expanded && toast.created_at.elapsed().as_secs_f32() >= 3.0 {
                 self.toast = None;
             }
         }

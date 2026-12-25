@@ -47,10 +47,9 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                         let gw = state.aurora.ambient_wave(&acfg, crate::animations::ids::GLOW_QWIK_CARD, 3.2, 0.0);
                         crate::ui::widgets::paint_glow_border(ui.painter(), card_r, 28.0, Color32::from_rgb(0, 229, 195), gw * 0.9 * acfg.intensity.motion_scale().min(1.3));
                     }
-                    if state.aurora.is_active(&acfg, crate::animations::ids::SHIMMER_CARD) {
-                        if let Some(ph) = state.aurora.shimmer_phase(&acfg, crate::animations::ids::SHIMMER_CARD, 4.2) {
-                            crate::ui::widgets::paint_shimmer_sweep(ui.painter(), card_r, 28.0, ph, 0.42 * acfg.intensity.motion_scale());
-                        }
+                    let qcard_active = ui.rect_contains_pointer(card_r) && ui.input(|i| i.pointer.any_down() || i.pointer.hover_pos().is_some());
+                    if let Some(ph) = state.aurora.per_card_shimmer(&acfg, crate::animations::ids::SHIMMER_CARD, 0x901C, qcard_active, 0.9) {
+                        crate::ui::widgets::paint_shimmer_sweep(ui.painter(), card_r, 28.0, ph, 0.42 * acfg.intensity.motion_scale());
                     }
 
                     // Header row: flash badge + Qwik Balance + ellipsis btn

@@ -541,14 +541,14 @@ fn render_product_card(
     let press_sc = state.aurora.press_scale(&acfg, crate::animations::ids::PRESS_PRODUCT_CARD, slot, resp.is_pointer_button_down_on());
     let hover_dy = state.aurora.hover_lift(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD, slot, resp.hovered());
     let rise_dy = if state.aurora.is_active(&acfg, crate::animations::ids::REVEAL_FEED_CARD_RISE) {
-        (1.0 - reveal_t) * 22.0 * acfg.intensity.motion_scale()
+        (1.0 - reveal_t) * 10.0 * acfg.intensity.motion_scale()
     } else {
         0.0
     };
-    let reveal_sc = 0.94 + 0.06 * reveal_t;
+    let card_active = resp.hovered() || resp.is_pointer_button_down_on();
     let rect = Rect::from_center_size(
         base_rect.center() + vec2(0.0, rise_dy - hover_dy),
-        base_rect.size() * (press_sc * reveal_sc),
+        base_rect.size() * press_sc,
     );
     let img_url = query_url(product.image_query, palette.is_dark);
 
@@ -558,26 +558,27 @@ fn render_product_card(
         CornerRadius::same(20),
         Color32::from_rgba_unmultiplied(0, 0, 0, shadow_alpha),
     );
-    let img_alpha = (255.0 * (0.25 + 0.75 * reveal_t)).clamp(0.0, 255.0) as u8;
+    let img_alpha = (255.0 * (0.35 + 0.65 * reveal_t)).clamp(0.0, 255.0) as u8;
     paint_cached_image(ui, loader, &img_url, rect, 20.0, img_alpha, 800, Color32::from_rgb(34, 34, 34));
 
-    if state.aurora.is_active(&acfg, crate::animations::ids::SHIMMER_CARD) {
-        let wave = state.aurora.shimmer_phase(&acfg, crate::animations::ids::SHIMMER_CARD, 4.6 + (row_idx as f64 % 3.0) * 0.8);
-        if let Some(ph) = wave {
-            crate::ui::widgets::paint_shimmer_sweep(ui.painter(), rect, 20.0, ph, 0.34 * acfg.intensity.motion_scale());
+    if card_active {
+        if let Some(ph) = state.aurora.per_card_shimmer(&acfg, crate::animations::ids::SHIMMER_CARD, slot, true, 0.85) {
+            crate::ui::widgets::paint_shimmer_sweep(ui.painter(), rect, 20.0, ph, 0.42 * acfg.intensity.motion_scale());
         }
+    } else {
+        let _ = state.aurora.per_card_shimmer(&acfg, crate::animations::ids::SHIMMER_CARD, slot, false, 0.85);
     }
 
     let border_c = if state.data.selected_ui == UiStyle::Pro {
         alpha(palette.accent, 145)
-    } else if resp.hovered() && state.aurora.is_active(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD) {
-        alpha(palette.accent, 155)
+    } else if card_active && state.aurora.is_active(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD) {
+        alpha(palette.accent, 175)
     } else if palette.is_dark {
         Color32::from_rgba_unmultiplied(255, 255, 255, 28)
     } else {
         Color32::from_rgba_unmultiplied(0, 0, 0, 26)
     };
-    if resp.hovered() && state.aurora.is_active(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD) {
+    if card_active && state.aurora.is_active(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD) {
         let w = state.aurora.ambient_wave(&acfg, crate::animations::ids::GLOW_CTA, 2.2, 0.0);
         crate::ui::widgets::paint_glow_border(ui.painter(), rect, 20.0, palette.accent, w);
     }

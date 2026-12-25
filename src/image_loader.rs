@@ -408,7 +408,7 @@ fn fetch_with_retry(agent: &Agent, url: &str) -> Option<Vec<u8>> {
         let resp = agent
             .get(url)
             .header("Accept", "image/webp,image/jpeg,image/png,*/*")
-            .header("User-Agent", "QuakeRust/3.2.7")
+            .header("User-Agent", "QuakeRust/3.3")
             .call();
         match resp {
             Ok(res) => {

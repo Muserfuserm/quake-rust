@@ -598,6 +598,33 @@ impl AuroraEngine {
         }
     }
 
+    /// Strictly per-item one-shot shimmer sweep triggered ONLY on the specific hovered/held card.
+    /// Returns `None` for every untouched card so holding one card NEVER shines across siblings.
+    pub fn per_card_shimmer(&mut self, cfg: &AuroraConfig, id: u16, slot: u64, active: bool, sweep_secs: f32) -> Option<f32> {
+        if !self.is_active(cfg, id) {
+            return None;
+        }
+        let key = slot ^ ((id as u64) << 40) ^ 0x5EED;
+        if !active {
+            self.values.insert(key, -1.0);
+            return None;
+        }
+        let cur = *self.values.entry(key).or_insert(-1.0);
+        if cur < 0.0 {
+            self.values.insert(key, 0.0);
+            self.dirty = true;
+            return Some(0.0);
+        }
+        let dur = (sweep_secs * self.intensity.speed_scale()).max(0.35);
+        if cur >= 1.0 {
+            return None;
+        }
+        let next = (cur + self.dt / dur).min(1.0);
+        self.values.insert(key, next);
+        self.dirty = true;
+        Some(next)
+    }
+
     pub fn switch_pos(&mut self, cfg: &AuroraConfig, id: u16, slot: u64, on: bool) -> f32 {
         let enabled = self.is_active(cfg, id);
         self.spring_to(slot ^ 0x3377, if on { 1.0 } else { 0.0 }, 380.0, 24.0, enabled)

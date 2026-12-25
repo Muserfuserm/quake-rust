@@ -319,6 +319,7 @@ impl eframe::App for QuakeApp {
                         Overlay::EditProfile => profile::render_edit_profile(ui, &mut self.state, &palette),
                         Overlay::LogoutConfirm => profile::render_logout_confirm(ui, &mut self.state, &palette),
                         Overlay::AuroraSettings => settings::render_aurora_settings(ui, &mut self.state, &palette),
+                        Overlay::Security => profile::render_security_screen(ui, &mut self.state, &palette),
                     }
                 }
 
@@ -350,18 +351,43 @@ impl eframe::App for QuakeApp {
                 if let Some(ref banner) = self.state.success {
                     render_success_overlay(ui, full_rect, self.state.data.selected_language, &banner.title, &banner.subtitle);
                 }
-                if let Some(ref toast) = self.state.toast {
-                    let frac = (aurora_master && self.state.data.aurora_config.is_enabled(crate::animations::ids::MODAL_TOAST_DRAIN))
-                        .then(|| (toast.created_at.elapsed().as_secs_f32() / 3.2).clamp(0.0, 1.0));
-                    crate::ui::widgets::toast_overlay_animated(
-                        ui,
-                        full_rect,
-                        self.state.data.selected_language,
-                        &toast.title,
-                        &toast.message,
-                        toast.is_error,
-                        frac,
-                    );
+                if self.state.toast.is_some() {
+                    let bot_in = self.state.bottom_inset;
+                    let pill_bottom_offset = if matches!(self.state.overlay, Overlay::None) && self.state.active_tab == AppTab::Home {
+                        let fab_bottom = (if self.state.data.show_categories {
+                            if self.state.bottom_bar_visible { 206.0 } else { 130.0 }
+                        } else if self.state.bottom_bar_visible {
+                            90.0
+                        } else {
+                            24.0
+                        }) + bot_in;
+                        fab_bottom + 45.0 + 18.0
+                    } else if matches!(self.state.overlay, Overlay::ProductDetails(_)) {
+                        92.0 + bot_in
+                    } else {
+                        84.0 + bot_in
+                    };
+                    let mut dismiss = false;
+                    let mut haptic_toggle = false;
+                    let lang = self.state.data.selected_language;
+                    if let Some(ref mut toast) = self.state.toast {
+                        match crate::ui::widgets::toast_pill_overlay(ui, full_rect, lang, toast, pill_bottom_offset, aurora_master) {
+                            crate::ui::widgets::ToastPillAction::ToggleExpand => {
+                                toast.expanded = !toast.expanded;
+                                toast.drag_y = 0.0;
+                                haptic_toggle = true;
+                            }
+                            crate::ui::widgets::ToastPillAction::Dismiss => dismiss = true,
+                            crate::ui::widgets::ToastPillAction::None => {}
+                        }
+                    }
+                    if haptic_toggle {
+                        self.state.haptic(crate::platform::HapticEvent::Selection);
+                    }
+                    if dismiss {
+                        self.state.haptic(crate::platform::HapticEvent::Light);
+                        self.state.toast = None;
+                    }
                 }
             });
 

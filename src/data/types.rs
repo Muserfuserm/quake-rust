@@ -448,19 +448,23 @@ pub struct PersistedData {
     pub haptic_strength: crate::platform::HapticStrength,
     #[serde(default)]
     pub aurora_config: crate::animations::AuroraConfig,
-    #[serde(default)]
+    #[serde(default = "default_true")]
     pub sticky_product_bar: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for PersistedData {
     fn default() -> Self {
         Self {
             selected_design: DesignId::Farm,
-            is_dark_theme: false,
+            is_dark_theme: true,
             ai_theme: None,
             selected_language: Language::English,
             selected_ui: UiStyle::Clean,
-            selected_animation: AnimationStyle::Aurora,
+            selected_animation: AnimationStyle::Default,
             selected_category: FilterCategory::FrequentlyPurchased,
             show_categories: true,
             cart: Vec::new(),
@@ -478,7 +482,7 @@ impl Default for PersistedData {
             device_id: String::new(),
             haptic_strength: crate::platform::HapticStrength::Medium,
             aurora_config: crate::animations::AuroraConfig::default(),
-            sticky_product_bar: false,
+            sticky_product_bar: true,
         }
     }
 }

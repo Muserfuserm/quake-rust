@@ -7,7 +7,7 @@ BUILD_TOOLS="${SDK_DIR}/build-tools/35.0.0"
 PLATFORM_JAR="${SDK_DIR}/platforms/android-35/android.jar"
 NDK_DIR="${SDK_DIR}/ndk/27.1.12297006"
 OUT_DIR="${PROJECT_DIR}/android/build"
-FINAL_APK="${1:-/home/antigravity/Quake-Rust-v3.2.7.apk}"
+FINAL_APK="${1:-/home/antigravity/Quake-Rust-v3.3.apk}"
 KEYSTORE="${OUT_DIR}/debug.keystore"
 
 echo "==> [1/6] Building Rust native libraries (arm64-v8a + armeabi-v7a)..."
@@ -38,8 +38,8 @@ echo "==> [3/6] Compiling & linking resources with aapt2..."
   --manifest "${PROJECT_DIR}/android/AndroidManifest.xml" \
   --min-sdk-version 24 \
   --target-sdk-version 35 \
-  --version-code 1 \
-  --version-name "3.2.7" \
+  --version-code 2 \
+  --version-name "3.3" \
   --auto-add-overlay \
   "${OUT_DIR}/res_compiled/resources.zip"
 

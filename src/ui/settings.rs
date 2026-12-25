@@ -315,7 +315,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                 });
             ui.add_space(12.0);
 
-            // Sticky Product Bottom Bar toggle (OFF by default per user preference)
+            // Sticky Product Bottom Bar toggle (ON by default in v3.3)
             egui::Frame::new()
                 .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 15) } else { Color32::from_rgb(245, 245, 245) })
                 .corner_radius(20.0)

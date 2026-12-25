@@ -2,8 +2,9 @@ use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Se
 
 use crate::data::DesignId;
 use crate::data::constants::{APP_BUILD, APP_VERSION};
+use crate::auth;
 use crate::data::find_product;
-use crate::email_service::generate_otp;
+use crate::formatters::now_secs;
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
 use crate::platform::HapticEvent;
@@ -481,7 +482,10 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
                 if icon_pill(ui, bw, 48.0, palette.accent, Color32::WHITE, None, Icon::LogIn, "Login", 12.0) {
                     state.haptic(HapticEvent::Medium);
                     state.login_step = LoginStep::Email;
-                    state.login_otp_input.clear();
+                    state.auth_is_signup = false;
+                    state.login_password.clear();
+                    state.login_password_confirm.clear();
+                    state.auth_last_error.clear();
                     state.open_overlay(Overlay::EmailLogin);
                 }
                 if icon_pill(
@@ -504,10 +508,19 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
 
     // Exact JS Account Settings card (5 rows with tinted pill badges!)
     let notif_badge = if state.data.account_email.is_empty() { "Setup Email" } else { "Active" };
+    let sec_badge = if let Some(ref sess) = state.auth_session {
+        if sess.email_verified { "Verified" } else { "Verify Email" }
+    } else if state.data.account_email == "guest@quake.local" {
+        "Guest Local"
+    } else if state.auth_config.is_configured() {
+        "Ready"
+    } else {
+        "Setup Auth"
+    };
     let rows = [
         (Icon::Person, "Edit Profile", "Change your name and profile picture", "Basic Info", 0u8),
         (Icon::Bell, t.notifications, "Manage your notification preferences", notif_badge, 1u8),
-        (Icon::Lock, "Security", "Password and authentication settings", "Protected", 2u8),
+        (Icon::Lock, "Security", "Email login, verification & provider keys", sec_badge, 2u8),
         (Icon::Language, t.language_label, "Change app language", state.data.selected_language.label(), 3u8),
         (Icon::Shield, "Privacy", "Manage your privacy settings", "Standard", 4u8),
     ];
@@ -563,9 +576,9 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
                     match code {
                         0 => state.edit_menu_open = true,
                         1 => state.open_overlay(Overlay::Notifications),
-                        2 => state.show_toast("Security", "Account security settings are protected.", false),
+                        2 => state.open_overlay(Overlay::Security),
                         3 => state.open_overlay(Overlay::Language),
-                        _ => state.show_toast("Privacy", "Standard privacy policy active.", false),
+                        _ => state.show_toast("Privacy", "Local-first storage with 0600 private session files.", false),
                     }
                 }
                 ui.add_space(10.0);
@@ -788,7 +801,10 @@ pub fn render_signup(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
                     match code {
                         1 => {
                             state.login_step = LoginStep::Email;
-                            state.login_otp_input.clear();
+                            state.auth_is_signup = true;
+                            state.login_password.clear();
+                            state.login_password_confirm.clear();
+                            state.auth_last_error.clear();
                             state.open_overlay(Overlay::EmailLogin);
                         }
                         0 => state.show_toast("Coming Soon", "Google sign up will be available soon!", false),
@@ -810,7 +826,7 @@ pub fn render_signup(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
                 state.data.account_name = "Guest".to_owned();
                 state.data.account_email = "guest@quake.local".to_owned();
                 state.persist();
-                state.show_toast("Welcome!", "Signed in as Guest.", false);
+                state.show_toast("Guest Mode", "Browsing locally without cloud account sync.", false);
                 state.overlay = Overlay::None;
                 state.overlay_stack.clear();
             }
@@ -824,10 +840,85 @@ pub fn render_signup(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
     });
 }
 
-/// Exact JS EmailLoginScreen: clean surface, circular back btn, 80x80 icon circle, 32px bold title, 54px inputs/buttons.
+fn render_provider_config_card(ui: &mut Ui, state: &mut AppState, fw: f32, palette: &Palette) {
+    let configured = state.auth_config.is_configured();
+    let status_col = if configured { GREEN } else { Color32::from_rgb(245, 158, 11) };
+    let status_text = if configured {
+        "Live Email Auth Connected (HTTPS)"
+    } else {
+        "Auth Provider Not Connected"
+    };
+
+    egui::Frame::new()
+        .fill(alpha(status_col, 24))
+        .corner_radius(14.0)
+        .stroke(Stroke::new(1.0, alpha(status_col, 90)))
+        .inner_margin(12.0)
+        .show(ui, |ui| {
+            ui.set_width((fw - 24.0).max(160.0));
+            ui.horizontal(|ui| {
+                let (ir, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                paint_icon(ui.painter(), if configured { Icon::Shield } else { Icon::Warning }, ir.center(), 16.0, status_col);
+                ui.vertical(|ui| {
+                    ui.label(bold_text(status_text, 12.5, status_col));
+                    if !configured {
+                        ui.add(egui::Label::new(RichText::new("Real verification links & login require a Firebase Web API Key (saved privately with 0600 permissions). No fake OTPs are used.").size(11.0).color(palette.text_muted)).wrap());
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            let toggle_lbl = if state.auth_show_config { "Hide Provider Setup" } else if configured { "Edit Provider Config" } else { "Configure Firebase Web API Key" };
+            if ui.add(egui::Button::new(bold_text(toggle_lbl, 11.5, palette.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::new(1.0, alpha(palette.accent, 110))).corner_radius(8.0)).clicked() {
+                state.haptic(HapticEvent::Selection);
+                state.auth_show_config = !state.auth_show_config;
+            }
+            if state.auth_show_config {
+                ui.add_space(8.0);
+                ui.add(egui::TextEdit::singleline(&mut state.auth_api_key_draft).password(true).hint_text("Firebase Web API Key (AIza...)").desired_width(fw - 28.0).margin(vec2(10.0, 9.0)));
+                ui.add_space(6.0);
+                ui.add(egui::TextEdit::singleline(&mut state.auth_base_url_draft).hint_text("Optional HTTPS Auth Base URL").desired_width(fw - 28.0).margin(vec2(10.0, 9.0)));
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    if ui.add(egui::Button::new(bold_text("Save Config", 12.0, Color32::WHITE)).fill(palette.accent).corner_radius(8.0).min_size(vec2(108.0, 32.0))).clicked() {
+                        let base_trim = state.auth_base_url_draft.trim().to_owned();
+                        if !base_trim.is_empty() && !base_trim.starts_with("https://") {
+                            state.haptic(HapticEvent::Error);
+                            state.show_toast("HTTPS Required", "Auth endpoint must start with https://", true);
+                        } else {
+                            let cfg = auth::AuthConfig {
+                                api_key: state.auth_api_key_draft.trim().to_owned(),
+                                custom_base_url: base_trim,
+                            };
+                            auth::save_config(&cfg);
+                            let ready = cfg.is_configured();
+                            state.auth_config = cfg;
+                            state.auth_show_config = false;
+                            state.haptic(HapticEvent::Success);
+                            state.show_toast(
+                                if ready { "Provider Saved" } else { "Provider Cleared" },
+                                if ready { "Saved privately (0600). Live email auth enabled." } else { "Removed runtime Auth key." },
+                                false,
+                            );
+                        }
+                    }
+                    if configured && ui.add(egui::Button::new(bold_text("Clear", 12.0, Color32::from_rgb(248, 113, 113))).fill(Color32::TRANSPARENT).stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(248, 113, 113, 120))).corner_radius(8.0).min_size(vec2(72.0, 32.0))).clicked() {
+                        let cfg = auth::AuthConfig::default();
+                        auth::save_config(&cfg);
+                        state.auth_config = cfg;
+                        state.auth_api_key_draft.clear();
+                        state.auth_base_url_draft.clear();
+                        state.show_toast("Cleared", "Auth provider configuration removed.", false);
+                    }
+                });
+            }
+        });
+}
+
+/// Hardened HTTPS Email Login & Registration screen (no fake OTP codes).
 pub fn render_email_login(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
     let full = ui.available_rect_before_wrap();
     let top_in = safe_top(ui);
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.surface);
 
     let back_r = Rect::from_center_size(pos2(full.left() + 32.0, full.top() + top_in + 28.0), vec2(44.0, 44.0));
@@ -835,98 +926,370 @@ pub fn render_email_login(ui: &mut Ui, state: &mut AppState, palette: &Palette) 
     paint_icon(ui.painter(), Icon::Back, back_r.center(), 22.0, palette.text);
     if ui.interact(back_r, ui.scope_id().with("el_back"), Sense::click()).clicked() {
         state.haptic(HapticEvent::Light);
+        state.login_password.clear();
+        state.login_password_confirm.clear();
         state.close_overlay();
         return;
     }
 
-    ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(full.left() + 28.0, full.top() + top_in + 24.0), pos2(full.right() - 28.0, full.bottom() - 24.0))), |ui| {
-        ui.vertical_centered(|ui| {
-            ui.add_space(76.0);
-            let fw = ui.available_width().min(320.0);
-            match state.login_step {
-                LoginStep::Email => {
-                    let (ir, _) = ui.allocate_exact_size(vec2(80.0, 80.0), Sense::hover());
-                    ui.painter().circle_filled(ir.center(), 40.0, palette.accent_tint20);
-                    paint_icon(ui.painter(), Icon::Mail, ir.center(), 38.0, palette.accent);
-                    ui.add_space(24.0);
-                    ui.label(bold_text("Welcome", 32.0, palette.text));
-                    ui.add_space(8.0);
-                    ui.label(RichText::new("Sign up with your email to continue").size(16.0).color(palette.text_muted));
-                    ui.add_space(28.0);
-                    ui.allocate_ui(vec2(fw, 140.0), |ui| {
-                        ui.add(egui::TextEdit::singleline(&mut state.login_email).hint_text("Email address").desired_width(fw).margin(vec2(16.0, 15.0)));
-                        ui.add_space(15.0);
-                        if icon_pill(ui, fw, 54.0, palette.accent, Color32::WHITE, None, Icon::LogIn, "Sign Up", 16.0) {
-                            if !state.login_email.contains('@') || !state.login_email.contains('.') {
-                                state.haptic(HapticEvent::Error);
-                                state.show_toast("Error", "Please enter a valid email address", true);
-                            } else {
-                                state.haptic(HapticEvent::Medium);
-                                let code = generate_otp();
-                                state.login_otp_expected = code.clone();
-                                state.login_step = LoginStep::Otp;
-                                state.show_toast("OTP Sent", format!("Demo mode OTP: {code}"), false);
-                            }
-                        }
-                    });
-                }
-                LoginStep::Otp => {
-                    let (ir, _) = ui.allocate_exact_size(vec2(80.0, 80.0), Sense::hover());
-                    ui.painter().circle_filled(ir.center(), 40.0, palette.accent_tint20);
-                    paint_icon(ui.painter(), Icon::Key, ir.center(), 38.0, palette.accent);
-                    ui.add_space(24.0);
-                    ui.label(bold_text("Enter OTP", 32.0, palette.text));
-                    ui.add_space(8.0);
-                    ui.label(RichText::new(format!("Please enter the OTP sent to {} (Demo: {})", state.login_email, state.login_otp_expected)).size(14.0).color(palette.text_muted));
-                    ui.add_space(28.0);
-                    ui.allocate_ui(vec2(fw, 140.0), |ui| {
-                        ui.add(egui::TextEdit::singleline(&mut state.login_otp_input).hint_text("Enter OTP").desired_width(fw).margin(vec2(16.0, 15.0)));
-                        ui.add_space(15.0);
-                        if icon_pill(ui, fw, 54.0, palette.accent, Color32::WHITE, None, Icon::ChevronRight, "Verify OTP", 16.0) {
-                            if state.login_otp_input.trim() == state.login_otp_expected {
-                                state.haptic(HapticEvent::Success);
-                                state.login_step = LoginStep::Setup;
-                            } else {
-                                state.haptic(HapticEvent::Error);
-                                state.show_toast("Error", "Invalid OTP. Please try again.", true);
-                            }
-                        }
-                    });
-                }
-                LoginStep::Setup => {
-                    let (ir, _) = ui.allocate_exact_size(vec2(120.0, 120.0), Sense::hover());
-                    ui.painter().circle_filled(ir.center(), 60.0, palette.accent_tint20);
-                    ui.painter().circle_stroke(ir.center(), 60.0, Stroke::new(2.0, palette.accent));
-                    paint_icon(ui.painter(), Icon::Camera, ir.center(), 40.0, palette.accent);
-                    ui.add_space(22.0);
-                    ui.label(bold_text("Setup Page", 32.0, palette.text));
-                    ui.add_space(8.0);
-                    ui.label(RichText::new("Choose a name and profile picture").size(16.0).color(palette.text_muted));
-                    ui.add_space(24.0);
-                    ui.allocate_ui(vec2(fw, 180.0), |ui| {
-                        ui.add(egui::TextEdit::singleline(&mut state.login_name).hint_text("Enter your name").desired_width(fw).margin(vec2(16.0, 15.0)));
+    let pending_label = state.auth_pending.as_ref().map(|p| p.label);
+    if pending_label.is_some() {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(60));
+    }
+    let now = now_secs();
+    let lockout_secs = state.auth_limiter.remaining_lockout_secs(now);
+    if lockout_secs > 0 {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+    }
+
+    let area = Rect::from_min_max(pos2(full.left() + 24.0, full.top() + top_in + 56.0), pos2(full.right() - 24.0, full.bottom() - bot_in - 16.0));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(area), |ui| {
+        ScrollArea::vertical().id_salt("el_scroll").show(ui, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(16.0);
+                let fw = ui.available_width().min(340.0);
+                match state.login_step {
+                    LoginStep::Email => {
+                        let (ir, _) = ui.allocate_exact_size(vec2(72.0, 72.0), Sense::hover());
+                        ui.painter().circle_filled(ir.center(), 36.0, palette.accent_tint20);
+                        paint_icon(ui.painter(), Icon::Mail, ir.center(), 34.0, palette.accent);
+                        ui.add_space(16.0);
+                        ui.label(bold_text(if state.auth_is_signup { "Create Account" } else { "Sign In" }, 28.0, palette.text));
+                        ui.add_space(4.0);
+                        ui.label(RichText::new("Secure HTTPS email authentication").size(14.0).color(palette.text_muted));
+                        ui.add_space(14.0);
+
+                        // Sign In / Create Account segmented toggle
+                        ui.allocate_ui(vec2(fw, 40.0), |ui| {
+                            egui::Frame::new()
+                                .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 12) } else { Color32::from_rgb(240, 240, 244) })
+                                .corner_radius(12.0)
+                                .inner_margin(3.0)
+                                .show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        let hw = (fw - 10.0) * 0.5;
+                                        for (is_su, lbl) in [(false, "Sign In"), (true, "Create Account")] {
+                                            let active = state.auth_is_signup == is_su;
+                                            let fill = if active { palette.accent } else { Color32::TRANSPARENT };
+                                            let fg = if active { Color32::WHITE } else { palette.text_muted };
+                                            if ui.add(egui::Button::new(bold_text(lbl, 13.0, fg)).fill(fill).corner_radius(9.0).min_size(vec2(hw, 32.0))).clicked() {
+                                                state.haptic(HapticEvent::Selection);
+                                                state.auth_is_signup = is_su;
+                                                state.auth_last_error.clear();
+                                            }
+                                        }
+                                    });
+                                });
+                        });
                         ui.add_space(12.0);
-                        ui.add(egui::TextEdit::singleline(&mut state.login_avatar_url).hint_text("Avatar URL (optional)").desired_width(fw).margin(vec2(16.0, 15.0)));
-                        ui.add_space(15.0);
-                        if icon_pill(ui, fw, 54.0, palette.accent, Color32::WHITE, None, Icon::Check, "Complete Setup", 16.0) {
-                            if state.login_name.trim().is_empty() {
-                                state.haptic(HapticEvent::Error);
-                                state.show_toast("Error", "Please enter your name", true);
+                        render_provider_config_card(ui, state, fw, palette);
+                        ui.add_space(12.0);
+
+                        if lockout_secs > 0 {
+                            egui::Frame::new()
+                                .fill(Color32::from_rgba_unmultiplied(239, 68, 68, 30))
+                                .corner_radius(12.0)
+                                .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(239, 68, 68, 120)))
+                                .inner_margin(10.0)
+                                .show(ui, |ui| {
+                                    ui.set_width(fw - 20.0);
+                                    ui.label(bold_text(format!("Too many failed attempts. Locked for {lockout_secs}s."), 12.5, Color32::from_rgb(248, 113, 113)));
+                                });
+                            ui.add_space(10.0);
+                        }
+
+                        if !state.auth_last_error.is_empty() {
+                            ui.add(egui::Label::new(RichText::new(&state.auth_last_error).size(12.0).color(Color32::from_rgb(248, 113, 113))).wrap());
+                            ui.add_space(8.0);
+                        }
+
+                        ui.allocate_ui(vec2(fw, 320.0), |ui| {
+                            if state.auth_is_signup {
+                                ui.add(egui::TextEdit::singleline(&mut state.login_name).hint_text("Full name (optional)").desired_width(fw).margin(vec2(14.0, 12.0)));
+                                ui.add_space(10.0);
+                            }
+                            ui.add(egui::TextEdit::singleline(&mut state.login_email).hint_text("Email address").desired_width(fw).margin(vec2(14.0, 12.0)));
+                            ui.add_space(10.0);
+                            ui.add(egui::TextEdit::singleline(&mut state.login_password).password(true).hint_text("Password").desired_width(fw).margin(vec2(14.0, 12.0)));
+
+                            if state.auth_is_signup {
+                                ui.add_space(6.0);
+                                let (score, lbl) = auth::password_strength_score(&state.login_password);
+                                let bar_col = match score {
+                                    0..=1 => Color32::from_rgb(248, 113, 113),
+                                    2..=3 => Color32::from_rgb(251, 191, 36),
+                                    _ => GREEN,
+                                };
+                                ui.horizontal(|ui| {
+                                    let (br, _) = ui.allocate_exact_size(vec2((fw - 88.0).max(80.0), 5.0), Sense::hover());
+                                    ui.painter().rect_filled(br, CornerRadius::same(3), Color32::from_rgba_unmultiplied(255, 255, 255, 24));
+                                    let frac = (score as f32 / 5.0).clamp(0.0, 1.0);
+                                    ui.painter().rect_filled(Rect::from_min_size(br.min, vec2(br.width() * frac, br.height())), CornerRadius::same(3), bar_col);
+                                    ui.label(bold_text(lbl, 11.0, bar_col));
+                                });
+                                ui.add_space(8.0);
+                                ui.add(egui::TextEdit::singleline(&mut state.login_password_confirm).password(true).hint_text("Confirm password").desired_width(fw).margin(vec2(14.0, 12.0)));
+                            }
+                            ui.add_space(14.0);
+
+                            let btn_lbl = if let Some(lbl) = pending_label {
+                                lbl
+                            } else if state.auth_is_signup {
+                                "Create Account"
                             } else {
-                                state.haptic(HapticEvent::Success);
-                                state.data.account_email = state.login_email.trim().to_owned();
-                                state.data.account_name = state.login_name.trim().to_owned();
-                                let av = state.login_avatar_url.trim();
-                                state.data.avatar_url = if av.is_empty() { None } else { Some(av.to_owned()) };
-                                state.persist();
-                                state.show_toast("Welcome!", format!("Signed in as {}", state.data.account_name), false);
-                                state.overlay = Overlay::None;
-                                state.overlay_stack.clear();
+                                "Sign In"
+                            };
+                            let disabled = pending_label.is_some() || lockout_secs > 0;
+                            let btn_col = if disabled { Color32::from_rgb(90, 96, 110) } else { palette.accent };
+                            if icon_pill(ui, fw, 52.0, btn_col, Color32::WHITE, None, Icon::LogIn, btn_lbl, 15.5) && !disabled {
+                                match auth::validate_email(&state.login_email) {
+                                    Err(m) => {
+                                        state.haptic(HapticEvent::Error);
+                                        state.auth_last_error = m.to_owned();
+                                        state.show_toast("Invalid Email", m, true);
+                                    }
+                                    Ok(email) => {
+                                        if !state.auth_config.is_configured() {
+                                            state.haptic(HapticEvent::Error);
+                                            state.auth_show_config = true;
+                                            state.auth_last_error = "Connect a Firebase Web API Key above to enable live email login.".to_owned();
+                                            state.show_toast("Setup Required", "Add a Firebase Web API Key to sign in.", true);
+                                        } else if state.auth_is_signup {
+                                            if let Err(m) = auth::validate_password_strong(&state.login_password) {
+                                                state.haptic(HapticEvent::Error);
+                                                state.auth_last_error = m.to_owned();
+                                                state.show_toast("Weak Password", m, true);
+                                            } else if !auth::constant_time_eq(state.login_password.as_bytes(), state.login_password_confirm.as_bytes()) {
+                                                state.haptic(HapticEvent::Error);
+                                                state.auth_last_error = "Passwords do not match.".to_owned();
+                                                state.show_toast("Mismatch", "Passwords do not match.", true);
+                                            } else {
+                                                let pw = std::mem::take(&mut state.login_password);
+                                                state.login_password_confirm.clear();
+                                                let nm = state.login_name.trim().to_owned();
+                                                state.login_email = email.clone();
+                                                state.auth_last_error.clear();
+                                                state.auth_pending = Some(auth::spawn_sign_up(state.auth_config.clone(), email, pw, nm));
+                                            }
+                                        } else if let Err(m) = auth::validate_password_login(&state.login_password) {
+                                            state.haptic(HapticEvent::Error);
+                                            state.auth_last_error = m.to_owned();
+                                            state.show_toast("Password Required", m, true);
+                                        } else {
+                                            let pw = std::mem::take(&mut state.login_password);
+                                            state.login_email = email.clone();
+                                            state.auth_last_error.clear();
+                                            state.auth_pending = Some(auth::spawn_sign_in(state.auth_config.clone(), email, pw));
+                                        }
+                                    }
+                                }
+                            }
+
+                            if !state.auth_is_signup {
+                                ui.add_space(10.0);
+                                ui.vertical_centered(|ui| {
+                                    if ui.add(egui::Button::new(RichText::new("Forgot password? Send reset link").size(12.5).color(palette.accent)).fill(Color32::TRANSPARENT)).clicked() && pending_label.is_none() {
+                                        match auth::validate_email(&state.login_email) {
+                                            Err(m) => {
+                                                state.show_toast("Enter Email First", m, true);
+                                            }
+                                            Ok(email) => {
+                                                if !state.auth_config.is_configured() {
+                                                    state.auth_show_config = true;
+                                                    state.show_toast("Setup Required", "Configure your Firebase Web API Key first.", true);
+                                                } else {
+                                                    state.haptic(HapticEvent::Light);
+                                                    state.auth_pending = Some(auth::spawn_password_reset(state.auth_config.clone(), email));
+                                                }
+                                            }
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+                    LoginStep::VerifyEmail => {
+                        let (ir, _) = ui.allocate_exact_size(vec2(80.0, 80.0), Sense::hover());
+                        ui.painter().circle_filled(ir.center(), 40.0, palette.accent_tint20);
+                        paint_icon(ui.painter(), Icon::Mail, ir.center(), 38.0, palette.accent);
+                        ui.add_space(20.0);
+                        ui.label(bold_text("Verify Your Email", 28.0, palette.text));
+                        ui.add_space(8.0);
+                        ui.add(egui::Label::new(RichText::new(format!("We sent a verification link to {}. Open it in your inbox, then tap Check Status below.", state.data.account_email)).size(14.0).color(palette.text_muted)).wrap());
+                        ui.add_space(24.0);
+                        if icon_pill(ui, fw, 52.0, palette.accent, Color32::WHITE, None, Icon::CheckCircle, pending_label.unwrap_or("I've Verified — Check Status"), 15.0) && pending_label.is_none() {
+                            if let Some(sess) = state.auth_session.clone() {
+                                state.haptic(HapticEvent::Medium);
+                                state.auth_pending = Some(auth::spawn_refresh_account(state.auth_config.clone(), sess));
                             }
                         }
-                    });
+                        ui.add_space(12.0);
+                        if icon_pill(ui, fw, 46.0, Color32::TRANSPARENT, palette.accent, Some(palette.accent), Icon::Mail, "Resend Verification Email", 14.0) && pending_label.is_none() {
+                            if let Some(sess) = state.auth_session.clone() {
+                                state.haptic(HapticEvent::Light);
+                                state.auth_pending = Some(auth::spawn_send_verification(state.auth_config.clone(), sess.id_token, sess.email));
+                            }
+                        }
+                        ui.add_space(10.0);
+                        if ui.add(egui::Button::new(RichText::new("Sign out & use another email").size(12.5).color(palette.text_subtle)).fill(Color32::TRANSPARENT)).clicked() {
+                            state.logout();
+                            state.login_step = LoginStep::Email;
+                        }
+                    }
+                    LoginStep::Setup => {
+                        let (ir, _) = ui.allocate_exact_size(vec2(108.0, 108.0), Sense::hover());
+                        ui.painter().circle_filled(ir.center(), 54.0, palette.accent_tint20);
+                        ui.painter().circle_stroke(ir.center(), 54.0, Stroke::new(2.0, palette.accent));
+                        paint_icon(ui.painter(), Icon::Camera, ir.center(), 36.0, palette.accent);
+                        ui.add_space(20.0);
+                        ui.label(bold_text("Complete Profile", 28.0, palette.text));
+                        ui.add_space(6.0);
+                        ui.label(RichText::new("Email verified! Choose your display name.").size(14.0).color(GREEN));
+                        ui.add_space(20.0);
+                        ui.allocate_ui(vec2(fw, 180.0), |ui| {
+                            ui.add(egui::TextEdit::singleline(&mut state.login_name).hint_text("Enter your name").desired_width(fw).margin(vec2(14.0, 13.0)));
+                            ui.add_space(12.0);
+                            ui.add(egui::TextEdit::singleline(&mut state.login_avatar_url).hint_text("Avatar URL (optional)").desired_width(fw).margin(vec2(14.0, 13.0)));
+                            ui.add_space(15.0);
+                            if icon_pill(ui, fw, 52.0, palette.accent, Color32::WHITE, None, Icon::Check, "Finish Setup", 15.5) {
+                                if state.login_name.trim().is_empty() {
+                                    state.haptic(HapticEvent::Error);
+                                    state.show_toast("Error", "Please enter your name", true);
+                                } else {
+                                    state.haptic(HapticEvent::Success);
+                                    state.data.account_name = state.login_name.trim().to_owned();
+                                    let av = state.login_avatar_url.trim();
+                                    state.data.avatar_url = if av.is_empty() { None } else { Some(av.to_owned()) };
+                                    state.persist();
+                                    state.show_toast_with_details(
+                                        "Welcome!",
+                                        "",
+                                        false,
+                                        vec![
+                                            ("Name".to_owned(), state.data.account_name.clone()),
+                                            ("Email".to_owned(), state.data.account_email.clone()),
+                                            ("Status".to_owned(), "Verified".to_owned()),
+                                        ],
+                                    );
+                                    state.overlay = Overlay::None;
+                                    state.overlay_stack.clear();
+                                }
+                            }
+                        });
+                    }
                 }
-            }
+            });
+        });
+    });
+}
+
+/// Dedicated Security & Session console reachable from Profile -> Account Settings -> Security.
+pub fn render_security_screen(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
+    let full = ui.available_rect_before_wrap();
+    let top_in = safe_top(ui);
+    let bot_in = safe_bottom(ui);
+    ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
+
+    let hdr = Rect::from_min_size(full.min, vec2(full.width(), top_in + 62.0));
+    paint_vertical_gradient(ui.painter(), hdr, palette.accent, palette.bg);
+    let back_r = Rect::from_center_size(pos2(hdr.left() + 30.0, hdr.top() + top_in + 31.0), vec2(40.0, 40.0));
+    paint_icon(ui.painter(), Icon::Back, back_r.center(), 22.0, Color32::WHITE);
+    if ui.interact(back_r, ui.scope_id().with("sec_back"), Sense::click()).clicked() {
+        state.haptic(HapticEvent::Light);
+        state.close_overlay();
+        return;
+    }
+    ui.painter().text(pos2(hdr.left() + 58.0, hdr.top() + top_in + 31.0), Align2::LEFT_CENTER, "Account Security", bold_font(20.0), Color32::WHITE);
+
+    let area = Rect::from_min_max(pos2(full.left() + 18.0, hdr.bottom() + 14.0), pos2(full.right() - 18.0, full.bottom() - bot_in - 16.0));
+    let fw = area.width().min(420.0);
+    let pending_busy = state.auth_pending.is_some();
+    if pending_busy {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(60));
+    }
+
+    ui.scope_builder(egui::UiBuilder::new().max_rect(area), |ui| {
+        ScrollArea::vertical().id_salt("sec_scroll").show(ui, |ui| {
+            // Live Session Status Card
+            egui::Frame::new()
+                .fill(palette.surface)
+                .corner_radius(18.0)
+                .stroke(Stroke::new(1.0, palette.border))
+                .inner_margin(18.0)
+                .show(ui, |ui| {
+                    ui.set_width((fw - 36.0).max(160.0));
+                    ui.label(bold_text("Authentication Status", 16.0, palette.text));
+                    ui.add_space(10.0);
+                    if let Some(ref sess) = state.auth_session {
+                        let s_col = if sess.email_verified { GREEN } else { Color32::from_rgb(245, 158, 11) };
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("Account:").size(13.0).color(palette.text_muted));
+                            ui.label(bold_text(&sess.email, 13.0, palette.text));
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("Verification:").size(13.0).color(palette.text_muted));
+                            ui.label(bold_text(if sess.email_verified { "Verified" } else { "Pending Inbox Verification" }, 13.0, s_col));
+                        });
+                        ui.add_space(12.0);
+                        let sess_clone = sess.clone();
+                        if !sess.email_verified && icon_pill(ui, fw - 40.0, 44.0, palette.accent, Color32::WHITE, None, Icon::CheckCircle, "Check Verification Status", 13.5) && !pending_busy {
+                            state.auth_pending = Some(auth::spawn_refresh_account(state.auth_config.clone(), sess_clone.clone()));
+                        }
+                        if !sess.email_verified {
+                            ui.add_space(8.0);
+                            if icon_pill(ui, fw - 40.0, 42.0, Color32::TRANSPARENT, palette.accent, Some(palette.accent), Icon::Mail, "Resend Verification Email", 13.0) && !pending_busy {
+                                state.auth_pending = Some(auth::spawn_send_verification(state.auth_config.clone(), sess_clone.id_token, sess_clone.email));
+                            }
+                        }
+                        ui.add_space(8.0);
+                        if icon_pill(ui, fw - 40.0, 42.0, Color32::TRANSPARENT, palette.text, Some(palette.border), Icon::Key, "Send Password Reset Email", 13.0) && !pending_busy {
+                            state.auth_pending = Some(auth::spawn_password_reset(state.auth_config.clone(), sess.email.clone()));
+                        }
+                        ui.add_space(8.0);
+                        if icon_pill(ui, fw - 40.0, 42.0, Color32::from_rgba_unmultiplied(239, 68, 68, 28), Color32::from_rgb(248, 113, 113), Some(Color32::from_rgba_unmultiplied(248, 113, 113, 120)), Icon::Logout, "Sign Out & Revoke Session", 13.0) {
+                            state.logout();
+                        }
+                    } else {
+                        let mode = if state.data.account_email == "guest@quake.local" {
+                            "Guest Mode (Local Browsing Only)"
+                        } else {
+                            "Not Signed In"
+                        };
+                        ui.label(bold_text(mode, 13.5, palette.text_muted));
+                        ui.add_space(10.0);
+                        if icon_pill(ui, fw - 40.0, 46.0, palette.accent, Color32::WHITE, None, Icon::LogIn, "Sign In with Email", 14.0) {
+                            state.login_step = LoginStep::Email;
+                            state.auth_is_signup = false;
+                            state.open_overlay(Overlay::EmailLogin);
+                        }
+                    }
+                });
+
+            ui.add_space(14.0);
+            render_provider_config_card(ui, state, fw, palette);
+            ui.add_space(14.0);
+
+            // Security Architecture Summary
+            egui::Frame::new()
+                .fill(palette.surface)
+                .corner_radius(18.0)
+                .stroke(Stroke::new(1.0, palette.border))
+                .inner_margin(16.0)
+                .show(ui, |ui| {
+                    ui.set_width((fw - 32.0).max(160.0));
+                    ui.label(bold_text("Security Safeguards", 15.0, palette.text));
+                    ui.add_space(6.0);
+                    for bullet in [
+                        "• HTTPS-only auth endpoints (plaintext HTTP rejected)",
+                        "• Zero plaintext passwords saved or cached",
+                        "• Zero fake or demo OTP bypasses",
+                        "• 0600 private POSIX permissions on session & key files",
+                        "• Exponential lockout (5 failed tries -> 60s/120s/300s)",
+                    ] {
+                        ui.add(egui::Label::new(RichText::new(bullet).size(12.0).color(palette.text_muted)).wrap());
+                        ui.add_space(3.0);
+                    }
+                });
         });
     });
 }

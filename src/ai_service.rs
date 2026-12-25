@@ -77,7 +77,7 @@ pub fn answer_product_question(product: &Product, question: &str) -> String {
     }
 }
 
-/// Matches a visual description / keyword prompt against the full 211-item catalog
+/// Matches a visual description / keyword prompt against the full 3,000-item catalog
 /// (fixes the JS fallback that always returned "French Lemons").
 pub fn match_product_by_description(query: &str) -> Vec<&'static Product> {
     let words: Vec<String> = query

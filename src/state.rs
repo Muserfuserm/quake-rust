@@ -89,6 +89,7 @@ pub enum Overlay {
     VisualSearch,
     EditProfile,
     LogoutConfirm,
+    AuroraSettings,
 }
 
 pub struct Toast {
@@ -116,17 +117,28 @@ pub struct AppState {
     pub swipe_back_armed: bool,
     pub sheet_drag_y: f32,
 
+    // Aurora 540 micro-animation engine & settings UI state
+    pub aurora: crate::animations::AuroraEngine,
+    pub aurora_search: String,
+    pub aurora_expanded_group: Option<crate::animations::AuroraGroup>,
+    pub screen_enter_key: u64,
+
     // Home / Search / Product AI chat
     pub search_query: String,
     pub show_search_icons: bool,
     pub visual_search_input: String,
     pub banner_index: usize,
     pub details_image_index: usize,
+    pub details_prev_image_index: usize,
     pub expanded_ai_product: Option<&'static str>,
     pub product_chats: HashMap<&'static str, Vec<ChatMessage>>,
     pub product_chat_input: String,
     pub edit_menu_open: bool,
     pub editing_name_inline: bool,
+
+    // Cached filter result so 3,000-item catalog never re-scans every frame
+    cached_filter_key: (FilterCategory, String),
+    cached_filtered: Vec<&'static Product>,
 
     // Scroll & bottom bar auto-hide
     pub bottom_bar_visible: bool,
@@ -199,16 +211,23 @@ impl AppState {
             swipe_back_progress: None,
             swipe_back_armed: false,
             sheet_drag_y: 0.0,
+            aurora: crate::animations::AuroraEngine::new(),
+            aurora_search: String::new(),
+            aurora_expanded_group: None,
+            screen_enter_key: 1,
             search_query: String::new(),
             show_search_icons: false,
             visual_search_input: String::new(),
             banner_index: 0,
             details_image_index: 0,
+            details_prev_image_index: 0,
             expanded_ai_product: None,
             product_chats: HashMap::new(),
             product_chat_input: String::new(),
             edit_menu_open: false,
             editing_name_inline: false,
+            cached_filter_key: (FilterCategory::All, "\x00__init".to_owned()),
+            cached_filtered: Vec::new(),
             bottom_bar_visible: true,
             last_home_scroll_y: 0.0,
             last_qwik_scroll_y: 0.0,
@@ -281,6 +300,7 @@ impl AppState {
         }
         if matches!(next, Overlay::ProductDetails(_)) {
             self.details_image_index = 0;
+            self.details_prev_image_index = 0;
         }
         if matches!(next, Overlay::TradeQwik(_)) {
             self.trade_amount.clear();
@@ -291,11 +311,24 @@ impl AppState {
             self.edit_avatar_buf = self.data.avatar_url.clone().unwrap_or_default();
         }
         self.sheet_drag_y = 0.0;
+        self.screen_enter_key = self.screen_enter_key.wrapping_add(1);
+        self.aurora.restart(0x5C8E_0000 | self.screen_enter_key);
         self.overlay = next;
+    }
+
+    pub fn set_details_image_index(&mut self, next: usize) {
+        let clamped = next % 4;
+        if clamped != self.details_image_index {
+            self.details_prev_image_index = self.details_image_index;
+            self.details_image_index = clamped;
+            self.aurora.restart(0x6A11_E847);
+        }
     }
 
     pub fn close_overlay(&mut self) {
         self.sheet_drag_y = 0.0;
+        self.screen_enter_key = self.screen_enter_key.wrapping_add(1);
+        self.aurora.restart(0x5C8E_0000 | self.screen_enter_key);
         if let Some(prev) = self.overlay_stack.pop() {
             self.overlay = prev;
         } else {
@@ -405,7 +438,10 @@ impl AppState {
         if !q.is_empty() {
             return PRODUCTS
                 .iter()
-                .filter(|p| p.name.to_ascii_lowercase().contains(&q))
+                .filter(|p| {
+                    p.name.to_ascii_lowercase().contains(&q)
+                        || p.origin.to_ascii_lowercase().contains(&q)
+                })
                 .collect();
         }
         match self.data.selected_category {
@@ -419,6 +455,16 @@ impl AppState {
             FilterCategory::Casual => PRODUCTS.iter().filter(|p| p.category == Category::Casual).collect(),
             FilterCategory::Daily => PRODUCTS.iter().filter(|p| p.category == Category::Daily).collect(),
         }
+    }
+
+    /// Cached filter result used by the virtualized 3,000-item home feed (0 scans on steady frames).
+    pub fn filtered_products_cached(&mut self) -> Vec<&'static Product> {
+        let norm_q = self.search_query.trim().to_ascii_lowercase();
+        if self.cached_filter_key.0 != self.data.selected_category || self.cached_filter_key.1 != norm_q {
+            self.cached_filtered = self.filtered_products();
+            self.cached_filter_key = (self.data.selected_category, norm_q);
+        }
+        self.cached_filtered.clone()
     }
 
     pub fn place_order(&mut self) -> Result<String, &'static str> {

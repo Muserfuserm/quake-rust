@@ -133,6 +133,7 @@ impl eframe::App for QuakeApp {
                     | Overlay::VerificationTest
                     | Overlay::NetworkTest
                     | Overlay::ProductDetails(_)
+                    | Overlay::AuroraSettings
             );
         crate::platform::sync_status_bar_theme(dark_status_bar);
 
@@ -156,13 +157,20 @@ impl eframe::App for QuakeApp {
         visuals.window_fill = palette.surface;
         ctx.set_visuals(visuals);
 
-        // Request periodic repaint while transient banners/toasts or Aurora animation are visible.
+        // Frame-rate independent Aurora micro-animation tick
+        let t_now = ctx.input(|i| i.time);
+        let aurora_master = self.state.data.selected_animation == crate::data::AnimationStyle::Aurora;
+        let aurora_intensity = self.state.data.aurora_config.intensity;
+        self.state.aurora.begin_frame(t_now, aurora_master, aurora_intensity);
+
+        // Request periodic repaint while transient banners/toasts or active Aurora animations are settling.
         if self.state.toast.is_some()
             || self.state.success.is_some()
             || self.state.net_test_running_since.is_some()
             || self.state.swipe_back_progress.is_some()
             || (self.state.active_tab == AppTab::QuakePlus
-                && self.state.data.selected_animation == crate::data::AnimationStyle::Aurora)
+                && aurora_master
+                && self.state.data.aurora_config.is_enabled(crate::animations::ids::AMBIENT_PLUS_TITLE))
         {
             ctx.request_repaint_after(std::time::Duration::from_millis(50));
         }
@@ -242,7 +250,7 @@ impl eframe::App for QuakeApp {
                                 egui::Color32::BLACK,
                             );
                             home::render_header_transparent(ui, &mut self.state, &mut self.loader, &palette);
-                            quake_plus::render_quake_plus(ui, &self.state);
+                            quake_plus::render_quake_plus(ui, &mut self.state);
                         }
                         AppTab::Qwik => {
                             let bg = egui::Color32::from_rgb(18, 18, 18);
@@ -296,7 +304,13 @@ impl eframe::App for QuakeApp {
                         }
                         Overlay::EditProfile => profile::render_edit_profile(ui, &mut self.state, &palette),
                         Overlay::LogoutConfirm => profile::render_logout_confirm(ui, &mut self.state, &palette),
+                        Overlay::AuroraSettings => settings::render_aurora_settings(ui, &mut self.state, &palette),
                     }
+                }
+
+                // Request next frame only while Aurora values are actively settling (battery friendly!).
+                if self.state.aurora.needs_repaint() {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(16));
                 }
 
                 // Draw springy edge swipe-back pill indicator when swiping from left/right edge

@@ -139,12 +139,15 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
     let full_rect = ui.available_rect_before_wrap();
     let width = full_rect.width();
 
-    let products = state.filtered_products();
+    let products = state.filtered_products_cached();
+    let total_count = products.len();
+    let acfg = state.data.aurora_config.clone();
+
     if !state.prefetched_categories.contains(&state.data.selected_category) {
         state.prefetched_categories.push(state.data.selected_category);
         for p in products.iter().take(10) {
             let url = query_url(p.image_query, palette.is_dark);
-            loader.prefetch(&url, 480);
+            loader.prefetch(&url, 800);
         }
     }
 
@@ -153,6 +156,17 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
     let list_rect = Rect::from_min_max(pos2(full_rect.left(), banner_rect.bottom()), full_rect.max);
 
     let mut list_ui = ui.new_child(egui::UiBuilder::new().max_rect(list_rect));
+    let view_h = list_rect.height().max(400.0);
+    let est_row_h = 370.0; // 350 card + 20 vertical gap
+    let prev_scroll = state.last_home_scroll_y;
+    let first_vis = ((prev_scroll - 260.0).max(0.0) / est_row_h) as usize;
+    let count_vis = ((view_h + 760.0) / est_row_h).ceil() as usize + 1;
+    let last_vis = (first_vis + count_vis).min(total_count);
+    let has_expanded_before = state
+        .expanded_ai_product
+        .and_then(|id| products.iter().position(|p| p.id == id))
+        .is_some_and(|idx| idx < first_vis);
+
     let scroll_out = ScrollArea::vertical()
         .id_salt("home_scroll")
         .auto_shrink([false, false])
@@ -167,11 +181,30 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
             }
 
             let card_w = (width - 36.0).min(400.0);
-            for product in &products {
-                ui.vertical_centered(|ui| {
-                    render_product_card(ui, state, loader, palette, product, card_w);
-                });
-                ui.add_space(20.0);
+            if total_count > 36 && !has_expanded_before {
+                // Viewport virtualization keeps 3,000 items at steady 60-120 FPS (~5 cards laid out/frame)
+                let top_gap = (first_vis as f32) * est_row_h;
+                if top_gap > 0.0 {
+                    ui.add_space(top_gap);
+                }
+                for (offset, product) in products[first_vis..last_vis].iter().enumerate() {
+                    let row_idx = first_vis + offset;
+                    ui.vertical_centered(|ui| {
+                        render_product_card(ui, state, loader, palette, product, card_w, row_idx);
+                    });
+                    ui.add_space(20.0);
+                }
+                let remaining = total_count.saturating_sub(last_vis);
+                if remaining > 0 {
+                    ui.add_space((remaining as f32) * est_row_h);
+                }
+            } else {
+                for (row_idx, product) in products.iter().enumerate() {
+                    ui.vertical_centered(|ui| {
+                        render_product_card(ui, state, loader, palette, product, card_w, row_idx);
+                    });
+                    ui.add_space(20.0);
+                }
             }
 
             ui.add_space(if state.data.show_categories { 230.0 } else { 110.0 });
@@ -219,12 +252,24 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                 .max_rect(inner)
                 .layout(egui::Layout::top_down(egui::Align::LEFT)),
         );
-        sheet_ui.label(bold_text(s.categories, 20.0, palette.text));
+        sheet_ui.horizontal(|ui| {
+            ui.label(bold_text(s.categories, 20.0, palette.text));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let catalog_lbl = format!("{} items", crate::formatters::format_commas(crate::data::PRODUCTS.len() as u64));
+                egui::Frame::new()
+                    .fill(palette.accent_tint10)
+                    .corner_radius(10.0)
+                    .inner_margin(egui::Margin::symmetric(8, 3))
+                    .show(ui, |ui| {
+                        ui.label(bold_text(catalog_lbl, 11.0, palette.accent));
+                    });
+            });
+        });
         sheet_ui.add_space(10.0);
         ScrollArea::horizontal().id_salt("cat_chips").show(&mut sheet_ui, |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
-                for cat in FilterCategory::ALL {
+                for (ci, cat) in FilterCategory::ALL.into_iter().enumerate() {
                     let selected = state.data.selected_category == cat;
                     let fill = if selected {
                         palette.accent
@@ -238,20 +283,24 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                     } else {
                         Color32::from_rgb(51, 51, 51)
                     };
-                    let label = if selected {
-                        bold_text(cat.label(), 13.0, fg)
+                    let label = if cat == FilterCategory::All {
+                        format!("All ({})", crate::formatters::format_commas(crate::data::PRODUCTS.len() as u64))
                     } else {
-                        RichText::new(cat.label()).size(13.0).color(fg)
+                        cat.label().to_owned()
                     };
-                    if ui
-                        .add(
-                            egui::Button::new(label)
-                                .fill(fill)
-                                .corner_radius(20.0)
-                                .min_size(vec2(80.0, 34.0)),
-                        )
-                        .clicked()
-                    {
+                    let rt = if selected {
+                        bold_text(label, 13.0, fg)
+                    } else {
+                        RichText::new(label).size(13.0).color(fg)
+                    };
+                    let resp = ui.add(
+                        egui::Button::new(rt)
+                            .fill(fill)
+                            .corner_radius(20.0)
+                            .min_size(vec2(80.0, 34.0)),
+                    );
+                    let _ = state.aurora.press_scale(&acfg, crate::animations::ids::PRESS_CAT_CHIP, 0xCA70 + ci as u64, resp.is_pointer_button_down_on());
+                    if resp.clicked() {
                         state.haptic(crate::platform::HapticEvent::Selection);
                         state.data.selected_category = cat;
                         state.data.show_categories = false;
@@ -273,15 +322,16 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
     let fab_center = pos2(full_rect.left() + 42.5, full_rect.bottom() - fab_bottom - 22.5);
     let fab_rect = Rect::from_center_size(fab_center, vec2(45.0, 45.0));
     let fab_resp = ui.interact(fab_rect, ui.scope_id().with("cat_fab"), Sense::click());
-    ui.painter().circle_filled(fab_center, 22.5, Color32::from_rgba_unmultiplied(0, 0, 0, 140));
+    let fab_sc = state.aurora.press_scale(&acfg, crate::animations::ids::PRESS_CAT_FAB, 0xFAB1, fab_resp.is_pointer_button_down_on());
+    ui.painter().circle_filled(fab_center, 22.5 * fab_sc, Color32::from_rgba_unmultiplied(0, 0, 0, 140));
     if state.data.show_categories {
-        ui.painter().circle_stroke(fab_center, 22.5, Stroke::new(2.0, palette.accent));
+        ui.painter().circle_stroke(fab_center, 22.5 * fab_sc, Stroke::new(2.0, palette.accent));
     }
     paint_icon(
         ui.painter(),
         Icon::Menu,
         fab_center,
-        24.0,
+        24.0 * fab_sc,
         if state.data.show_categories { palette.accent } else { Color32::WHITE },
     );
     if fab_resp.clicked() {
@@ -459,21 +509,40 @@ fn render_product_card(
     palette: &Palette,
     product: &'static crate::data::Product,
     card_w: f32,
+    row_idx: usize,
 ) {
+    let acfg = state.data.aurora_config.clone();
     let is_expanded = state.expanded_ai_product == Some(product.id);
     let in_cart = state.is_in_cart(product.id);
-    let (rect, resp) = ui.allocate_exact_size(vec2(card_w, 350.0), Sense::click());
+    let (base_rect, resp) = ui.allocate_exact_size(vec2(card_w, 350.0), Sense::click());
+    let slot = crate::formatters::fnv1a_64(product.id) ^ (row_idx as u64);
+    let reveal_t = state.aurora.reveal(&acfg, crate::animations::ids::REVEAL_FEED_CARD_FADE, slot, 230.0);
+    let press_sc = state.aurora.press_scale(&acfg, crate::animations::ids::PRESS_PRODUCT_CARD, slot, resp.is_pointer_button_down_on());
+    let hover_dy = state.aurora.hover_lift(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD, slot, resp.hovered());
+    let rise_dy = if state.aurora.is_active(&acfg, crate::animations::ids::REVEAL_FEED_CARD_RISE) {
+        (1.0 - reveal_t) * 6.0 * acfg.intensity.motion_scale()
+    } else {
+        0.0
+    };
+    let rect = Rect::from_center_size(
+        base_rect.center() + vec2(0.0, rise_dy - hover_dy),
+        base_rect.size() * press_sc,
+    );
     let img_url = query_url(product.image_query, palette.is_dark);
 
+    let shadow_alpha = ((if palette.is_dark { 95.0 } else { 40.0 }) * reveal_t + hover_dy * 7.0).clamp(0.0, 140.0) as u8;
     ui.painter().rect_filled(
-        rect.translate(vec2(0.0, 6.0)),
+        rect.translate(vec2(0.0, 6.0 + hover_dy * 0.8)),
         CornerRadius::same(20),
-        Color32::from_rgba_unmultiplied(0, 0, 0, if palette.is_dark { 95 } else { 40 }),
+        Color32::from_rgba_unmultiplied(0, 0, 0, shadow_alpha),
     );
-    paint_cached_image(ui, loader, &img_url, rect, 20.0, 255, 480, Color32::from_rgb(34, 34, 34));
+    let img_alpha = (255.0 * (0.45 + 0.55 * reveal_t)).clamp(0.0, 255.0) as u8;
+    paint_cached_image(ui, loader, &img_url, rect, 20.0, img_alpha, 800, Color32::from_rgb(34, 34, 34));
 
     let border_c = if state.data.selected_ui == UiStyle::Pro {
         alpha(palette.accent, 130)
+    } else if resp.hovered() && state.aurora.is_active(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD) {
+        alpha(palette.accent, 90)
     } else if palette.is_dark {
         Color32::from_rgba_unmultiplied(255, 255, 255, 26)
     } else {
@@ -493,7 +562,11 @@ fn render_product_card(
         Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, if palette.is_dark { 26 } else { 51 })),
     );
 
-    ui.painter().text(pos2(ov_rect.left() + 15.0, ov_rect.top() + 26.0), Align2::LEFT_CENTER, product.name, bold_font(20.0), Color32::WHITE);
+    // Clip card title nicely so long artisan names never spill past card edges
+    let title_clip = Rect::from_min_max(pos2(ov_rect.left() + 14.0, ov_rect.top() + 8.0), pos2(ov_rect.right() - 14.0, ov_rect.top() + 42.0));
+    ui.painter()
+        .with_clip_rect(title_clip)
+        .text(pos2(ov_rect.left() + 15.0, ov_rect.top() + 26.0), Align2::LEFT_CENTER, product.name, bold_font(19.0), Color32::WHITE);
 
     let price_label = if product.discount_percent() > 0 {
         format!("₹{} ({}% off)", product.discounted_price(), product.discount_percent())
@@ -506,10 +579,12 @@ fn render_product_card(
     let cart_rect = Rect::from_center_size(pos2(ov_rect.right() - 35.0, ov_rect.top() + 57.0), vec2(40.0, 40.0));
     let ai_resp = ui.interact(ai_rect, ui.scope_id().with(("pc_ai", product.id)), Sense::click());
     let cart_resp = ui.interact(cart_rect, ui.scope_id().with(("pc_cart", product.id)), Sense::click());
+    let ai_sc = state.aurora.press_scale(&acfg, crate::animations::ids::PRESS_AI_SPARKLE, slot ^ 0xA1, ai_resp.is_pointer_button_down_on());
+    let cart_sc = state.aurora.press_scale(&acfg, crate::animations::ids::PRESS_CART_CIRCLE, slot ^ 0xC4, cart_resp.is_pointer_button_down_on());
 
     ui.painter().circle_filled(
         ai_rect.center(),
-        20.0,
+        20.0 * ai_sc,
         if is_expanded {
             palette.accent
         } else if palette.is_dark {
@@ -518,11 +593,11 @@ fn render_product_card(
             Color32::from_rgba_unmultiplied(255, 255, 255, 64)
         },
     );
-    paint_icon(ui.painter(), Icon::Sparkles, ai_rect.center(), 22.0, Color32::WHITE);
+    paint_icon(ui.painter(), Icon::Sparkles, ai_rect.center(), 22.0 * ai_sc, Color32::WHITE);
 
     ui.painter().circle_filled(
         cart_rect.center(),
-        20.0,
+        20.0 * cart_sc,
         if in_cart {
             Color32::from_rgba_unmultiplied(76, 175, 80, if palette.is_dark { 230 } else { 217 })
         } else if palette.is_dark {
@@ -533,7 +608,7 @@ fn render_product_card(
     );
     ui.painter().circle_stroke(
         cart_rect.center(),
-        20.0,
+        20.0 * cart_sc,
         Stroke::new(
             1.0,
             if in_cart {
@@ -543,7 +618,7 @@ fn render_product_card(
             },
         ),
     );
-    paint_icon(ui.painter(), if in_cart { Icon::Check } else { Icon::Cart }, cart_rect.center(), 22.0, Color32::WHITE);
+    paint_icon(ui.painter(), if in_cart { Icon::Check } else { Icon::Cart }, cart_rect.center(), 22.0 * cart_sc, Color32::WHITE);
 
     if ai_resp.clicked() {
         state.haptic(crate::platform::HapticEvent::Selection);
@@ -638,14 +713,23 @@ fn render_product_card(
 }
 
 pub fn render_bottom_bar(ui: &mut Ui, full_rect: Rect, state: &mut AppState, palette: &Palette) {
-    if !state.bottom_bar_visible {
+    let acfg = state.data.aurora_config.clone();
+    let vis_t = state.aurora.glide(
+        &acfg,
+        crate::animations::ids::NAV_BOTTOM_BAR_SLIDE,
+        0xBB51,
+        if state.bottom_bar_visible { 0.0 } else { 1.0 },
+        220.0,
+    );
+    if vis_t > 0.98 && !state.bottom_bar_visible {
         return;
     }
     let s = tr(state.data.selected_language);
     let is_dark_bar = palette.is_dark || matches!(state.active_tab, AppTab::QuakePlus | AppTab::Qwik);
     let bot_in = crate::ui::widgets::safe_bottom(ui);
     let bar_w = (full_rect.width() - 40.0).min(460.0);
-    let bar_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.bottom() - bot_in - 45.0), vec2(bar_w, 60.0));
+    let bar_y = full_rect.bottom() - bot_in - 45.0 + vis_t * (95.0 + bot_in);
+    let bar_rect = Rect::from_center_size(pos2(full_rect.center().x, bar_y), vec2(bar_w, 60.0));
     ui.painter().rect_filled(bar_rect.translate(vec2(0.0, 4.0)), CornerRadius::same(20), Color32::from_rgba_unmultiplied(0, 0, 0, 60));
     let bg = if is_dark_bar {
         Color32::from_rgba_unmultiplied(18, 18, 18, 246)
@@ -666,6 +750,26 @@ pub fn render_bottom_bar(ui: &mut Ui, full_rect: Rect, state: &mut AppState, pal
         (AppTab::Qwik, s.qwik, Icon::Flash, Some(Color32::from_rgb(139, 92, 246))),
     ];
     let slot_w = (bar_w - 20.0) / 3.0;
+    let active_idx = match state.active_tab {
+        AppTab::Home => 0,
+        AppTab::QuakePlus => 1,
+        AppTab::Qwik => 2,
+    };
+    let active_lbl = tabs[active_idx].1;
+    let active_fg = tabs[active_idx].3.unwrap_or(palette.accent);
+    let active_gal = ui.painter().layout_no_wrap(active_lbl.to_owned(), bold_font(14.0), active_fg);
+    let target_pw = (20.0 + 8.0 + active_gal.size().x + 28.0).clamp(74.0, slot_w - 4.0);
+    let target_cx = bar_rect.left() + 10.0 + (active_idx as f32 + 0.5) * slot_w;
+    // Gliding Aurora pill moves smoothly across tab slots
+    let glide_cx = state.aurora.glide(&acfg, crate::animations::ids::NAV_PILL_GLIDE, 0x911D, target_cx, 210.0);
+    let glide_pw = state.aurora.glide(&acfg, crate::animations::ids::NAV_PILL_GLIDE, 0x911E, target_pw, 210.0);
+    let pill_bg = if is_dark_bar {
+        Color32::from_rgba_unmultiplied(255, 255, 255, 26)
+    } else {
+        Color32::from_rgba_unmultiplied(0, 0, 0, 13)
+    };
+    ui.painter().rect_filled(Rect::from_center_size(pos2(glide_cx, bar_rect.center().y), vec2(glide_pw, 40.0)), CornerRadius::same(16), pill_bg);
+
     for (i, (tab, label, icon, forced_accent)) in tabs.into_iter().enumerate() {
         let active = state.active_tab == tab;
         let center_x = bar_rect.left() + 10.0 + (i as f32 + 0.5) * slot_w;
@@ -677,28 +781,17 @@ pub fn render_bottom_bar(ui: &mut Ui, full_rect: Rect, state: &mut AppState, pal
         } else {
             Color32::from_rgba_unmultiplied(0, 0, 0, 128)
         };
-        let pill_w = if active {
-            let galley = ui.painter().layout_no_wrap(label.to_owned(), bold_font(14.0), fg);
-            (20.0 + 8.0 + galley.size().x + 28.0).clamp(74.0, slot_w - 4.0)
-        } else {
-            74.0
-        };
-        let pill_rect = Rect::from_center_size(pos2(center_x, bar_rect.center().y), vec2(pill_w, 40.0));
-        let resp = ui.interact(pill_rect, ui.scope_id().with(("nav", i)), Sense::click());
+        let hit_rect = Rect::from_center_size(pos2(center_x, bar_rect.center().y), vec2(slot_w - 4.0, 42.0));
+        let resp = ui.interact(hit_rect, ui.scope_id().with(("nav", i)), Sense::click());
+        let sc = state.aurora.press_scale(&acfg, crate::animations::ids::PRESS_NAV_TAB, 0xAB00 + i as u64, resp.is_pointer_button_down_on());
         if active {
-            let pill_bg = if is_dark_bar {
-                Color32::from_rgba_unmultiplied(255, 255, 255, 26)
-            } else {
-                Color32::from_rgba_unmultiplied(0, 0, 0, 13)
-            };
-            ui.painter().rect_filled(pill_rect, CornerRadius::same(16), pill_bg);
             let galley = ui.painter().layout_no_wrap(label.to_owned(), bold_font(14.0), fg);
             let total = 20.0 + 8.0 + galley.size().x;
-            let sx = pill_rect.center().x - total * 0.5;
-            paint_icon(ui.painter(), icon, pos2(sx + 10.0, pill_rect.center().y), 20.0, fg);
-            ui.painter().galley(pos2(sx + 28.0, pill_rect.center().y - galley.size().y * 0.5), galley, fg);
+            let sx = center_x - total * 0.5;
+            paint_icon(ui.painter(), icon, pos2(sx + 10.0, bar_rect.center().y), 20.0 * sc, fg);
+            ui.painter().galley(pos2(sx + 28.0, bar_rect.center().y - galley.size().y * 0.5), galley, fg);
         } else {
-            paint_icon(ui.painter(), icon, pill_rect.center(), 20.0, fg);
+            paint_icon(ui.painter(), icon, pos2(center_x, bar_rect.center().y), 20.0 * sc, fg);
         }
         if resp.clicked() {
             state.haptic(crate::platform::HapticEvent::Selection);

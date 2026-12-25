@@ -179,6 +179,104 @@ pub fn paint_cached_image(
     }
 }
 
+/// Draws one deterministic studio camera angle (`GalleryShot`) from the same verified cached
+/// texture — zero extra network fetches and guaranteed visual continuity across gallery shots.
+#[allow(clippy::too_many_arguments)]
+pub fn paint_product_shot(
+    ui: &Ui,
+    loader: &mut ImageLoader,
+    url: &str,
+    rect: Rect,
+    rounding: f32,
+    tint_alpha: u8,
+    max_dim: u32,
+    fallback_bg: Color32,
+    shot: crate::data::GalleryShot,
+) -> bool {
+    let painter = ui.painter();
+    let cr = CornerRadius::same(rounding as u8);
+    if fallback_bg.a() > 0 {
+        painter.rect_filled(rect, cr, fallback_bg);
+    }
+
+    if let Some((tex_id, (tw, th), fade)) = loader.get_or_request(url, max_dim, ui.ctx()) {
+        // First compute standard cover-crop window so aspect ratio is never distorted.
+        let img_aspect = (tw / th.max(1.0)).max(0.01);
+        let rect_aspect = (rect.width() / rect.height().max(1.0)).max(0.01);
+        let (base_u0, base_v0, base_uw, base_vh) = if img_aspect > rect_aspect {
+            let vw = rect_aspect / img_aspect;
+            ((1.0 - vw) * 0.5, 0.0, vw, 1.0)
+        } else {
+            let vh = img_aspect / rect_aspect;
+            (0.0, (1.0 - vh) * 0.5, 1.0, vh)
+        };
+        let zoom = shot.zoom.max(1.0);
+        let uv = if zoom <= 1.001 {
+            egui::Rect::from_min_max(pos2(base_u0, base_v0), pos2(base_u0 + base_uw, base_v0 + base_vh))
+        } else {
+            let win_w = base_uw / zoom;
+            let win_h = base_vh / zoom;
+            let cx = base_u0 + base_uw * shot.fx.clamp(0.0, 1.0);
+            let cy = base_v0 + base_vh * shot.fy.clamp(0.0, 1.0);
+            let max_u0 = (base_u0 + base_uw - win_w).max(base_u0);
+            let max_v0 = (base_v0 + base_vh - win_h).max(base_v0);
+            let u0 = (cx - win_w * 0.5).clamp(base_u0, max_u0);
+            let v0 = (cy - win_h * 0.5).clamp(base_v0, max_v0);
+            egui::Rect::from_min_max(pos2(u0, v0), pos2(u0 + win_w, v0 + win_h))
+        };
+
+        // Gentle studio key-light nuance across shots (keeps exact product identity intact).
+        let base_l = (255.0 * shot.brightness).clamp(218.0, 255.0);
+        let warm = shot.warm_tint as f32;
+        let r = (base_l + warm * 0.55).clamp(210.0, 255.0) as u8;
+        let g = (base_l + warm * 0.10).clamp(210.0, 255.0) as u8;
+        let b = (base_l - warm * 0.65).clamp(206.0, 255.0) as u8;
+        let final_alpha = ((tint_alpha as f32) * fade).clamp(0.0, 255.0) as u8;
+        let tint = Color32::from_rgba_unmultiplied(r, g, b, final_alpha);
+
+        painter.add(
+            egui::epaint::RectShape::filled(rect, cr, tint)
+                .with_texture(tex_id, uv),
+        );
+        // Very subtle soft edge framing on macro/detail views so angles feel intentional.
+        if shot.zoom > 1.15 && final_alpha > 180 {
+            let rim_a = ((final_alpha as f32 / 255.0) * 18.0) as u8;
+            painter.rect_stroke(
+                rect,
+                cr,
+                Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, rim_a)),
+                egui::StrokeKind::Inside,
+            );
+        }
+        true
+    } else {
+        if fallback_bg.a() > 0 {
+            let t = ui.input(|i| i.time) as f32;
+            let pulse = 0.5 + 0.5 * (t * 2.6).sin();
+            let shim = Color32::from_rgba_unmultiplied(255, 255, 255, (12.0 + pulse * 14.0) as u8);
+            painter.rect_filled(rect, cr, shim);
+        }
+        false
+    }
+}
+
+pub fn toggle_switch_animated(
+    ui: &mut Ui,
+    t: f32,
+    track_on: Color32,
+    track_off: Color32,
+    interactive: bool,
+) -> Response {
+    let t = t.clamp(0.0, 1.0);
+    let (rect, resp) = ui.allocate_exact_size(vec2(50.0, 30.0), if interactive { Sense::click() } else { Sense::hover() });
+    let track = lerp_color(track_off, track_on, t);
+    ui.painter().rect_filled(rect, CornerRadius::same(15), track);
+    let knob_x = rect.left() + 15.0 + (rect.width() - 30.0) * t;
+    ui.painter().circle_filled(pos2(knob_x, rect.center().y + 1.0), 13.0, Color32::from_rgba_unmultiplied(0, 0, 0, 32));
+    ui.painter().circle_filled(pos2(knob_x, rect.center().y), 13.0, Color32::WHITE);
+    resp
+}
+
 pub fn icon_button(ui: &mut Ui, icon: Icon, size: f32, bg: Color32, fg: Color32) -> Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
     let draw_bg = if resp.hovered() { alpha(bg, bg.a().saturating_add(18)) } else { bg };

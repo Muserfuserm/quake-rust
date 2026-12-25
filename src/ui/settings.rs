@@ -262,8 +262,8 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             ow,
                             Icon::Prism,
                             "Aurora",
-                            "Fluid and dynamic animations",
-                            &["Advanced effects", "Rich interactions"],
+                            "Fluid and calm micro-motion",
+                            &["540 toggleable QOL anims", "Zero dizzying motion"],
                             state.data.selected_animation == AnimationStyle::Aurora,
                             palette,
                         ) {
@@ -272,6 +272,46 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             state.persist();
                         }
                     });
+                    ui.add_space(12.0);
+                    let active_n = state.data.aurora_config.active_count();
+                    let total_n = crate::animations::AuroraConfig::total_count();
+                    let btn_resp = egui::Frame::new()
+                        .fill(if state.data.selected_animation == AnimationStyle::Aurora {
+                            palette.accent_tint20
+                        } else if palette.is_dark {
+                            Color32::from_rgba_unmultiplied(255, 255, 255, 18)
+                        } else {
+                            Color32::WHITE
+                        })
+                        .corner_radius(14.0)
+                        .stroke(Stroke::new(1.2, palette.accent))
+                        .inner_margin(egui::Margin::symmetric(14, 11))
+                        .show(ui, |ui| {
+                            ui.set_width((ui.available_width() - 28.0).max(120.0));
+                            ui.horizontal(|ui| {
+                                let (ir, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
+                                ui.painter().circle_filled(ir.center(), 13.0, palette.accent);
+                                paint_icon(ui.painter(), Icon::Sparkles, ir.center(), 15.0, Color32::WHITE);
+                                ui.vertical(|ui| {
+                                    ui.label(bold_text("Customize Aurora Animations", 13.5, palette.text));
+                                    ui.label(
+                                        RichText::new(format!("{active_n} / {total_n} small QOL animations enabled"))
+                                            .size(11.0)
+                                            .color(palette.text_subtle),
+                                    );
+                                });
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    let (cr, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                                    paint_icon(ui.painter(), Icon::ChevronRight, cr.center(), 18.0, palette.accent);
+                                });
+                            });
+                        })
+                        .response
+                        .interact(Sense::click());
+                    if btn_resp.clicked() {
+                        state.haptic(HapticEvent::Medium);
+                        state.open_overlay(Overlay::AuroraSettings);
+                    }
                 });
             ui.add_space(8.0);
         });
@@ -496,7 +536,7 @@ pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mu
     ScrollArea::vertical().id_salt("vis_search_scroll").show(ui, |ui| {
         egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
             ui.label(bold_text("Describe the item you see", 18.0, palette.text_strong));
-            ui.label(RichText::new("Matches across all 211 catalog items by name, origin, category, and description.").size(12.5).color(palette.text_muted));
+            ui.label(RichText::new("Matches across all 3,000 catalog items by name, origin, category, and description.").size(12.5).color(palette.text_muted));
             ui.add_space(10.0);
             ui.add(egui::TextEdit::singleline(&mut state.visual_search_input).hint_text("e.g., yellow sour lemon, honey, truffle...").desired_width(f32::INFINITY));
             ui.add_space(14.0);
@@ -742,4 +782,374 @@ fn notif_item(ui: &mut Ui, ic: Icon, title: &str, desc: &str, val: &mut bool, lo
     });
     ui.add_space(10.0);
     (toggled, locked_hit)
+}
+
+/// Full-screen Aurora 540 micro-animations manager with presets, intensity selector, search,
+/// and 12 expandable category cards offering per-group and per-animation toggle switches.
+pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
+    use crate::animations::{AURORA_ANIMATIONS, AuroraConfig, AuroraGroup, AuroraIntensity, AuroraPreset};
+    use crate::theme::alpha;
+    use crate::ui::widgets::{paint_vertical_gradient_3, safe_top, toggle_switch_animated};
+
+    let full = ui.available_rect_before_wrap();
+    let top_in = safe_top(ui);
+    let bot_in = safe_bottom(ui);
+    let bg = palette.bg;
+    ui.painter().rect_filled(full, CornerRadius::ZERO, bg);
+
+    // Continuous aurora gradient header flowing seamlessly from y=0 behind the status bar
+    let grad_h = top_in + 220.0;
+    paint_vertical_gradient_3(
+        ui.painter(),
+        Rect::from_min_size(full.min, vec2(full.width(), grad_h)),
+        Color32::from_rgb(17, 24, 58),
+        Color32::from_rgb(20, 90, 118),
+        bg,
+    );
+
+    let (back, _) = screen_header(ui, "Aurora Animations", Color32::TRANSPARENT, Color32::WHITE, None, None);
+    if back {
+        state.haptic(HapticEvent::Light);
+        state.close_overlay();
+        return;
+    }
+
+    let mut changed = false;
+    let total_n = AuroraConfig::total_count();
+    let active_n = state.data.aurora_config.active_count();
+    let master_on = state.data.selected_animation == AnimationStyle::Aurora;
+
+    ScrollArea::vertical().id_salt("aurora_settings_scroll").show(ui, |ui| {
+        egui::Frame::new().inner_margin(egui::Margin::symmetric(16, 4)).show(ui, |ui| {
+            // Hero live status card
+            egui::Frame::new()
+                .fill(Color32::from_rgba_unmultiplied(12, 18, 36, 195))
+                .corner_radius(20.0)
+                .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(120, 220, 255, 70)))
+                .inner_margin(16.0)
+                .show(ui, |ui| {
+                    ui.set_width((ui.available_width() - 32.0).max(160.0));
+                    ui.horizontal(|ui| {
+                        let (dot_r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                        let acfg_snap = state.data.aurora_config.clone();
+                        let wave = state.aurora.ambient_wave(&acfg_snap, crate::animations::ids::AMBIENT_LIVE_DOT, 6.0, 0.0);
+                        let dot_col = if master_on && active_n > 0 {
+                            Color32::from_rgb(0, 230, 180)
+                        } else {
+                            Color32::from_rgb(148, 163, 184)
+                        };
+                        ui.painter().circle_filled(dot_r.center(), 4.5 + wave * 1.5, alpha(dot_col, 90));
+                        ui.painter().circle_filled(dot_r.center(), 4.0, dot_col);
+                        let hero_lbl = if master_on {
+                            format!("{active_n} / {total_n} Active")
+                        } else {
+                            format!("{active_n} / {total_n} Paused")
+                        };
+                        ui.label(bold_text(hero_lbl, 20.0, Color32::WHITE));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let t = state.aurora.switch_pos(&acfg_snap, crate::animations::ids::TOGGLE_KNOB_SLIDE, 0xA0B0, master_on);
+                            let sw = toggle_switch_animated(
+                                ui,
+                                t,
+                                Color32::from_rgb(0, 188, 212),
+                                Color32::from_rgba_unmultiplied(255, 255, 255, 58),
+                                true,
+                            );
+                            if sw.clicked() {
+                                state.haptic(HapticEvent::Medium);
+                                state.data.selected_animation = if master_on {
+                                    AnimationStyle::Default
+                                } else {
+                                    AnimationStyle::Aurora
+                                };
+                                changed = true;
+                            }
+                        });
+                    });
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new("Calm, subtle micro-motion tuned to avoid eye fatigue. Toggle entire groups or individual animations below.")
+                            .size(12.0)
+                            .color(Color32::from_rgba_unmultiplied(226, 232, 240, 220)),
+                    );
+                    ui.add_space(12.0);
+
+                    // Quick presets: All On | Calm QOL | Minimal | All Off
+                    let pw = ((ui.available_width() - 18.0) / 4.0).max(60.0);
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
+                        for preset in AuroraPreset::ALL {
+                            let (pr, resp) = ui.allocate_exact_size(vec2(pw, 32.0), Sense::click());
+                            let fill = Color32::from_rgba_unmultiplied(255, 255, 255, if resp.hovered() { 42 } else { 24 });
+                            ui.painter().rect_filled(pr, CornerRadius::same(10), fill);
+                            ui.painter().rect_stroke(
+                                pr,
+                                CornerRadius::same(10),
+                                Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 45)),
+                                egui::StrokeKind::Inside,
+                            );
+                            ui.painter().text(pr.center(), Align2::CENTER_CENTER, preset.label(), bold_font(11.5), Color32::WHITE);
+                            if resp.clicked() {
+                                state.haptic(HapticEvent::Selection);
+                                state.data.aurora_config.apply_preset(preset);
+                                if preset != AuroraPreset::AllOff {
+                                    state.data.selected_animation = AnimationStyle::Aurora;
+                                }
+                                changed = true;
+                            }
+                        }
+                    });
+                    ui.add_space(10.0);
+
+                    // Motion strength selector: Calm | Balanced | Crisp
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Strength:").size(11.5).color(Color32::from_rgb(186, 230, 253)));
+                        ui.add_space(4.0);
+                        let iw = ((ui.available_width() - 12.0) / 3.0).max(62.0);
+                        ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
+                        for level in AuroraIntensity::ALL {
+                            let active = state.data.aurora_config.intensity == level;
+                            let (ir, resp) = ui.allocate_exact_size(vec2(iw, 30.0), Sense::click());
+                            let fill = if active {
+                                Color32::from_rgb(0, 188, 212)
+                            } else {
+                                Color32::from_rgba_unmultiplied(255, 255, 255, 18)
+                            };
+                            ui.painter().rect_filled(ir, CornerRadius::same(10), fill);
+                            ui.painter().text(
+                                ir.center(),
+                                Align2::CENTER_CENTER,
+                                level.label(),
+                                if active { bold_font(11.5) } else { FontId::proportional(11.5) },
+                                Color32::WHITE,
+                            );
+                            if resp.clicked() {
+                                state.haptic(HapticEvent::Tick);
+                                state.data.aurora_config.intensity = level;
+                                changed = true;
+                            }
+                        }
+                    });
+                });
+
+            ui.add_space(12.0);
+
+            // Search bar across all 540 animations
+            egui::Frame::new()
+                .fill(palette.surface)
+                .corner_radius(14.0)
+                .stroke(Stroke::new(1.0, palette.border))
+                .inner_margin(egui::Margin::symmetric(12, 8))
+                .show(ui, |ui| {
+                    ui.set_width((ui.available_width() - 24.0).max(160.0));
+                    ui.horizontal(|ui| {
+                        let (sr, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                        paint_icon(ui.painter(), Icon::Search, sr.center(), 16.0, palette.text_muted);
+                        ui.add(
+                            egui::TextEdit::singleline(&mut state.aurora_search)
+                                .frame(egui::Frame::NONE)
+                                .hint_text("Search 540 animations (press, toast, hero)...")
+                                .text_color(palette.text)
+                                .desired_width((ui.available_width() - 26.0).max(120.0)),
+                        );
+                        if !state.aurora_search.is_empty() {
+                            let (cr, cresp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
+                            paint_icon(ui.painter(), Icon::CloseCircle, cr.center(), 16.0, palette.text_muted);
+                            if cresp.clicked() {
+                                state.aurora_search.clear();
+                            }
+                        }
+                    });
+                });
+
+            ui.add_space(12.0);
+
+            let q = state.aurora_search.trim().to_ascii_lowercase();
+            let searching = !q.is_empty();
+
+            if searching {
+                let matches: Vec<_> = AURORA_ANIMATIONS
+                    .iter()
+                    .filter(|a| {
+                        a.name.to_ascii_lowercase().contains(&q)
+                            || a.description.to_ascii_lowercase().contains(&q)
+                            || a.group.label().to_ascii_lowercase().contains(&q)
+                    })
+                    .collect();
+                ui.label(bold_text(format!("{} matching animations", matches.len()), 13.0, palette.text_muted));
+                ui.add_space(6.0);
+                for a in matches.iter().take(120) {
+                    let on = state.data.aurora_config.is_enabled(a.id);
+                    let rgb = a.group.accent_rgb();
+                    let col = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+                    let acfg_snap = state.data.aurora_config.clone();
+                    let t = state.aurora.switch_pos(&acfg_snap, crate::animations::ids::TOGGLE_KNOB_SLIDE, 0xE000 + a.id as u64, on);
+                    if aurora_anim_row(ui, a.name, a.description, a.duration_ms, col, t, palette) {
+                        state.haptic(HapticEvent::Tick);
+                        state.data.aurora_config.toggle_anim(a.id);
+                        state.data.selected_animation = AnimationStyle::Aurora;
+                        changed = true;
+                    }
+                }
+                if matches.len() > 120 {
+                    ui.label(RichText::new("Refine search to see remaining matches.").size(11.5).color(palette.text_muted));
+                }
+            } else {
+                // 12 expandable category cards with group switch + individual animation toggles
+                for group in AuroraGroup::ALL {
+                    let (g_active, g_total) = state.data.aurora_config.group_counts(group);
+                    let g_enabled = g_active > 0;
+                    let rgb = group.accent_rgb();
+                    let col = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+                    let expanded = state.aurora_expanded_group == Some(group);
+                    let acfg_snap = state.data.aurora_config.clone();
+                    let sw_t = state.aurora.switch_pos(
+                        &acfg_snap,
+                        crate::animations::ids::TOGGLE_KNOB_SLIDE,
+                        0xD000 + group as u64,
+                        g_enabled,
+                    );
+
+                    egui::Frame::new()
+                        .fill(palette.surface)
+                        .corner_radius(16.0)
+                        .stroke(Stroke::new(1.0, if expanded { alpha(col, 130) } else { palette.border }))
+                        .inner_margin(12.0)
+                        .show(ui, |ui| {
+                            let inner_w = (ui.available_width() - 24.0).max(160.0);
+                            ui.set_width(inner_w);
+                            ui.horizontal(|ui| {
+                                let hdr_w = (inner_w - 60.0).max(100.0);
+                                let hdr_resp = ui
+                                    .allocate_ui(vec2(hdr_w, 42.0), |ui| {
+                                        ui.horizontal(|ui| {
+                                            let (ir, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
+                                            ui.painter().circle_filled(ir.center(), 17.0, alpha(col, 34));
+                                            let wave = state.aurora.ambient_wave(
+                                                &acfg_snap,
+                                                crate::animations::ids::AMBIENT_LIVE_DOT,
+                                                7.5,
+                                                (group as usize) as f64 * 0.7,
+                                            );
+                                            let rad = if g_enabled && master_on { 5.5 + wave * 1.6 } else { 5.0 };
+                                            ui.painter().circle_filled(ir.center(), rad, if g_enabled { col } else { palette.text_muted });
+                                            ui.vertical(|ui| {
+                                                ui.label(bold_text(group.label(), 14.0, palette.text_strong));
+                                                ui.label(
+                                                    RichText::new(format!("{g_active}/{g_total} • {}", group.subtitle()))
+                                                        .size(10.5)
+                                                        .color(palette.text_muted),
+                                                );
+                                            });
+                                        });
+                                    })
+                                    .response
+                                    .interact(Sense::click());
+                                if hdr_resp.clicked() {
+                                    state.haptic(HapticEvent::Selection);
+                                    state.aurora_expanded_group = if expanded { None } else { Some(group) };
+                                }
+
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    let sw = toggle_switch_animated(
+                                        ui,
+                                        sw_t,
+                                        col,
+                                        if palette.is_dark { Color32::from_rgb(56, 56, 62) } else { Color32::from_rgb(218, 222, 228) },
+                                        true,
+                                    );
+                                    if sw.clicked() {
+                                        state.haptic(HapticEvent::Selection);
+                                        state.data.aurora_config.set_group_enabled(group, !g_enabled);
+                                        if !g_enabled {
+                                            state.data.selected_animation = AnimationStyle::Aurora;
+                                        }
+                                        changed = true;
+                                    }
+                                });
+                            });
+
+                            if expanded {
+                                ui.add_space(8.0);
+                                ui.separator();
+                                ui.add_space(6.0);
+                                let acfg_inner = state.data.aurora_config.clone();
+                                for a in AURORA_ANIMATIONS.iter().filter(|a| a.group == group) {
+                                    let on = acfg_inner.is_enabled(a.id);
+                                    let item_t = state.aurora.switch_pos(
+                                        &acfg_inner,
+                                        crate::animations::ids::TOGGLE_KNOB_SLIDE,
+                                        0xE000 + a.id as u64,
+                                        on,
+                                    );
+                                    if aurora_anim_row(ui, a.name, a.description, a.duration_ms, col, item_t, palette) {
+                                        state.haptic(HapticEvent::Tick);
+                                        state.data.aurora_config.toggle_anim(a.id);
+                                        state.data.selected_animation = AnimationStyle::Aurora;
+                                        changed = true;
+                                    }
+                                }
+                            }
+                        });
+                    ui.add_space(8.0);
+                }
+            }
+
+            ui.add_space(28.0 + bot_in);
+        });
+    });
+
+    if changed {
+        state.persist();
+    }
+}
+
+fn aurora_anim_row(
+    ui: &mut Ui,
+    name: &str,
+    desc: &str,
+    dur_ms: u16,
+    accent: Color32,
+    switch_t: f32,
+    palette: &Palette,
+) -> bool {
+    use crate::ui::widgets::toggle_switch_animated;
+    let mut toggled = false;
+    let inner_w = (ui.available_width() - 16.0).max(150.0);
+    let text_w = (inner_w - 60.0).max(90.0);
+    egui::Frame::new()
+        .fill(palette.surface_subtle)
+        .corner_radius(10.0)
+        .inner_margin(egui::Margin::symmetric(8, 7))
+        .show(ui, |ui| {
+            ui.set_width(inner_w);
+            ui.horizontal(|ui| {
+                ui.allocate_ui(vec2(text_w, 34.0), |ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(text_w);
+                        ui.label(bold_text(name, 12.0, palette.text));
+                        let dur_label = if dur_ms >= 1000 {
+                            format!("{desc} ({:.1}s)", dur_ms as f32 / 1000.0)
+                        } else {
+                            format!("{desc} ({dur_ms}ms)")
+                        };
+                        ui.add(egui::Label::new(RichText::new(dur_label).size(10.0).color(palette.text_muted)).wrap());
+                    });
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let sw = toggle_switch_animated(
+                        ui,
+                        switch_t,
+                        accent,
+                        if palette.is_dark { Color32::from_rgb(56, 56, 62) } else { Color32::from_rgb(218, 222, 228) },
+                        true,
+                    );
+                    if sw.clicked() {
+                        toggled = true;
+                    }
+                });
+            });
+        });
+    ui.add_space(5.0);
+    toggled
 }

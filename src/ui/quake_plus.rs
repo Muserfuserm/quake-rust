@@ -7,18 +7,18 @@ use crate::theme::alpha;
 use crate::ui::icons::{Icon, paint_icon};
 use crate::ui::widgets::{bold_font, bold_text, safe_bottom};
 
-pub fn render_quake_plus(ui: &mut Ui, state: &AppState) {
+pub fn render_quake_plus(ui: &mut Ui, state: &mut AppState) {
     let full = ui.available_rect_before_wrap();
 
-    let t = ui.input(|i| i.time) as f32;
-    let pulse = if state.data.selected_animation == AnimationStyle::Aurora {
-        1.0 + 0.03 * (t * 2.2).sin()
+    let acfg = state.data.aurora_config.clone();
+    let wave = state.aurora.ambient_wave(&acfg, crate::animations::ids::AMBIENT_PLUS_TITLE, 9.0, 0.0);
+    let pulse = if state.data.selected_animation == AnimationStyle::Aurora
+        && acfg.is_enabled(crate::animations::ids::AMBIENT_PLUS_TITLE)
+    {
+        1.0 + (wave - 0.5) * 0.025 * acfg.intensity.motion_scale()
     } else {
         1.0
     };
-    if state.data.selected_animation == AnimationStyle::Aurora {
-        ui.ctx().request_repaint();
-    }
 
     ScrollArea::vertical().id_salt("quake_plus_scroll").show(ui, |ui| {
         let width = ui.available_width();

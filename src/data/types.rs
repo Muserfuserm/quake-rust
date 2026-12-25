@@ -81,6 +81,16 @@ pub struct Product {
     pub storage: &'static str,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct GalleryShot {
+    pub label: &'static str,
+    pub zoom: f32,
+    pub fx: f32,
+    pub fy: f32,
+    pub brightness: f32,
+    pub warm_tint: i8,
+}
+
 impl Product {
     /// Single source of truth for discounted pricing across cards, details, cart & checkout.
     /// Fixes the JS bug where ProductDetailsScreen charged full price on Casual/Daily items.
@@ -95,6 +105,52 @@ impl Product {
 
     pub fn discount_percent(&self) -> u32 {
         (self.category.discount_rate() * 100.0).round() as u32
+    }
+
+    /// 4 deterministic, continuous studio camera shots derived from the same verified photo so
+    /// the product never switches to a different-looking item across gallery slides.
+    pub fn gallery_shots(&self) -> [GalleryShot; 4] {
+        let mut h: u32 = 2_166_136_261;
+        for b in self.id.bytes() {
+            h ^= b as u32;
+            h = h.wrapping_mul(16_777_619);
+        }
+        let jx = ((h & 0xFF) as f32 / 255.0 - 0.5) * 0.10;
+        let jy = (((h >> 8) & 0xFF) as f32 / 255.0 - 0.5) * 0.10;
+        [
+            GalleryShot {
+                label: "Hero",
+                zoom: 1.00,
+                fx: 0.50,
+                fy: 0.50,
+                brightness: 1.00,
+                warm_tint: 0,
+            },
+            GalleryShot {
+                label: "Macro",
+                zoom: 1.88,
+                fx: (0.50 + jx).clamp(0.40, 0.60),
+                fy: (0.48 + jy).clamp(0.38, 0.58),
+                brightness: 1.04,
+                warm_tint: 6,
+            },
+            GalleryShot {
+                label: "Detail L",
+                zoom: 1.46,
+                fx: (0.29 + jx * 0.5).clamp(0.22, 0.36),
+                fy: (0.48 - jy * 0.6).clamp(0.36, 0.60),
+                brightness: 0.98,
+                warm_tint: -5,
+            },
+            GalleryShot {
+                label: "Detail R",
+                zoom: 1.52,
+                fx: (0.71 - jx * 0.5).clamp(0.64, 0.78),
+                fy: (0.52 + jy * 0.6).clamp(0.38, 0.64),
+                brightness: 1.02,
+                warm_tint: 8,
+            },
+        ]
     }
 }
 
@@ -346,6 +402,8 @@ pub struct PersistedData {
     pub device_id: String,
     #[serde(default)]
     pub haptic_strength: crate::platform::HapticStrength,
+    #[serde(default)]
+    pub aurora_config: crate::animations::AuroraConfig,
 }
 
 impl Default for PersistedData {
@@ -356,7 +414,7 @@ impl Default for PersistedData {
             ai_theme: None,
             selected_language: Language::English,
             selected_ui: UiStyle::Clean,
-            selected_animation: AnimationStyle::Default,
+            selected_animation: AnimationStyle::Aurora,
             selected_category: FilterCategory::FrequentlyPurchased,
             show_categories: true,
             cart: Vec::new(),
@@ -373,6 +431,7 @@ impl Default for PersistedData {
             notifications: NotificationSettings::default(),
             device_id: String::new(),
             haptic_strength: crate::platform::HapticStrength::Medium,
+            aurora_config: crate::animations::AuroraConfig::default(),
         }
     }
 }

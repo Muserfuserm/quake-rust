@@ -1,4 +1,6 @@
 pub mod ai_service;
+pub mod animations;
+mod animations_catalog;
 pub mod data;
 pub mod email_service;
 pub mod formatters;

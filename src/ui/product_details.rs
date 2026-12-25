@@ -1,7 +1,8 @@
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
 
+use crate::animations::ids as anim_ids;
 use crate::data::constants::MONTHS;
-use crate::data::{PRODUCTS, find_product};
+use crate::data::find_product;
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
 use crate::nutrition::product_details_data;
@@ -10,7 +11,7 @@ use crate::state::AppState;
 use crate::theme::{Palette, alpha};
 use crate::ui::icons::{Icon, paint_icon};
 use crate::ui::widgets::{
-    bold_font, bold_text, paint_cached_image, paint_vertical_gradient, safe_bottom, safe_top,
+    bold_font, bold_text, paint_product_shot, paint_vertical_gradient, safe_bottom, safe_top,
 };
 
 const ORANGE_PRICE: Color32 = Color32::from_rgb(255, 69, 0);
@@ -34,55 +35,79 @@ pub fn render_product_details(
     let top_in = safe_top(ui);
     let bot_in = safe_bottom(ui);
 
-    // Real Pexels CDN gallery: primary product photo + 3 distinct verified photos from same category
+    // 4 deterministic continuous studio camera shots from the exact same verified w=800 photo:
+    // guarantees 100% visual continuity with zero different-product mismatches and zero extra HTTP fetches.
     let primary_url = query_url(product.image_query, false);
-    let mut gallery_vec = vec![primary_url.clone()];
-    let mut seed: usize = 0;
-    for b in product.id.bytes() {
-        seed = seed.wrapping_mul(31).wrapping_add(b as usize);
-    }
-    let same_cat: Vec<&'static str> = PRODUCTS
-        .iter()
-        .filter(|p| p.category == product.category && p.id != product.id && p.image_query != product.image_query)
-        .map(|p| p.image_query)
-        .collect();
-    if !same_cat.is_empty() {
-        let step = (same_cat.len() / 3).max(1);
-        for k in 0..same_cat.len() {
-            if gallery_vec.len() >= 4 {
-                break;
-            }
-            let q = same_cat[(seed + k * step) % same_cat.len()];
-            let u = query_url(q, false);
-            if !gallery_vec.contains(&u) {
-                gallery_vec.push(u);
-            }
-        }
-    }
-    for p in PRODUCTS {
-        if gallery_vec.len() >= 4 {
-            break;
-        }
-        let u = query_url(p.image_query, false);
-        if !gallery_vec.contains(&u) {
-            gallery_vec.push(u);
-        }
-    }
-    let gallery = gallery_vec;
-    for g in &gallery {
-        loader.prefetch(g, 512);
-    }
+    let shots = product.gallery_shots();
+    loader.prefetch(&primary_url, 800);
 
     let full = ui.available_rect_before_wrap();
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
     let width = full.width();
-    let carousel_h = (full.height() * 0.48).clamp(320.0, 440.0) + top_in;
+    let carousel_h = (full.height() * 0.46).clamp(310.0, 420.0) + top_in;
+    let acfg = state.data.aurora_config.clone();
 
     ScrollArea::vertical().id_salt("prod_details_scroll").show(ui, |ui| {
         // Hero image carousel
-        let (hero_rect, _) = ui.allocate_exact_size(vec2(width, carousel_h), Sense::hover());
-        let idx = state.details_image_index % gallery.len();
-        paint_cached_image(ui, loader, &gallery[idx], hero_rect, 0.0, 255, 512, Color32::from_rgb(38, 38, 38));
+        let (hero_rect, hero_resp) = ui.allocate_exact_size(vec2(width, carousel_h), Sense::drag());
+        let idx = state.details_image_index % shots.len();
+        let prev_idx = state.details_prev_image_index % shots.len();
+
+        // Smooth Aurora crossfade between previous studio shot and current shot
+        let fade_t = if state.aurora.is_active(&acfg, anim_ids::GALLERY_HERO_CROSSFADE) {
+            state.aurora.step_to(0x6A11_E847, 1.0, 260.0, true)
+        } else {
+            1.0
+        };
+        if prev_idx != idx && fade_t < 0.99 {
+            paint_product_shot(
+                ui,
+                loader,
+                &primary_url,
+                hero_rect,
+                0.0,
+                255,
+                800,
+                Color32::from_rgb(38, 38, 38),
+                shots[prev_idx],
+            );
+            paint_product_shot(
+                ui,
+                loader,
+                &primary_url,
+                hero_rect,
+                0.0,
+                (fade_t * 255.0).clamp(0.0, 255.0) as u8,
+                800,
+                Color32::TRANSPARENT,
+                shots[idx],
+            );
+        } else {
+            paint_product_shot(
+                ui,
+                loader,
+                &primary_url,
+                hero_rect,
+                0.0,
+                255,
+                800,
+                Color32::from_rgb(38, 38, 38),
+                shots[idx],
+            );
+        }
+
+        // Gentle horizontal swipe left/right on hero image to browse all 4 shots
+        if hero_resp.drag_stopped() {
+            let dx = ui.input(|i| i.pointer.interact_pos().zip(i.pointer.press_origin()).map(|(c, o)| c.x - o.x).unwrap_or(0.0));
+            if dx < -42.0 {
+                state.haptic(HapticEvent::Tick);
+                state.set_details_image_index((idx + 1) % shots.len());
+            } else if dx > 42.0 {
+                state.haptic(HapticEvent::Tick);
+                state.set_details_image_index((idx + shots.len() - 1) % shots.len());
+            }
+        }
+
         // Gentle top scrim so status bar icons & back button always read cleanly
         paint_vertical_gradient(
             ui.painter(),
@@ -92,24 +117,24 @@ pub fn render_product_details(
         );
         paint_vertical_gradient(
             ui.painter(),
-            Rect::from_min_max(pos2(hero_rect.left(), hero_rect.bottom() - 100.0), hero_rect.max),
+            Rect::from_min_max(pos2(hero_rect.left(), hero_rect.bottom() - 104.0), hero_rect.max),
             Color32::TRANSPARENT,
-            Color32::from_rgba_unmultiplied(0, 0, 0, 96),
+            Color32::from_rgba_unmultiplied(0, 0, 0, 108),
         );
 
         // Tap left/right halves to cycle images
-        let left_r = Rect::from_min_max(pos2(hero_rect.left(), hero_rect.top() + top_in + 60.0), pos2(hero_rect.center().x, hero_rect.bottom() - 60.0));
-        let right_r = Rect::from_min_max(pos2(hero_rect.center().x, hero_rect.top() + top_in + 60.0), pos2(hero_rect.right(), hero_rect.bottom() - 60.0));
+        let left_r = Rect::from_min_max(pos2(hero_rect.left(), hero_rect.top() + top_in + 60.0), pos2(hero_rect.center().x, hero_rect.bottom() - 62.0));
+        let right_r = Rect::from_min_max(pos2(hero_rect.center().x, hero_rect.top() + top_in + 60.0), pos2(hero_rect.right(), hero_rect.bottom() - 62.0));
         if ui.interact(left_r, ui.scope_id().with("pd_prev"), Sense::click()).clicked() {
             state.haptic(HapticEvent::Tick);
-            state.details_image_index = (idx + gallery.len() - 1) % gallery.len();
+            state.set_details_image_index((idx + shots.len() - 1) % shots.len());
         }
         if ui.interact(right_r, ui.scope_id().with("pd_next"), Sense::click()).clicked() {
             state.haptic(HapticEvent::Tick);
-            state.details_image_index = (idx + 1) % gallery.len();
+            state.set_details_image_index((idx + 1) % shots.len());
         }
 
-        // Top bar cleared below status bar inset: dark back circle + white 1/4 pill with orange text
+        // Top bar cleared below status bar inset: dark back circle + white "1/4 • Hero" pill
         let back_r = Rect::from_center_size(pos2(hero_rect.left() + 34.0, hero_rect.top() + top_in + 32.0), vec2(44.0, 44.0));
         let back_resp = ui.interact(back_r, ui.scope_id().with("pd_back"), Sense::click());
         ui.painter().circle_filled(back_r.center(), 20.0, Color32::from_rgba_unmultiplied(0, 0, 0, 130));
@@ -120,15 +145,18 @@ pub fn render_product_details(
             return;
         }
 
-        let badge_r = Rect::from_min_size(pos2(hero_rect.right() - 56.0, hero_rect.top() + top_in + 18.0), vec2(42.0, 28.0));
-        ui.painter().rect_filled(badge_r, CornerRadius::same(12), Color32::from_rgba_unmultiplied(255, 255, 255, 230));
-        ui.painter().text(badge_r.center(), Align2::CENTER_CENTER, format!("{}/{}", idx + 1, gallery.len()), bold_font(13.0), ORANGE_PRICE);
+        let shot_label = format!("{}/{} • {}", idx + 1, shots.len(), shots[idx].label);
+        let badge_g = ui.painter().layout_no_wrap(shot_label, bold_font(12.0), ORANGE_PRICE);
+        let badge_w = (badge_g.size().x + 20.0).max(58.0);
+        let badge_r = Rect::from_min_size(pos2(hero_rect.right() - badge_w - 14.0, hero_rect.top() + top_in + 18.0), vec2(badge_w, 28.0));
+        ui.painter().rect_filled(badge_r, CornerRadius::same(14), Color32::from_rgba_unmultiplied(255, 255, 255, 234));
+        ui.painter().galley(pos2(badge_r.center().x - badge_g.size().x * 0.5, badge_r.center().y - badge_g.size().y * 0.5), badge_g, ORANGE_PRICE);
 
         // Pill indicator dots (24px active orange #FF4500, 8px inactive white@70%)
-        let total_dots_w: f32 = (0..gallery.len()).map(|i| if i == idx { 24.0 } else { 8.0 }).sum::<f32>() + (gallery.len() - 1) as f32 * 8.0;
+        let total_dots_w: f32 = (0..shots.len()).map(|i| if i == idx { 24.0 } else { 8.0 }).sum::<f32>() + (shots.len() - 1) as f32 * 8.0;
         let mut dx = hero_rect.center().x - total_dots_w * 0.5;
         let dy = hero_rect.bottom() - 52.0;
-        for i in 0..gallery.len() {
+        for i in 0..shots.len() {
             let active = i == idx;
             let dw = if active { 24.0 } else { 8.0 };
             let dr = Rect::from_min_size(pos2(dx, dy), vec2(dw, 8.0));
@@ -139,7 +167,7 @@ pub fn render_product_details(
             );
             if ui.interact(dr.expand(8.0), ui.scope_id().with(("pd_dot", i)), Sense::click()).clicked() {
                 state.haptic(HapticEvent::Tick);
-                state.details_image_index = i;
+                state.set_details_image_index(i);
             }
             dx += dw + 8.0;
         }
@@ -153,8 +181,67 @@ pub fn render_product_details(
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
 
+                // Cohesive 4-thumbnail studio filmstrip showing all continuous angles side by side
+                let strip_gap = 8.0;
+                let thumb_w = ((ui.available_width() - strip_gap * 3.0) / 4.0).max(58.0);
+                let thumb_h = 58.0;
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(strip_gap, 0.0);
+                    for (i, shot) in shots.iter().enumerate() {
+                        let active = i == idx;
+                        let (tr, tresp) = ui.allocate_exact_size(vec2(thumb_w, thumb_h), Sense::click());
+                        let sc = state.aurora.press_scale(&acfg, anim_ids::PRESS_GALLERY_THUMB, 0x7000 + i as u64, tresp.is_pointer_button_down_on());
+                        let draw_r = Rect::from_center_size(tr.center(), tr.size() * sc);
+                        paint_product_shot(
+                            ui,
+                            loader,
+                            &primary_url,
+                            draw_r,
+                            10.0,
+                            if active { 255 } else { 210 },
+                            400,
+                            palette.surface_subtle,
+                            *shot,
+                        );
+                        // Subtle caption scrim on bottom of each thumbnail
+                        let cap_r = Rect::from_min_max(pos2(draw_r.left(), draw_r.bottom() - 18.0), draw_r.max);
+                        ui.painter().rect_filled(
+                            cap_r,
+                            CornerRadius { nw: 0, ne: 0, sw: 10, se: 10 },
+                            Color32::from_rgba_unmultiplied(0, 0, 0, if active { 165 } else { 118 }),
+                        );
+                        ui.painter().text(
+                            cap_r.center(),
+                            Align2::CENTER_CENTER,
+                            shot.label,
+                            bold_font(9.5),
+                            Color32::WHITE,
+                        );
+                        if active {
+                            ui.painter().rect_stroke(
+                                draw_r,
+                                CornerRadius::same(10),
+                                Stroke::new(2.5, palette.accent),
+                                egui::StrokeKind::Inside,
+                            );
+                        } else {
+                            ui.painter().rect_stroke(
+                                draw_r,
+                                CornerRadius::same(10),
+                                Stroke::new(1.0, palette.border),
+                                egui::StrokeKind::Inside,
+                            );
+                        }
+                        if tresp.clicked() {
+                            state.haptic(HapticEvent::Tick);
+                            state.set_details_image_index(i);
+                        }
+                    }
+                });
+                ui.add_space(12.0);
+
                 // Title 28px bold + Price 24px #FF4500
-                ui.label(bold_text(product.name, 28.0, palette.text_strong));
+                ui.label(bold_text(product.name, 26.0, palette.text_strong));
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let price_val = product.discounted_price();
@@ -491,7 +578,13 @@ pub fn render_product_details(
                             ui.painter().rect_filled(tr, CornerRadius::same(6), if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 20) } else { Color32::from_rgb(238, 238, 238) });
                             ui.painter().rect_stroke(tr, CornerRadius::same(6), Stroke::new(1.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 51) } else { Color32::from_rgb(204, 204, 204) }), egui::StrokeKind::Inside);
                             let pct = (val / max_v).clamp(0.05, 1.0);
-                            ui.painter().rect_filled(Rect::from_min_size(tr.min, vec2(tr.width() * pct, 12.0)), CornerRadius::same(6), col);
+                            let anim_k = state.aurora.reveal(
+                                &acfg,
+                                anim_ids::CHART_CALORIES_SWEEP,
+                                crate::formatters::fnv1a_64(product.id) ^ crate::formatters::fnv1a_64(lbl),
+                                300.0,
+                            );
+                            ui.painter().rect_filled(Rect::from_min_size(tr.min, vec2(tr.width() * pct * anim_k, 12.0)), CornerRadius::same(6), col);
                             ui.add_space(12.0);
                         }
                     });

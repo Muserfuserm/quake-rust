@@ -77,9 +77,41 @@ fn main() -> eframe::Result<()> {
                     "language" => Overlay::Language,
                     "notifications" => Overlay::Notifications,
                     "signup" => Overlay::Signup,
+                    "aurora" => Overlay::AuroraSettings,
                     "product" => Overlay::ProductDetails("1p"),
                     _ => Overlay::None,
                 };
+                i += 1;
+            }
+            "--shot" if i + 1 < args.len() => {
+                if let Ok(idx) = args[i + 1].parse::<usize>() {
+                    state.details_image_index = idx % 4;
+                    state.details_prev_image_index = idx % 4;
+                }
+                i += 1;
+            }
+            "--category" if i + 1 < args.len() => {
+                state.data.selected_category = match args[i + 1].as_str() {
+                    "all" => quake_rust::data::FilterCategory::All,
+                    "premium" => quake_rust::data::FilterCategory::Premium,
+                    "new" => quake_rust::data::FilterCategory::NewCollection,
+                    "casual" => quake_rust::data::FilterCategory::Casual,
+                    "daily" => quake_rust::data::FilterCategory::Daily,
+                    _ => quake_rust::data::FilterCategory::FrequentlyPurchased,
+                };
+                i += 1;
+            }
+            "--expand-aurora" => {
+                state.aurora_expanded_group = Some(quake_rust::animations::AuroraGroup::PressAndTap);
+            }
+            "--aurora-on" => {
+                state.data.selected_animation = quake_rust::data::AnimationStyle::Aurora;
+            }
+            "--product" if i + 1 < args.len() => {
+                let target_id = args[i + 1].clone();
+                if let Some(p) = quake_rust::data::find_product(&target_id) {
+                    state.overlay = Overlay::ProductDetails(p.id);
+                }
                 i += 1;
             }
             "--categories" => {

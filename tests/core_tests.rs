@@ -1,25 +1,91 @@
 use std::collections::HashSet;
 
 use quake_rust::ai_service::{match_product_by_description, suggest_ai_theme_hex};
+use quake_rust::animations::{AURORA_ANIMATIONS, AuroraConfig, AuroraGroup, AuroraPreset};
 use quake_rust::data::{Category, Language, PRODUCTS, PaymentMethod, find_product};
 use quake_rust::formatters::{
     civil_from_days, format_card_expiry, format_card_number, format_commas, validate_card,
 };
 use quake_rust::i18n::tr;
 use quake_rust::nutrition::product_details_data;
-use quake_rust::state::{AppState, TradeMode};
+use quake_rust::state::{AppState, Overlay, TradeMode};
 use quake_rust::theme::{THEMES, parse_hex_color};
 
 #[test]
-fn catalog_has_211_unique_products() {
-    assert_eq!(PRODUCTS.len(), 211);
+fn catalog_has_3000_unique_products_with_cohesive_4_shots() {
+    assert_eq!(PRODUCTS.len(), 3000);
     let mut ids = HashSet::new();
     let mut tuples = HashSet::new();
     for p in PRODUCTS {
         assert!(ids.insert(p.id), "duplicate product id: {}", p.id);
         let key = (p.name, p.volume, p.price);
         assert!(tuples.insert(key), "exact duplicate product: {key:?}");
+        assert!(!p.description.is_empty(), "empty description for {}", p.id);
+        assert!(!p.origin.is_empty(), "empty origin for {}", p.id);
+        assert!(!p.storage.is_empty(), "empty storage for {}", p.id);
+
+        let shots = p.gallery_shots();
+        assert_eq!(shots.len(), 4);
+        let mut labels = HashSet::new();
+        for s in shots {
+            assert!(labels.insert(s.label), "duplicate shot label on {}", p.id);
+            assert!(s.zoom >= 1.0 && s.zoom <= 2.2);
+            assert!((0.0..=1.0).contains(&s.fx));
+            assert!((0.0..=1.0).contains(&s.fy));
+        }
     }
+    // Verify O(1) index works across start, middle, and tail of 3,000-item catalog
+    assert_eq!(find_product(PRODUCTS[0].id).unwrap().name, PRODUCTS[0].name);
+    assert_eq!(find_product(PRODUCTS[1500].id).unwrap().name, PRODUCTS[1500].name);
+    assert_eq!(find_product(PRODUCTS[2999].id).unwrap().name, PRODUCTS[2999].name);
+    assert!(find_product("missing_xyz").is_none());
+}
+
+#[test]
+fn aurora_catalog_has_540_unique_toggleable_animations() {
+    assert!(AURORA_ANIMATIONS.len() >= 500);
+    assert_eq!(AURORA_ANIMATIONS.len(), 540);
+    let mut ids = HashSet::new();
+    let mut keys = HashSet::new();
+    let mut names = HashSet::new();
+    for (idx, a) in AURORA_ANIMATIONS.iter().enumerate() {
+        assert_eq!(a.id as usize, idx, "non-contiguous animation id at {idx}");
+        assert!(ids.insert(a.id));
+        assert!(keys.insert(a.key), "duplicate animation key: {}", a.key);
+        assert!(names.insert(a.name), "duplicate animation name: {}", a.name);
+        assert!(!a.description.is_empty());
+        assert!(a.duration_ms >= 100);
+    }
+    for g in AuroraGroup::ALL {
+        let count = AURORA_ANIMATIONS.iter().filter(|a| a.group == g).count();
+        assert!(count >= 40, "group {:?} has too few animations: {count}", g);
+    }
+
+    let mut cfg = AuroraConfig::default();
+    assert_eq!(cfg.active_count(), 540);
+
+    cfg.toggle_group(AuroraGroup::CalmAmbient);
+    assert_eq!(cfg.group_counts(AuroraGroup::CalmAmbient).0, 0);
+    assert!(!cfg.is_enabled(quake_rust::animations::ids::AMBIENT_PLUS_TITLE));
+    assert!(cfg.active_count() < 540);
+
+    // Re-enabling a single item inside a muted group enables just that one item
+    cfg.toggle_anim(quake_rust::animations::ids::AMBIENT_PLUS_TITLE);
+    assert_eq!(cfg.group_counts(AuroraGroup::CalmAmbient).0, 1);
+
+    cfg.apply_preset(AuroraPreset::CalmQol);
+    let calm_cnt = cfg.active_count();
+    assert!(calm_cnt > 150 && calm_cnt < 540);
+
+    cfg.apply_preset(AuroraPreset::AllOff);
+    assert_eq!(cfg.active_count(), 0);
+
+    cfg.apply_preset(AuroraPreset::AllOn);
+    assert_eq!(cfg.active_count(), 540);
+
+    let json = serde_json::to_string(&cfg).unwrap();
+    let decoded: AuroraConfig = serde_json::from_str(&json).unwrap();
+    assert_eq!(decoded.active_count(), 540);
 }
 
 #[test]
@@ -58,12 +124,18 @@ fn civil_date_calendar_math() {
 }
 
 #[test]
-fn nutrition_serials_are_deterministic() {
+fn nutrition_serials_and_family_compounds_are_authentic() {
     let p = find_product("1p").unwrap();
     let a = product_details_data(p);
     let b = product_details_data(p);
     assert_eq!(a.serial, b.serial);
     assert!(a.nutrition.calories > 0);
+
+    // Beef/wagyu gets Heme Iron rather than "Natural Fertilizer"
+    let beef = PRODUCTS.iter().find(|x| x.name.to_ascii_lowercase().contains("wagyu")).unwrap();
+    let beef_info = product_details_data(beef);
+    assert_ne!(beef_info.chemicals[0].0, "Natural Fertilizer");
+    assert!(beef_info.chemicals[0].0.contains("Iron"));
 }
 
 #[test]
@@ -162,10 +234,10 @@ fn all_product_and_theme_images_use_verified_pexels_cdn() {
 }
 
 #[test]
-fn multi_level_back_stack_and_haptic_default() {
+fn multi_level_back_stack_includes_aurora_and_haptic_default() {
     use quake_rust::data::AppTab;
     use quake_rust::platform::HapticStrength;
-    use quake_rust::state::{Overlay, ProfileTab};
+    use quake_rust::state::ProfileTab;
 
     let tmp = std::env::temp_dir().join("quake_rust_nav_tests");
     let _ = std::fs::remove_dir_all(&tmp);
@@ -176,16 +248,19 @@ fn multi_level_back_stack_and_haptic_default() {
     let json = serde_json::to_string(&HapticStrength::Strong).unwrap();
     assert_eq!(serde_json::from_str::<HapticStrength>(&json).unwrap(), HapticStrength::Strong);
 
-    // Push 3 overlays: Profile -> OrderDetails(0) -> ProductDetails("1p")
+    // Push 4 overlays: Profile -> ThemeOptions -> AuroraSettings -> ProductDetails("1p")
     state.overlay = Overlay::None;
     state.overlay_stack.clear();
     state.active_tab = AppTab::Qwik;
     state.open_overlay(Overlay::Profile(ProfileTab::Orders));
-    state.open_overlay(Overlay::OrderDetails(0));
+    state.open_overlay(Overlay::ThemeOptions);
+    state.open_overlay(Overlay::AuroraSettings);
     state.open_overlay(Overlay::ProductDetails("1p"));
 
     assert!(state.navigate_back());
-    assert!(matches!(state.overlay, Overlay::OrderDetails(0)));
+    assert!(matches!(state.overlay, Overlay::AuroraSettings));
+    assert!(state.navigate_back());
+    assert!(matches!(state.overlay, Overlay::ThemeOptions));
     assert!(state.navigate_back());
     assert!(matches!(state.overlay, Overlay::Profile(ProfileTab::Orders)));
     assert!(state.navigate_back());
@@ -196,4 +271,3 @@ fn multi_level_back_stack_and_haptic_default() {
     // At root Home nothing left to pop
     assert!(!state.navigate_back());
 }
-

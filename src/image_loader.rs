@@ -17,9 +17,9 @@ use crate::formatters::fnv1a_64;
 use crate::storage::cache_dir;
 
 const WORKER_THREADS: usize = 8;
-const MAX_L1_TEXTURES: usize = 160;
+const MAX_L1_TEXTURES: usize = 180;
 const MAX_DOWNLOAD_BYTES: u64 = 6 * 1024 * 1024;
-const PREFETCH_MAX_DIM: u32 = 512;
+const PREFETCH_MAX_DIM: u32 = 800;
 
 #[derive(Clone, Debug)]
 struct ImageRequest {

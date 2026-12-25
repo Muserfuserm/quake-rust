@@ -179,6 +179,180 @@ pub fn paint_cached_image(
     }
 }
 
+/// Flowing chromatic northern-lights ribbons visible in Aurora mode (completely skipped in Default!).
+pub fn paint_aurora_ribbons(painter: &Painter, rect: Rect, time: f64, alpha_scale: f32) {
+    let t = time as f32;
+    let ribbons = [
+        (0.28f32, 0.14f32, 1.0f32, Color32::from_rgb(0, 229, 195), 0.24f32),
+        (0.52f32, 0.18f32, -0.78f32, Color32::from_rgb(139, 92, 246), 0.22f32),
+        (0.74f32, 0.15f32, 0.62f32, Color32::from_rgb(56, 189, 248), 0.20f32),
+    ];
+    let clipped = painter.with_clip_rect(rect);
+    let segs = 18;
+    for (y_frac, h_frac, speed, col, base_a) in ribbons {
+        let mut mesh = Mesh::default();
+        let half_h = rect.height() * h_frac;
+        let peak_a = (255.0 * base_a * alpha_scale).clamp(0.0, 95.0) as u8;
+        let edge_c = Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), 0);
+        for i in 0..=segs {
+            let u = i as f32 / segs as f32;
+            let x = rect.left() + u * rect.width();
+            let wave = (u * 5.2 + t * speed * 0.85).sin() * half_h * 0.65
+                + (u * 2.8 - t * speed * 0.55).cos() * half_h * 0.45;
+            let env = (u * std::f32::consts::PI).sin().max(0.0);
+            let cy = rect.top() + rect.height() * y_frac + wave;
+            let mid_c = Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), ((peak_a as f32) * (0.45 + 0.55 * env)) as u8);
+            mesh.colored_vertex(pos2(x, cy - half_h), edge_c);
+            mesh.colored_vertex(pos2(x, cy), mid_c);
+            mesh.colored_vertex(pos2(x, cy + half_h), edge_c);
+            if i > 0 {
+                let b = (i * 3) as u32;
+                mesh.add_triangle(b - 3, b - 2, b + 1);
+                mesh.add_triangle(b - 3, b + 1, b);
+                mesh.add_triangle(b - 2, b - 1, b + 2);
+                mesh.add_triangle(b - 2, b + 2, b + 1);
+            }
+        }
+        clipped.add(Shape::mesh(mesh));
+    }
+}
+
+/// Gentle drifting glowing motes & starlight twinkles visible in Aurora mode.
+pub fn paint_aurora_particles(painter: &Painter, rect: Rect, time: f64, count: usize, alpha_scale: f32) {
+    let t = time as f32;
+    let clipped = painter.with_clip_rect(rect);
+    let cols = [
+        Color32::from_rgb(0, 245, 212),
+        Color32::from_rgb(196, 181, 253),
+        Color32::from_rgb(125, 211, 252),
+        Color32::from_rgb(255, 255, 255),
+    ];
+    for i in 0..count {
+        let fi = i as f32;
+        let rx = ((fi * 0.618_034 + 0.17) % 1.0 + 1.0) % 1.0;
+        let spd = 0.035 + (fi % 5.0) * 0.012;
+        let ry = 1.0 - (((t * spd + fi * 0.27) % 1.0 + 1.0) % 1.0);
+        let sway = (t * 0.9 + fi * 1.7).sin() * 14.0;
+        let px = rect.left() + rx * rect.width() + sway;
+        let py = rect.top() + ry * rect.height();
+        let tw = 0.35 + 0.65 * (0.5 + 0.5 * (t * (1.8 + (fi % 3.0) * 0.6) + fi * 2.1).sin());
+        let a = (150.0 * tw * alpha_scale).clamp(0.0, 200.0) as u8;
+        let col = cols[i % cols.len()];
+        let r = 1.6 + (fi % 3.0) * 0.95;
+        clipped.circle_filled(pos2(px, py), r * 2.3, alpha(col, a / 4));
+        clipped.circle_filled(pos2(px, py), r, alpha(col, a));
+    }
+}
+
+/// Crisp diagonal specular light shimmer sweep across buttons, active pills, or cards.
+pub fn paint_shimmer_sweep(painter: &Painter, rect: Rect, rounding: f32, phase: f32, strength: f32) {
+    let p = phase.clamp(0.0, 1.0);
+    let band_w = rect.width() * 0.34;
+    let cx = rect.left() - band_w + p * (rect.width() + band_w * 2.4);
+    let a = ((1.0 - (p - 0.5).abs() * 2.0).max(0.0) * 68.0 * strength).clamp(0.0, 96.0) as u8;
+    if a == 0 {
+        return;
+    }
+    let slant = rect.height() * 0.42;
+    let pts = vec![
+        pos2(cx - band_w * 0.5 + slant, rect.top()),
+        pos2(cx + band_w * 0.5 + slant, rect.top()),
+        pos2(cx + band_w * 0.5 - slant, rect.bottom()),
+        pos2(cx - band_w * 0.5 - slant, rect.bottom()),
+    ];
+    let _ = rounding;
+    painter.with_clip_rect(rect).add(Shape::convex_polygon(
+        pts,
+        Color32::from_rgba_unmultiplied(255, 255, 255, a),
+        Stroke::NONE,
+    ));
+}
+
+/// Breathing luminous outer aura border for Aurora active pills, FAB, and hero CTAs.
+pub fn paint_glow_border(painter: &Painter, rect: Rect, rounding: f32, color: Color32, wave: f32) {
+    let cr = CornerRadius::same(rounding as u8);
+    let glow_a = (38.0 + wave * 64.0).clamp(0.0, 120.0) as u8;
+    painter.rect_stroke(rect.expand(2.5), cr, Stroke::new(3.5, alpha(color, glow_a / 2)), egui::StrokeKind::Outside);
+    painter.rect_stroke(rect.expand(1.0), cr, Stroke::new(1.5, alpha(color, glow_a)), egui::StrokeKind::Outside);
+}
+
+/// Draws a cover-cropped cached hero image with optional horizontal slide offset & Ken Burns drift.
+#[allow(clippy::too_many_arguments)]
+pub fn paint_hero_image(
+    ui: &Ui,
+    loader: &mut ImageLoader,
+    url: &str,
+    rect: Rect,
+    tint_alpha: u8,
+    max_dim: u32,
+    fallback_bg: Color32,
+    zoom: f32,
+    fx: f32,
+    fy: f32,
+    dx_offset: f32,
+) -> bool {
+    let painter = ui.painter().with_clip_rect(rect);
+    if fallback_bg.a() > 0 {
+        painter.rect_filled(rect, CornerRadius::ZERO, fallback_bg);
+    }
+    if let Some((tex_id, (tw, th), fade)) = loader.get_or_request(url, max_dim, ui.ctx()) {
+        let img_aspect = (tw / th.max(1.0)).max(0.01);
+        let rect_aspect = (rect.width() / rect.height().max(1.0)).max(0.01);
+        let (base_u0, base_v0, base_uw, base_vh) = if img_aspect > rect_aspect {
+            let vw = rect_aspect / img_aspect;
+            ((1.0 - vw) * 0.5, 0.0, vw, 1.0)
+        } else {
+            let vh = img_aspect / rect_aspect;
+            (0.0, (1.0 - vh) * 0.5, 1.0, vh)
+        };
+        let z = zoom.max(1.0);
+        let uv = if z <= 1.001 {
+            egui::Rect::from_min_max(pos2(base_u0, base_v0), pos2(base_u0 + base_uw, base_v0 + base_vh))
+        } else {
+            let win_w = base_uw / z;
+            let win_h = base_vh / z;
+            let cx = base_u0 + base_uw * fx.clamp(0.0, 1.0);
+            let cy = base_v0 + base_vh * fy.clamp(0.0, 1.0);
+            let max_u0 = (base_u0 + base_uw - win_w).max(base_u0);
+            let max_v0 = (base_v0 + base_vh - win_h).max(base_v0);
+            let u0 = (cx - win_w * 0.5).clamp(base_u0, max_u0);
+            let v0 = (cy - win_h * 0.5).clamp(base_v0, max_v0);
+            egui::Rect::from_min_max(pos2(u0, v0), pos2(u0 + win_w, v0 + win_h))
+        };
+        let draw_r = rect.translate(vec2(dx_offset, 0.0));
+        let final_alpha = ((tint_alpha as f32) * fade).clamp(0.0, 255.0) as u8;
+        let tint = Color32::from_rgba_unmultiplied(255, 255, 255, final_alpha);
+        painter.add(egui::epaint::RectShape::filled(draw_r, CornerRadius::ZERO, tint).with_texture(tex_id, uv));
+        true
+    } else {
+        if fallback_bg.a() > 0 {
+            let t = ui.input(|i| i.time) as f32;
+            let p = (t * 0.9) % 1.0;
+            paint_shimmer_sweep(&painter, rect, 0.0, p, 0.6);
+        }
+        false
+    }
+}
+
+/// Official FSSAI Veg (green circle) / Non-Veg (brown triangle/circle) mark.
+pub fn paint_fssai_symbol(ui: &mut Ui, is_veg: bool, size: f32) {
+    let (r, _) = ui.allocate_exact_size(vec2(size, size), Sense::hover());
+    let col = if is_veg {
+        Color32::from_rgb(22, 163, 74)
+    } else {
+        Color32::from_rgb(146, 64, 14)
+    };
+    ui.painter().rect_stroke(r, CornerRadius::same(3), Stroke::new(1.8, col), egui::StrokeKind::Inside);
+    if is_veg {
+        ui.painter().circle_filled(r.center(), size * 0.28, col);
+    } else {
+        let s = size * 0.29;
+        let c = r.center();
+        let tri = vec![pos2(c.x, c.y - s), pos2(c.x + s, c.y + s * 0.85), pos2(c.x - s, c.y + s * 0.85)];
+        ui.painter().add(Shape::convex_polygon(tri, col, Stroke::NONE));
+    }
+}
+
 /// Draws one deterministic studio camera angle (`GalleryShot`) from the same verified cached
 /// texture — zero extra network fetches and guaranteed visual continuity across gallery shots.
 #[allow(clippy::too_many_arguments)]
@@ -590,15 +764,40 @@ pub fn metric_tile(ui: &mut Ui, width: f32, icon: Icon, color: Color32, value: &
 }
 
 pub fn toast_overlay(ui: &Ui, full_rect: Rect, lang: crate::data::Language, title: &str, message: &str, is_error: bool) {
+    toast_overlay_animated(ui, full_rect, lang, title, message, is_error, None);
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn toast_overlay_animated(
+    ui: &Ui,
+    full_rect: Rect,
+    lang: crate::data::Language,
+    title: &str,
+    message: &str,
+    is_error: bool,
+    elapsed_frac: Option<f32>,
+) {
     let title = crate::lang_packs::tx(lang, title);
     let message = crate::lang_packs::tx(lang, message);
     let painter = ui.painter();
     let w = (full_rect.width() - 32.0).min(380.0);
     let top_in = safe_top(ui);
-    let box_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.top() + top_in + 50.0), vec2(w, 60.0));
+    let drop_y = elapsed_frac
+        .map(|f| {
+            let enter = (f / 0.08).clamp(0.0, 1.0);
+            let eased = 1.0 - (1.0 - enter).powi(3);
+            (1.0 - eased) * -28.0
+        })
+        .unwrap_or(0.0);
+    let box_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.top() + top_in + 50.0 + drop_y), vec2(w, 60.0));
     let accent = if is_error { Color32::from_rgb(244, 67, 54) } else { Color32::from_rgb(76, 175, 80) };
-    painter.rect_filled(box_rect, CornerRadius::same(14), Color32::from_rgba_unmultiplied(24, 24, 24, 242));
+    painter.rect_filled(box_rect, CornerRadius::same(14), Color32::from_rgba_unmultiplied(24, 24, 24, 244));
     painter.rect_stroke(box_rect, CornerRadius::same(14), Stroke::new(1.5, accent), egui::StrokeKind::Inside);
+    if let Some(f) = elapsed_frac {
+        let rem = (1.0 - f).clamp(0.0, 1.0);
+        let bar_r = Rect::from_min_size(pos2(box_rect.left() + 10.0, box_rect.bottom() - 4.0), vec2((box_rect.width() - 20.0) * rem, 3.0));
+        painter.rect_filled(bar_r, CornerRadius::same(2), accent);
+    }
     let ic_pos = pos2(box_rect.left() + 24.0, box_rect.center().y);
     paint_icon(painter, if is_error { Icon::Warning } else { Icon::CheckCircle }, ic_pos, 22.0, accent);
     painter.text(

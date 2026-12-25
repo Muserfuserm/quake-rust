@@ -1,15 +1,14 @@
 use crate::data::{PRODUCTS, Product};
-use crate::formatters::iso_date_plus_days;
+use crate::formatters::format_inr;
 use crate::nutrition::product_details_data;
 
 /// Clean local AI assistant grounded in the static product catalog
 /// (replaces hardcoded legacy `app-apis` calls with zero runtime crash risk).
 pub fn product_summary(product: &Product) -> String {
     let info = product_details_data(product);
-    let expiry = iso_date_plus_days(product.category.expiry_days());
     format!(
-        "**PRICE:** ₹{} ({} off applied at cart if discounted)\n**SOURCE:** {}\n**VOLUME:** {}\n**STORAGE:** {}\n**EXPIRY:** {}\n\n**NUTRITIONAL BREAKDOWN:**\n*Calories:* {} kcal\n*Protein:* {}g\n*Carbs:* {}g\n*Fat:* {}g\n*Fiber:* {}g\n\n**DESCRIPTION:** *{}*",
-        product.discounted_price(),
+        "**PRICE:** {} ({} off applied at cart if discounted)\n**SOURCE:** {}\n**VOLUME:** {}\n**STORAGE:** {}\n**EXPIRY:** {} ({} days)\n\n**NUTRITIONAL BREAKDOWN (per 100g):**\n*Calories:* {} kcal\n*Protein:* {}g\n*Carbs:* {}g\n*Fat:* {}g\n*Fiber:* {}g\n\n**DESCRIPTION:** *{}*",
+        format_inr(product.discounted_price()),
         if product.discount_percent() > 0 {
             format!("{}%", product.discount_percent())
         } else {
@@ -18,7 +17,8 @@ pub fn product_summary(product: &Product) -> String {
         product.origin,
         product.volume,
         product.storage,
-        expiry,
+        info.expiry_date,
+        info.expiry_days,
         info.nutrition.calories,
         info.nutrition.protein,
         info.nutrition.carbs,
@@ -31,11 +31,10 @@ pub fn product_summary(product: &Product) -> String {
 pub fn answer_product_question(product: &Product, question: &str) -> String {
     let q = question.to_ascii_lowercase();
     let info = product_details_data(product);
-    let expiry = iso_date_plus_days(product.category.expiry_days());
     if q.contains("store") || q.contains("keep") || q.contains("fridge") || q.contains("temp") {
         format!(
-            "{} storage guide: {}. Estimated expiry: {}.",
-            product.name, product.storage, expiry
+            "{} storage guide: {}. {}. Estimated expiry: {} ({} days).",
+            product.name, product.storage, info.best_consumed, info.expiry_date, info.expiry_days
         )
     } else if q.contains("origin") || q.contains("where") || q.contains("from") || q.contains("country") {
         format!(
@@ -45,19 +44,19 @@ pub fn answer_product_question(product: &Product, question: &str) -> String {
     } else if q.contains("price") || q.contains("cost") || q.contains("how much") || q.contains("discount") {
         if product.discount_percent() > 0 {
             format!(
-                "{} is ₹{} ({}% off from ₹{}) for {}.",
+                "{} is {} ({}% off from {}) for {}.",
                 product.name,
-                product.discounted_price(),
+                format_inr(product.discounted_price()),
                 product.discount_percent(),
-                product.price,
+                format_inr(product.price),
                 product.volume
             )
         } else {
-            format!("{} is priced at ₹{} for {}.", product.name, product.price, product.volume)
+            format!("{} is priced at {} for {}.", product.name, format_inr(product.price), product.volume)
         }
     } else if q.contains("calor") || q.contains("protein") || q.contains("nutri") || q.contains("carb") || q.contains("fat") || q.contains("fiber") {
         format!(
-            "Per serving for {}: {} kcal, {}g protein, {}g carbs, {}g fat, {}g fiber.",
+            "Per 100g for {}: {} kcal, {}g protein, {}g carbs, {}g fat, {}g fiber.",
             product.name,
             info.nutrition.calories,
             info.nutrition.protein,
@@ -67,10 +66,10 @@ pub fn answer_product_question(product: &Product, question: &str) -> String {
         )
     } else {
         format!(
-            "{} ({}) — ₹{}, sourced from {}. {}",
+            "{} ({}) — {}, sourced from {}. {}",
             product.name,
             product.volume,
-            product.discounted_price(),
+            format_inr(product.discounted_price()),
             product.origin,
             product.description
         )

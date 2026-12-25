@@ -248,8 +248,8 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             ow,
                             Icon::Flash,
                             crate::lang_packs::tx(state.data.selected_language, "Default"),
-                            crate::lang_packs::tx(state.data.selected_language, "Clean and simple animations"),
-                            &[crate::lang_packs::tx(state.data.selected_language, "Smooth transitions"), crate::lang_packs::tx(state.data.selected_language, "Optimized speed")],
+                            crate::lang_packs::tx(state.data.selected_language, "Instant, static, zero ambient"),
+                            &[crate::lang_packs::tx(state.data.selected_language, "No ribbons or shimmer"), crate::lang_packs::tx(state.data.selected_language, "Classic snappy swaps")],
                             state.data.selected_animation == AnimationStyle::Default,
                             palette,
                         ) {
@@ -262,8 +262,8 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             ow,
                             Icon::Prism,
                             crate::lang_packs::tx(state.data.selected_language, "Aurora"),
-                            crate::lang_packs::tx(state.data.selected_language, "Fluid and calm micro-motion"),
-                            &[crate::lang_packs::tx(state.data.selected_language, "540 toggleable QOL anims"), crate::lang_packs::tx(state.data.selected_language, "Zero dizzying motion")],
+                            crate::lang_packs::tx(state.data.selected_language, "1,000 ribbons, shimmers & springs"),
+                            &[crate::lang_packs::tx(state.data.selected_language, "Sky waves & particles"), crate::lang_packs::tx(state.data.selected_language, "Elastic press & sheen")],
                             state.data.selected_animation == AnimationStyle::Aurora,
                             palette,
                         ) {
@@ -295,7 +295,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                                 ui.vertical(|ui| {
                                     ui.label(bold_text(crate::lang_packs::tx(state.data.selected_language, "Customize Aurora Animations"), 13.5, palette.text));
                                     ui.label(
-                                        RichText::new(format!("{active_n} / {total_n} small QOL animations enabled"))
+                                        RichText::new(format!("{active_n} / {total_n} creative Aurora animations enabled"))
                                             .size(11.0)
                                             .color(palette.text_subtle),
                                     );
@@ -312,6 +312,43 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                         state.haptic(HapticEvent::Medium);
                         state.open_overlay(Overlay::AuroraSettings);
                     }
+                });
+            ui.add_space(12.0);
+
+            // Sticky Product Bottom Bar toggle (OFF by default per user preference)
+            egui::Frame::new()
+                .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 15) } else { Color32::from_rgb(245, 245, 245) })
+                .corner_radius(20.0)
+                .inner_margin(14.0)
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        let (ir, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
+                        ui.painter().circle_filled(ir.center(), 15.0, palette.accent_tint20);
+                        paint_icon(ui.painter(), Icon::Cart, ir.center(), 16.0, palette.accent);
+                        ui.vertical(|ui| {
+                            ui.label(bold_text("Sticky Product Bottom Bar", 14.5, palette.text_strong));
+                            ui.label(
+                                RichText::new("Pin price & Add to Cart when scrolling long product pages")
+                                    .size(11.0)
+                                    .color(palette.text_subtle),
+                            );
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let sw = toggle_switch(
+                                ui,
+                                state.data.sticky_product_bar,
+                                palette.accent,
+                                if palette.is_dark { Color32::from_rgb(56, 56, 62) } else { Color32::from_rgb(214, 218, 224) },
+                                true,
+                            );
+                            if sw.clicked() {
+                                state.haptic(HapticEvent::Selection);
+                                state.data.sticky_product_bar = !state.data.sticky_product_bar;
+                                state.persist();
+                            }
+                        });
+                    });
                 });
             ui.add_space(8.0);
         });
@@ -905,14 +942,24 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
     ui.painter().rect_filled(full, CornerRadius::ZERO, bg);
 
     // Continuous aurora gradient header flowing seamlessly from y=0 behind the status bar
-    let grad_h = top_in + 220.0;
+    let grad_h = top_in + 260.0;
+    let sky_r = Rect::from_min_size(full.min, vec2(full.width(), grad_h));
     paint_vertical_gradient_3(
         ui.painter(),
-        Rect::from_min_size(full.min, vec2(full.width(), grad_h)),
+        sky_r,
         Color32::from_rgb(17, 24, 58),
         Color32::from_rgb(20, 90, 118),
         bg,
     );
+    if state.data.selected_animation == AnimationStyle::Aurora {
+        let acfg_sky = state.data.aurora_config.clone();
+        if acfg_sky.is_enabled(crate::animations::ids::RIBBON_AURORA_UI) {
+            crate::ui::widgets::paint_aurora_ribbons(ui.painter(), sky_r, state.aurora.now(), 1.0 * acfg_sky.intensity.motion_scale());
+        }
+        if acfg_sky.is_enabled(crate::animations::ids::PARTICLES_AURORA_UI) {
+            crate::ui::widgets::paint_aurora_particles(ui.painter(), sky_r, state.aurora.now(), 22, 1.0 * acfg_sky.intensity.motion_scale());
+        }
+    }
 
     let (back, _) = screen_header(ui, tr(state.data.selected_language).aurora_header, Color32::TRANSPARENT, Color32::WHITE, None, None);
     if back {
@@ -975,13 +1022,13 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                     });
                     ui.add_space(4.0);
                     ui.label(
-                        RichText::new(crate::lang_packs::tx(state.data.selected_language, "Calm, subtle micro-motion tuned to avoid eye fatigue. Toggle entire groups or individual animations below."))
+                        RichText::new(crate::lang_packs::tx(state.data.selected_language, "Flowing sky ribbons, diagonal shimmers, drifting sparkles & elastic springs. Toggle any group or animation below."))
                             .size(12.0)
                             .color(Color32::from_rgba_unmultiplied(226, 232, 240, 220)),
                     );
                     ui.add_space(12.0);
 
-                    // Quick presets: All On | Calm QOL | Minimal | All Off
+                    // Quick presets: All On | Showcase | Minimal | All Off
                     let pw = ((ui.available_width() - 18.0) / 4.0).max(60.0);
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
@@ -1008,7 +1055,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                     });
                     ui.add_space(10.0);
 
-                    // Motion strength selector: Calm | Balanced | Crisp
+                    // Motion strength selector: Calm | Balanced | Vivid
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(crate::lang_packs::tx(state.data.selected_language, "Strength:")).size(11.5).color(Color32::from_rgb(186, 230, 253)));
                         ui.add_space(4.0);
@@ -1041,7 +1088,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
 
             ui.add_space(12.0);
 
-            // Search bar across all 540 animations
+            // Search bar across all 1,000 animations
             egui::Frame::new()
                 .fill(palette.surface)
                 .corner_radius(14.0)
@@ -1055,7 +1102,7 @@ pub fn render_aurora_settings(ui: &mut Ui, state: &mut AppState, palette: &Palet
                         ui.add(
                             egui::TextEdit::singleline(&mut state.aurora_search)
                                 .frame(egui::Frame::NONE)
-                                .hint_text(crate::lang_packs::tx(state.data.selected_language, "Search 540 animations (press, toast, hero)..."))
+                                .hint_text(format!("Search {total_n} animations (ribbon, shimmer, spring)..."))
                                 .text_color(palette.text)
                                 .desired_width((ui.available_width() - 26.0).max(120.0)),
                         );

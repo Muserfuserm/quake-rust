@@ -448,6 +448,8 @@ pub struct PersistedData {
     pub haptic_strength: crate::platform::HapticStrength,
     #[serde(default)]
     pub aurora_config: crate::animations::AuroraConfig,
+    #[serde(default)]
+    pub sticky_product_bar: bool,
 }
 
 impl Default for PersistedData {
@@ -476,6 +478,7 @@ impl Default for PersistedData {
             device_id: String::new(),
             haptic_strength: crate::platform::HapticStrength::Medium,
             aurora_config: crate::animations::AuroraConfig::default(),
+            sticky_product_bar: false,
         }
     }
 }

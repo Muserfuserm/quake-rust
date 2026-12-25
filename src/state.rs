@@ -117,7 +117,7 @@ pub struct AppState {
     pub swipe_back_armed: bool,
     pub sheet_drag_y: f32,
 
-    // Aurora 540 micro-animation engine & settings UI state
+    // Aurora 1,000 micro-animation engine & settings UI state
     pub aurora: crate::animations::AuroraEngine,
     pub aurora_search: String,
     pub aurora_expanded_group: Option<crate::animations::AuroraGroup>,
@@ -130,6 +130,13 @@ pub struct AppState {
     pub banner_index: usize,
     pub details_image_index: usize,
     pub details_prev_image_index: usize,
+    pub details_variant_idx: usize,
+    pub details_qty: u32,
+    pub details_nutrition_basis: crate::nutrition::NutritionBasis,
+    pub details_subscribe: bool,
+    pub details_subscribe_freq: usize,
+    pub details_scroll_y: f32,
+    pub details_pending_scroll_y: Option<f32>,
     pub expanded_ai_product: Option<&'static str>,
     pub product_chats: HashMap<&'static str, Vec<ChatMessage>>,
     pub product_chat_input: String,
@@ -221,6 +228,13 @@ impl AppState {
             banner_index: 0,
             details_image_index: 0,
             details_prev_image_index: 0,
+            details_variant_idx: 1,
+            details_qty: 1,
+            details_nutrition_basis: crate::nutrition::NutritionBasis::Per100g,
+            details_subscribe: false,
+            details_subscribe_freq: 0,
+            details_scroll_y: 0.0,
+            details_pending_scroll_y: None,
             expanded_ai_product: None,
             product_chats: HashMap::new(),
             product_chat_input: String::new(),
@@ -301,6 +315,12 @@ impl AppState {
         if matches!(next, Overlay::ProductDetails(_)) {
             self.details_image_index = 0;
             self.details_prev_image_index = 0;
+            self.details_variant_idx = 1; // Matches the product's default pack size (index 1 in build_variants)
+            self.details_qty = 1;
+            self.details_nutrition_basis = crate::nutrition::NutritionBasis::Per100g;
+            self.details_subscribe = false;
+            self.details_subscribe_freq = 0;
+            self.details_scroll_y = 0.0;
         }
         if matches!(next, Overlay::TradeQwik(_)) {
             self.trade_amount.clear();
@@ -388,7 +408,7 @@ impl AppState {
             self.show_toast("Cart", format!("Removed {}", p.name), false);
         } else {
             self.data.cart.push(CartItem::from_product(p, 1));
-            self.show_toast("Added to Cart", format!("{} — ₹{}", p.name, p.discounted_price()), false);
+            self.show_toast("Added to Cart", format!("{} — {}", p.name, crate::formatters::format_inr(p.discounted_price())), false);
         }
         self.persist();
     }
@@ -399,7 +419,30 @@ impl AppState {
         } else {
             self.data.cart.push(CartItem::from_product(p, 1));
         }
-        self.show_toast("Added to Cart", format!("{} (₹{})", p.name, p.discounted_price()), false);
+        self.show_toast("Added to Cart", format!("{} ({})", p.name, crate::formatters::format_inr(p.discounted_price())), false);
+        self.persist();
+    }
+
+    pub fn add_variant_to_cart(&mut self, p: &Product, variant_label: &str, unit_price: u32, qty: u32, sub_label: Option<&str>) {
+        let vol = match sub_label {
+            Some(freq) => format!("{variant_label} • Sub {freq}"),
+            None => variant_label.to_owned(),
+        };
+        let qty = qty.max(1);
+        if let Some(item) = self.data.cart.iter_mut().find(|i| i.product_id == p.id && i.volume == vol) {
+            item.quantity += qty;
+        } else {
+            let mut item = CartItem::from_product(p, qty);
+            item.volume = vol;
+            item.unit_price = unit_price;
+            self.data.cart.push(item);
+        }
+        let total = unit_price.saturating_mul(qty);
+        self.show_toast(
+            if sub_label.is_some() { "Subscription Added" } else { "Added to Cart" },
+            format!("{qty}× {} ({}) — {}", p.name, variant_label, crate::formatters::format_inr(total)),
+            false,
+        );
         self.persist();
     }
 

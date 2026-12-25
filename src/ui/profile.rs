@@ -325,7 +325,7 @@ fn render_orders_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader
                         ui.horizontal(|ui| {
                             let (wr, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
                             paint_icon(ui.painter(), Icon::Wallet, wr.center(), 18.0, palette.accent);
-                            ui.label(bold_text(format!("₹{}", order.total), 18.0, palette.accent));
+                            ui.label(bold_text(crate::formatters::format_inr(order.total), 18.0, palette.accent));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 egui::Frame::new().fill(palette.accent).corner_radius(12.0).inner_margin(egui::Margin::symmetric(12, 6)).show(ui, |ui| {
                                     ui.horizontal(|ui| {
@@ -379,7 +379,7 @@ fn render_wishlist_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                     egui::Frame::new().inner_margin(14.0).show(ui, |ui| {
                         ui.label(bold_text(crate::lang_packs::prod_name(state.data.selected_language, p), 18.0, palette.text));
                         ui.add_space(4.0);
-                        ui.label(bold_text(format!("₹{}", p.discounted_price()), 16.0, palette.accent));
+                        ui.label(bold_text(crate::formatters::format_inr(p.discounted_price()), 16.0, palette.accent));
                         ui.add_space(12.0);
                         let bw = ((ui.available_width() - 10.0) * 0.5).max(100.0);
                         ui.horizontal(|ui| {

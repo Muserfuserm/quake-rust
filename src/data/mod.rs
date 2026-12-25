@@ -3,9 +3,11 @@ use std::sync::OnceLock;
 
 pub mod catalog;
 pub mod constants;
+pub mod product_gallery;
 pub mod types;
 
 pub use catalog::PRODUCTS;
+pub use product_gallery::{complementary_products, distinct_gallery_urls};
 pub use types::*;
 
 static PRODUCT_INDEX: OnceLock<HashMap<&'static str, &'static Product>> = OnceLock::new();

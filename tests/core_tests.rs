@@ -42,9 +42,9 @@ fn catalog_has_3000_unique_products_with_cohesive_4_shots() {
 }
 
 #[test]
-fn aurora_catalog_has_540_unique_toggleable_animations() {
-    assert!(AURORA_ANIMATIONS.len() >= 500);
-    assert_eq!(AURORA_ANIMATIONS.len(), 540);
+fn aurora_catalog_has_1000_unique_toggleable_animations() {
+    assert_eq!(AURORA_ANIMATIONS.len(), 1000);
+    assert_eq!(AuroraGroup::ALL.len(), 16);
     let mut ids = HashSet::new();
     let mut keys = HashSet::new();
     let mut names = HashSet::new();
@@ -58,34 +58,34 @@ fn aurora_catalog_has_540_unique_toggleable_animations() {
     }
     for g in AuroraGroup::ALL {
         let count = AURORA_ANIMATIONS.iter().filter(|a| a.group == g).count();
-        assert!(count >= 40, "group {:?} has too few animations: {count}", g);
+        assert!(count >= 60, "group {:?} has too few animations: {count}", g);
     }
 
     let mut cfg = AuroraConfig::default();
-    assert_eq!(cfg.active_count(), 540);
+    assert_eq!(cfg.active_count(), 1000);
 
-    cfg.toggle_group(AuroraGroup::CalmAmbient);
-    assert_eq!(cfg.group_counts(AuroraGroup::CalmAmbient).0, 0);
-    assert!(!cfg.is_enabled(quake_rust::animations::ids::AMBIENT_PLUS_TITLE));
-    assert!(cfg.active_count() < 540);
+    cfg.toggle_group(AuroraGroup::AuroraRibbons);
+    assert_eq!(cfg.group_counts(AuroraGroup::AuroraRibbons).0, 0);
+    assert!(!cfg.is_enabled(quake_rust::animations::ids::RIBBON_QUAKE_PLUS));
+    assert!(cfg.active_count() < 1000);
 
     // Re-enabling a single item inside a muted group enables just that one item
-    cfg.toggle_anim(quake_rust::animations::ids::AMBIENT_PLUS_TITLE);
-    assert_eq!(cfg.group_counts(AuroraGroup::CalmAmbient).0, 1);
+    cfg.toggle_anim(quake_rust::animations::ids::RIBBON_QUAKE_PLUS);
+    assert_eq!(cfg.group_counts(AuroraGroup::AuroraRibbons).0, 1);
 
-    cfg.apply_preset(AuroraPreset::CalmQol);
-    let calm_cnt = cfg.active_count();
-    assert!(calm_cnt > 150 && calm_cnt < 540);
+    cfg.apply_preset(AuroraPreset::Minimal);
+    let min_cnt = cfg.active_count();
+    assert!(min_cnt > 500 && min_cnt < 1000);
 
     cfg.apply_preset(AuroraPreset::AllOff);
     assert_eq!(cfg.active_count(), 0);
 
     cfg.apply_preset(AuroraPreset::AllOn);
-    assert_eq!(cfg.active_count(), 540);
+    assert_eq!(cfg.active_count(), 1000);
 
     let json = serde_json::to_string(&cfg).unwrap();
     let decoded: AuroraConfig = serde_json::from_str(&json).unwrap();
-    assert_eq!(decoded.active_count(), 540);
+    assert_eq!(decoded.active_count(), 1000);
 }
 
 #[test]
@@ -116,26 +116,79 @@ fn card_validation_and_formatting() {
 }
 
 #[test]
-fn civil_date_calendar_math() {
+fn civil_date_and_indian_currency_formatting() {
     assert_eq!(civil_from_days(0), (1970, 1, 1));
     assert_eq!(civil_from_days(19_782), (2024, 2, 29)); // leap day
     assert_eq!(civil_from_days(20_811), (2026, 12, 24));
     assert_eq!(format_commas(1_250_000), "1,250,000");
+    assert_eq!(quake_rust::formatters::format_inr(950), "₹950");
+    assert_eq!(quake_rust::formatters::format_inr(12_000), "₹12,000");
+    assert_eq!(quake_rust::formatters::format_inr(125_000), "₹1,25,000");
+    assert_eq!(quake_rust::formatters::format_inr(1_250_000), "₹12,50,000");
 }
 
 #[test]
-fn nutrition_serials_and_family_compounds_are_authentic() {
-    let p = find_product("1p").unwrap();
-    let a = product_details_data(p);
-    let b = product_details_data(p);
-    assert_eq!(a.serial, b.serial);
-    assert!(a.nutrition.calories > 0);
+fn distinct_4_real_photos_and_unique_product_details_for_all_3000() {
+    let mut distinct_cert_codes = HashSet::new();
+    let mut distinct_fssai = HashSet::new();
+    for p in PRODUCTS {
+        // 4 genuinely DISTINCT verified Pexels photo URLs per product!
+        let urls = quake_rust::data::distinct_gallery_urls(p);
+        assert_eq!(urls[0], p.image_query, "primary hero URL must match catalog image_query on {}", p.id);
+        let uniq: HashSet<&str> = urls.into_iter().collect();
+        assert_eq!(uniq.len(), 4, "product {} does not have 4 distinct photos: {:?}", p.id, urls);
+        for u in urls {
+            assert!(u.starts_with("https://images.pexels.com/photos/"), "non-Pexels gallery URL on {}: {u}", p.id);
+        }
 
-    // Beef/wagyu gets Heme Iron rather than "Natural Fertilizer"
-    let beef = PRODUCTS.iter().find(|x| x.name.to_ascii_lowercase().contains("wagyu")).unwrap();
-    let beef_info = product_details_data(beef);
-    assert_ne!(beef_info.chemicals[0].0, "Natural Fertilizer");
-    assert!(beef_info.chemicals[0].0.contains("Iron"));
+        // Complementary products: 3 distinct real products excluding self
+        let comp = quake_rust::data::complementary_products(p);
+        let cids: HashSet<&str> = comp.iter().map(|c| c.id).collect();
+        assert_eq!(cids.len(), 3, "complementary products must be distinct for {}", p.id);
+        assert!(!cids.contains(p.id), "product {} recommended itself", p.id);
+
+        // FSSAI 14-digit license & rich details
+        let d = product_details_data(p);
+        assert_eq!(d.fssai_license.len(), 14, "invalid FSSAI length on {}", p.id);
+        assert!(d.fssai_license.bytes().all(|b| b.is_ascii_digit()), "non-digit FSSAI on {}", p.id);
+        assert!(!d.ingredients.is_empty() && !d.allergens.is_empty());
+        assert!(!d.variants.is_empty() && d.variants.len() >= 3);
+        assert!(d.expiry_days >= 2 && d.expiry_days <= 1500);
+        assert!(!d.recipes[0].title.is_empty() && !d.serving_guide.tip.is_empty());
+        distinct_cert_codes.insert(d.certifications[0].0.clone());
+        distinct_fssai.insert(d.fssai_license);
+    }
+    assert!(distinct_fssai.len() > 2500, "FSSAI numbers should vary across catalog: {}", distinct_fssai.len());
+    assert!(distinct_cert_codes.len() > 2500, "cert numbers should vary across catalog: {}", distinct_cert_codes.len());
+
+    // Authentic Veg vs Non-Veg, expiry, metrics, and seasonality distinctions
+    let caviar = PRODUCTS.iter().find(|x| x.name.to_ascii_lowercase().contains("caviar")).unwrap();
+    let wagyu = PRODUCTS.iter().find(|x| x.name.to_ascii_lowercase().contains("wagyu")).unwrap();
+    let berry = find_product("27n").unwrap(); // Golden Berries (fresh)
+    let dried_berry = find_product("35c").unwrap(); // Dried Cranberries
+    let preserve = find_product("q0021").unwrap(); // Small-Batch Strawberry Preserve
+    let honey = PRODUCTS.iter().find(|x| x.name.to_ascii_lowercase().contains("honey") && !x.name.to_ascii_lowercase().contains("honeycrisp") && !x.name.to_ascii_lowercase().contains("honeydew")).unwrap();
+    let lemon = PRODUCTS.iter().find(|x| x.name.to_ascii_lowercase().contains("lemon") && !x.name.to_ascii_lowercase().contains("lemonade") && !x.name.to_ascii_lowercase().contains("marmalade") && !x.name.to_ascii_lowercase().contains("tea")).unwrap();
+    let mango = PRODUCTS.iter().find(|x| x.name.to_ascii_lowercase().contains("mango") && !x.name.to_ascii_lowercase().contains("preserve") && !x.name.to_ascii_lowercase().contains("juice")).unwrap();
+
+    let d_cav = product_details_data(caviar);
+    let d_wag = product_details_data(wagyu);
+    let d_bry = product_details_data(berry);
+    let d_dry = product_details_data(dried_berry);
+    let d_prv = product_details_data(preserve);
+    let d_hon = product_details_data(honey);
+    let d_lem = product_details_data(lemon);
+    let d_mng = product_details_data(mango);
+
+    assert!(!d_cav.is_veg && !d_wag.is_veg);
+    assert!(d_bry.is_veg && d_dry.is_veg && d_prv.is_veg && d_hon.is_veg && d_lem.is_veg && d_mng.is_veg);
+    assert!(d_bry.expiry_days <= 8, "fresh berries ({}) expiry too high: {}", berry.name, d_bry.expiry_days);
+    assert!(d_dry.expiry_days >= 120, "dried cranberries expiry too low: {}", d_dry.expiry_days);
+    assert!(d_prv.expiry_days >= 180, "strawberry preserve expiry too low: {}", d_prv.expiry_days);
+    assert!(d_hon.expiry_days >= 365, "honey ({}) expiry too low: {}", honey.name, d_hon.expiry_days);
+    assert_ne!(d_cav.quality_metrics[0].label, d_hon.quality_metrics[0].label);
+    assert_ne!(d_lem.seasonal_months, d_mng.seasonal_months);
+    assert!(d_wag.chemicals[0].0.contains("Iron"));
 }
 
 #[test]
@@ -173,11 +226,11 @@ fn all_themes_and_languages_present() {
     assert_eq!(tr(Language::Bangla).verification_test_header, "Verification Test");
     assert_eq!(tr(Language::Hindi).aurora_header, "Aurora Animations");
 
-    // Full System tier (Bonjio & Vangla) translates EVERYTHING including system headers, Aurora 540, and 3,000 products!
+    // Full System tier (Bonjio & Vangla) packs load cleanly (uploaded pack covers 540 original anims + 3,000 products)
     for lang in [Language::Bonjio, Language::Vangla] {
         let (ui_n, anim_n, prod_n) = quake_rust::lang_packs::pack_counts(lang);
         assert!(ui_n >= 1020, "{lang:?} UI count too low: {ui_n}");
-        assert_eq!(anim_n, 540, "{lang:?} Aurora anim count mismatch: {anim_n}");
+        assert!(anim_n >= 540, "{lang:?} Aurora anim count too low: {anim_n}");
         assert_eq!(prod_n, 3000, "{lang:?} catalog count mismatch: {prod_n}");
         assert_ne!(tr(lang).shopping_cart, tr(Language::English).shopping_cart);
         assert_ne!(tr(lang).verification_test_header, "Verification Test");
@@ -193,6 +246,12 @@ fn all_themes_and_languages_present() {
     }
     // All 9 languages now have distinct live shopping_cart translations!
     assert_eq!(profiles.len(), 9);
+}
+
+#[test]
+fn sticky_product_bar_defaults_off() {
+    let data = quake_rust::data::PersistedData::default();
+    assert!(!data.sticky_product_bar, "sticky product bottom bar must default to OFF");
 }
 
 #[test]

@@ -87,8 +87,44 @@ pub fn format_qc(amount: i64) -> String {
     }
 }
 
+/// Formats numbers using the Indian numbering system (`12,000`, `1,25,000`, `12,50,000`).
+pub fn format_inr_commas(n: u64) -> String {
+    let s = n.to_string();
+    let len = s.len();
+    if len <= 3 {
+        return s;
+    }
+    let last3 = &s[len - 3..];
+    let rest = &s[..len - 3];
+    let mut out = String::with_capacity(len + len / 2);
+    let mut first_len = rest.len() % 2;
+    if first_len == 0 {
+        first_len = 2;
+    }
+    out.push_str(&rest[..first_len]);
+    let mut i = first_len;
+    while i < rest.len() {
+        out.push(',');
+        out.push_str(&rest[i..i + 2]);
+        i += 2;
+    }
+    out.push(',');
+    out.push_str(last3);
+    out
+}
+
 pub fn format_inr(amount: u32) -> String {
-    format!("₹{}", format_commas(amount as u64))
+    format!("₹{}", format_inr_commas(amount as u64))
+}
+
+pub fn format_unit_inr(unit_price: f32, unit: &str) -> String {
+    if unit_price >= 100.0 {
+        format!("₹{} / {unit}", format_inr_commas(unit_price.round() as u64))
+    } else if unit_price >= 1.0 {
+        format!("₹{unit_price:.2} / {unit}")
+    } else {
+        format!("₹{unit_price:.2} / {unit}")
+    }
 }
 
 pub fn relative_group(ts_secs: u64) -> &'static str {

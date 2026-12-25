@@ -2,7 +2,7 @@ use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Se
 
 use crate::data::PaymentMethod;
 use crate::data::constants::{CRYPTO_OPTIONS, DELIVERY_FEE};
-use crate::formatters::short_date_plus_days;
+use crate::formatters::{format_inr, short_date_plus_days};
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
 use crate::platform::HapticEvent;
@@ -134,7 +134,7 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                                     ui.vertical(|ui| {
                                         ui.set_width((card_w - 220.0).max(80.0));
                                         ui.label(bold_text(&item.name, 15.0, palette.text_strong));
-                                        ui.label(bold_text(format!("₹{}", item.unit_price), 14.0, palette.accent));
+                                        ui.label(bold_text(format_inr(item.unit_price), 14.0, palette.accent));
                                         ui.label(RichText::new(&item.volume).size(12.0).color(palette.text_subtle));
                                     });
                                 });
@@ -189,7 +189,7 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
         ui.horizontal(|ui| {
             ui.label(RichText::new("Subtotal").size(16.0).color(palette.text_muted));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(bold_text(format!("₹{}", state.cart_subtotal()), 24.0, palette.accent));
+                ui.label(bold_text(format_inr(state.cart_subtotal()), 24.0, palette.accent));
             });
         });
         ui.add_space(12.0);
@@ -254,7 +254,7 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                                             .show(ui, |ui| {
                                                 ui.label(RichText::new(format!("Qty: {}", item.quantity)).size(13.0).color(palette.text_muted));
                                             });
-                                        ui.label(bold_text(format!("₹{}", item.line_total()), 16.0, palette.accent));
+                                        ui.label(bold_text(format_inr(item.line_total()), 16.0, palette.accent));
                                     });
                                 });
                             });
@@ -558,7 +558,7 @@ pub fn render_order_details(
     paint_icon(ui.painter(), Icon::Share, sh_r.center(), 20.0, Color32::WHITE);
     if ui.interact(sh_r, ui.scope_id().with("od_share"), Sense::click()).clicked() {
         state.haptic(HapticEvent::Light);
-        ui.ctx().copy_text(format!("Order #{} — Total ₹{} ({} items)", order.id, order.total, order.items.len()));
+        ui.ctx().copy_text(format!("Order #{} — Total {} ({} items)", order.id, format_inr(order.total), order.items.len()));
         state.show_toast("Copied", "Order summary copied to clipboard.", false);
     }
 
@@ -635,7 +635,7 @@ pub fn render_order_details(
                                     ui.horizontal(|ui| {
                                         ui.label(RichText::new(format!("{}: {}", s.quantity, item.quantity)).size(14.0).color(palette.text_muted));
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                            ui.label(bold_text(format!("₹{}", item.line_total()), 16.0, palette.accent));
+                                            ui.label(bold_text(format_inr(item.line_total()), 16.0, palette.accent));
                                         });
                                     });
                                 });
@@ -649,12 +649,12 @@ pub fn render_order_details(
                     ui.set_width(ui.available_width());
                     ui.label(bold_text("Order Summary", 17.0, palette.text));
                     ui.add_space(8.0);
-                    total_row(ui, "Subtotal", &format!("₹{}", order.total.saturating_sub(DELIVERY_FEE)), palette.text_muted, palette.text, false);
-                    total_row(ui, "Delivery Fee", &format!("₹{DELIVERY_FEE}"), palette.text_muted, palette.text, false);
+                    total_row(ui, "Subtotal", &format_inr(order.total.saturating_sub(DELIVERY_FEE)), palette.text_muted, palette.text, false);
+                    total_row(ui, "Delivery Fee", &format_inr(DELIVERY_FEE), palette.text_muted, palette.text, false);
                     ui.add_space(6.0);
                     ui.separator();
                     ui.add_space(6.0);
-                    total_row(ui, "Total", &format!("₹{}", order.total), palette.text, palette.accent, true);
+                    total_row(ui, "Total", &format_inr(order.total), palette.text, palette.accent, true);
                 });
                 ui.add_space(36.0 + bot_in);
             });

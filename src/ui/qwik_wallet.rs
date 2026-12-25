@@ -42,6 +42,16 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                         Color32::from_rgba_unmultiplied(156, 39, 176, 13),
                         Color32::from_rgba_unmultiplied(63, 81, 181, 20),
                     );
+                    let acfg = state.data.aurora_config.clone();
+                    if state.aurora.is_active(&acfg, crate::animations::ids::GLOW_QWIK_CARD) {
+                        let gw = state.aurora.ambient_wave(&acfg, crate::animations::ids::GLOW_QWIK_CARD, 3.2, 0.0);
+                        crate::ui::widgets::paint_glow_border(ui.painter(), card_r, 28.0, Color32::from_rgb(0, 229, 195), gw * 0.9 * acfg.intensity.motion_scale().min(1.3));
+                    }
+                    if state.aurora.is_active(&acfg, crate::animations::ids::SHIMMER_CARD) {
+                        if let Some(ph) = state.aurora.shimmer_phase(&acfg, crate::animations::ids::SHIMMER_CARD, 4.2) {
+                            crate::ui::widgets::paint_shimmer_sweep(ui.painter(), card_r, 28.0, ph, 0.42 * acfg.intensity.motion_scale());
+                        }
+                    }
 
                     // Header row: flash badge + Qwik Balance + ellipsis btn
                     ui.horizontal(|ui| {
@@ -69,8 +79,10 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                     });
                     ui.add_space(2.0);
                     ui.horizontal(|ui| {
-                        let fiat = (state.data.qwik_balance as f64) * state.qwik_value;
-                        ui.label(RichText::new(format!("~ ₹{fiat:.2}")).size(16.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 178)));
+                        let fiat = ((state.data.qwik_balance as f64) * state.qwik_value).max(0.0);
+                        let fiat_whole = fiat.floor() as u64;
+                        let fiat_frac = ((fiat - fiat.floor()) * 100.0).round() as u64;
+                        ui.label(RichText::new(format!("~ ₹{}.{fiat_frac:02}", crate::formatters::format_inr_commas(fiat_whole))).size(16.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 178)));
                         ui.add_space(6.0);
                         let is_pos = state.qwik_change_pct >= 0.0;
                         let ch_c = if is_pos { GREEN } else { ORANGE };

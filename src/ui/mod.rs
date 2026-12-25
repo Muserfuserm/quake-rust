@@ -17,7 +17,7 @@ use egui::{FontData, FontDefinitions, FontFamily, Visuals};
 use crate::data::AppTab;
 use crate::image_loader::ImageLoader;
 use crate::state::{AppState, Overlay};
-use crate::ui::widgets::{render_success_overlay, toast_overlay};
+use crate::ui::widgets::render_success_overlay;
 
 pub struct QuakeApp {
     pub state: AppState,
@@ -243,25 +243,39 @@ impl eframe::App for QuakeApp {
                         AppTab::QuakePlus => {
                             // Continuous full-bleed blue -> black gradient from y=0 behind status bar & transparent header
                             ui.painter().rect_filled(full_rect, egui::CornerRadius::ZERO, egui::Color32::BLACK);
+                            let sky_r = egui::Rect::from_min_size(full_rect.min, egui::vec2(full_rect.width(), top_in + 420.0));
                             crate::ui::widgets::paint_vertical_gradient(
                                 ui.painter(),
-                                egui::Rect::from_min_size(full_rect.min, egui::vec2(full_rect.width(), top_in + 360.0)),
+                                sky_r,
                                 egui::Color32::from_rgb(33, 150, 243),
                                 egui::Color32::BLACK,
                             );
+                            if aurora_master && self.state.data.aurora_config.is_enabled(crate::animations::ids::RIBBON_QUAKE_PLUS) {
+                                crate::ui::widgets::paint_aurora_ribbons(ui.painter(), sky_r, t_now, 1.0 * aurora_intensity.motion_scale());
+                            }
+                            if aurora_master && self.state.data.aurora_config.is_enabled(crate::animations::ids::PARTICLES_PLUS) {
+                                crate::ui::widgets::paint_aurora_particles(ui.painter(), sky_r, t_now, 24, 1.0 * aurora_intensity.motion_scale());
+                            }
                             home::render_header_transparent(ui, &mut self.state, &mut self.loader, &palette);
                             quake_plus::render_quake_plus(ui, &mut self.state);
                         }
                         AppTab::Qwik => {
                             let bg = egui::Color32::from_rgb(18, 18, 18);
                             ui.painter().rect_filled(full_rect, egui::CornerRadius::ZERO, bg);
+                            let sky_r = egui::Rect::from_min_size(full_rect.min, egui::vec2(full_rect.width(), top_in + 420.0));
                             crate::ui::widgets::paint_vertical_gradient_3(
                                 ui.painter(),
-                                egui::Rect::from_min_size(full_rect.min, egui::vec2(full_rect.width(), top_in + 360.0)),
+                                sky_r,
                                 egui::Color32::from_rgb(139, 92, 246),
                                 egui::Color32::from_rgb(109, 40, 217),
                                 bg,
                             );
+                            if aurora_master && self.state.data.aurora_config.is_enabled(crate::animations::ids::RIBBON_QWIK_SKY) {
+                                crate::ui::widgets::paint_aurora_ribbons(ui.painter(), sky_r, t_now, 1.0 * aurora_intensity.motion_scale());
+                            }
+                            if aurora_master && self.state.data.aurora_config.is_enabled(crate::animations::ids::PARTICLES_QWIK) {
+                                crate::ui::widgets::paint_aurora_particles(ui.painter(), sky_r, t_now, 24, 1.0 * aurora_intensity.motion_scale());
+                            }
                             home::render_header_transparent(ui, &mut self.state, &mut self.loader, &palette);
                             qwik_wallet::render_qwik_wallet(ui, &mut self.state, &mut self.loader);
                         }
@@ -337,7 +351,17 @@ impl eframe::App for QuakeApp {
                     render_success_overlay(ui, full_rect, self.state.data.selected_language, &banner.title, &banner.subtitle);
                 }
                 if let Some(ref toast) = self.state.toast {
-                    toast_overlay(ui, full_rect, self.state.data.selected_language, &toast.title, &toast.message, toast.is_error);
+                    let frac = (aurora_master && self.state.data.aurora_config.is_enabled(crate::animations::ids::MODAL_TOAST_DRAIN))
+                        .then(|| (toast.created_at.elapsed().as_secs_f32() / 3.2).clamp(0.0, 1.0));
+                    crate::ui::widgets::toast_overlay_animated(
+                        ui,
+                        full_rect,
+                        self.state.data.selected_language,
+                        &toast.title,
+                        &toast.message,
+                        toast.is_error,
+                        frac,
+                    );
                 }
             });
 

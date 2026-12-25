@@ -102,10 +102,26 @@ fn main() -> eframe::Result<()> {
                 i += 1;
             }
             "--expand-aurora" => {
-                state.aurora_expanded_group = Some(quake_rust::animations::AuroraGroup::PressAndTap);
+                state.aurora_expanded_group = Some(quake_rust::animations::AuroraGroup::AuroraRibbons);
             }
             "--aurora-on" => {
                 state.data.selected_animation = quake_rust::data::AnimationStyle::Aurora;
+            }
+            "--anim" if i + 1 < args.len() => {
+                state.data.selected_animation = match args[i + 1].as_str() {
+                    "default" | "off" => quake_rust::data::AnimationStyle::Default,
+                    _ => quake_rust::data::AnimationStyle::Aurora,
+                };
+                i += 1;
+            }
+            "--sticky-bar" => {
+                state.data.sticky_product_bar = true;
+            }
+            "--scroll-details" if i + 1 < args.len() => {
+                if let Ok(y) = args[i + 1].parse::<f32>() {
+                    state.details_pending_scroll_y = Some(y);
+                }
+                i += 1;
             }
             "--lang" if i + 1 < args.len() => {
                 state.data.selected_language = match args[i + 1].as_str() {

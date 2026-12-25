@@ -155,7 +155,11 @@ pub fn render_trade_qwik(ui: &mut Ui, mode: TradeMode, state: &mut AppState) {
                 ui.add_space(6.0);
                 ui.painter().line_segment([pos2(ui.min_rect().left(), ui.cursor().top()), pos2(ui.min_rect().left() + ui.available_width(), ui.cursor().top())], Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 26)));
                 ui.add_space(6.0);
-                sum_line(ui, if mode == TradeMode::Buy { "Total" } else { "You Receive" }, &format!("₹{disp_amt}"), PURPLE);
+                let inr_disp = disp_amt
+                    .parse::<u64>()
+                    .map(|v| format!("₹{}", crate::formatters::format_inr_commas(v)))
+                    .unwrap_or_else(|_| format!("₹{disp_amt}"));
+                sum_line(ui, if mode == TradeMode::Buy { "Total" } else { "You Receive" }, &inr_disp, PURPLE);
             });
             ui.add_space(18.0);
 

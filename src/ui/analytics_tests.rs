@@ -357,6 +357,12 @@ pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
                         Some(_) => (ORANGE, Color32::from_rgb(216, 67, 21)),
                         None => (PURPLE, Color32::from_rgb(109, 40, 217)),
                     };
+                    let acfg = state.data.aurora_config.clone();
+                    if state.aurora.is_active(&acfg, crate::animations::ids::PARTICLES_VERIF) {
+                        crate::ui::widgets::paint_aurora_particles(ui.painter(), cr.expand(42.0), state.aurora.now(), 16, 0.9 * acfg.intensity.motion_scale());
+                        let gw = state.aurora.ambient_wave(&acfg, crate::animations::ids::GLOW_CTA, 2.4, 0.0);
+                        ui.painter().circle_stroke(cr.center(), 106.0 + gw * 8.0, Stroke::new(2.5, alpha(inner, (55.0 + gw * 90.0) as u8)));
+                    }
                     paint_radial_circle(ui.painter(), cr.center(), 100.0, inner, outer);
                     ui.painter().circle_stroke(cr.center(), 99.0, Stroke::new(2.0, inner));
                     let ic = match &state.verif_last_run {

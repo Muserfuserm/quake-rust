@@ -308,6 +308,13 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                             .min_size(vec2(80.0, 34.0)),
                     );
                     let _ = state.aurora.press_scale(&acfg, crate::animations::ids::PRESS_CAT_CHIP, 0xCA70 + ci as u64, resp.is_pointer_button_down_on());
+                    if selected && state.aurora.is_active(&acfg, crate::animations::ids::SHIMMER_ACTIVE_CHIP) {
+                        if let Some(ph) = state.aurora.shimmer_phase(&acfg, crate::animations::ids::SHIMMER_ACTIVE_CHIP, 2.8) {
+                            crate::ui::widgets::paint_shimmer_sweep(ui.painter(), resp.rect, 20.0, ph, 0.72 * acfg.intensity.motion_scale());
+                        }
+                        let gw = state.aurora.ambient_wave(&acfg, crate::animations::ids::GLOW_CTA, 2.4, 0.4);
+                        crate::ui::widgets::paint_glow_border(ui.painter(), resp.rect, 20.0, palette.accent, gw);
+                    }
                     if resp.clicked() {
                         state.haptic(crate::platform::HapticEvent::Selection);
                         state.data.selected_category = cat;
@@ -379,6 +386,12 @@ fn render_search_banner(
         Color32::from_rgba_unmultiplied(0, 0, 0, 55),
         Color32::from_rgba_unmultiplied(0, 0, 0, 90),
     );
+    let acfg = state.data.aurora_config.clone();
+    if state.aurora.is_active(&acfg, crate::animations::ids::RIBBON_BANNER) {
+        crate::ui::widgets::paint_aurora_ribbons(ui.painter(), rect, state.aurora.now(), 0.78 * acfg.intensity.motion_scale());
+        crate::ui::widgets::paint_aurora_particles(ui.painter(), rect, state.aurora.now(), 16, 0.85 * acfg.intensity.motion_scale());
+        let _ = state.aurora.ambient_wave(&acfg, crate::animations::ids::RIBBON_BANNER, 8.0, 0.0);
+    }
 
     // Tap top band to cycle banner images (no dots — matches SearchBanner.js!)
     let bg_tap = ui.interact(
@@ -460,7 +473,7 @@ fn render_search_banner(
                 let thumb = Rect::from_min_size(pos2(rr.left() + 6.0, rr.center().y - 20.0), vec2(40.0, 40.0));
                 paint_cached_image(ui, loader, &query_url(p.image_query, palette.is_dark), thumb, 8.0, 255, 160, palette.surface_elevated);
                 ui.painter().text(pos2(thumb.right() + 10.0, rr.center().y - 9.0), Align2::LEFT_CENTER, crate::lang_packs::prod_name(state.data.selected_language, p), bold_font(14.0), palette.text);
-                ui.painter().text(pos2(thumb.right() + 10.0, rr.center().y + 10.0), Align2::LEFT_CENTER, format!("₹{}", p.discounted_price()), bold_font(13.0), palette.accent);
+                ui.painter().text(pos2(thumb.right() + 10.0, rr.center().y + 10.0), Align2::LEFT_CENTER, crate::formatters::format_inr(p.discounted_price()), bold_font(13.0), palette.accent);
                 if i + 1 < dd_matches.len() {
                     ui.painter().line_segment([pos2(rr.left() + 6.0, rr.bottom()), pos2(rr.right() - 6.0, rr.bottom())], Stroke::new(1.0, palette.border));
                 }
@@ -524,38 +537,50 @@ fn render_product_card(
     let in_cart = state.is_in_cart(product.id);
     let (base_rect, resp) = ui.allocate_exact_size(vec2(card_w, 350.0), Sense::click());
     let slot = crate::formatters::fnv1a_64(product.id) ^ (row_idx as u64);
-    let reveal_t = state.aurora.reveal(&acfg, crate::animations::ids::REVEAL_FEED_CARD_FADE, slot, 230.0);
+    let reveal_t = state.aurora.reveal(&acfg, crate::animations::ids::REVEAL_FEED_CARD_FADE, slot, 360.0);
     let press_sc = state.aurora.press_scale(&acfg, crate::animations::ids::PRESS_PRODUCT_CARD, slot, resp.is_pointer_button_down_on());
     let hover_dy = state.aurora.hover_lift(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD, slot, resp.hovered());
     let rise_dy = if state.aurora.is_active(&acfg, crate::animations::ids::REVEAL_FEED_CARD_RISE) {
-        (1.0 - reveal_t) * 6.0 * acfg.intensity.motion_scale()
+        (1.0 - reveal_t) * 22.0 * acfg.intensity.motion_scale()
     } else {
         0.0
     };
+    let reveal_sc = 0.94 + 0.06 * reveal_t;
     let rect = Rect::from_center_size(
         base_rect.center() + vec2(0.0, rise_dy - hover_dy),
-        base_rect.size() * press_sc,
+        base_rect.size() * (press_sc * reveal_sc),
     );
     let img_url = query_url(product.image_query, palette.is_dark);
 
-    let shadow_alpha = ((if palette.is_dark { 95.0 } else { 40.0 }) * reveal_t + hover_dy * 7.0).clamp(0.0, 140.0) as u8;
+    let shadow_alpha = ((if palette.is_dark { 105.0 } else { 46.0 }) * reveal_t + hover_dy * 8.0).clamp(0.0, 155.0) as u8;
     ui.painter().rect_filled(
-        rect.translate(vec2(0.0, 6.0 + hover_dy * 0.8)),
+        rect.translate(vec2(0.0, 7.0 + hover_dy * 0.9)),
         CornerRadius::same(20),
         Color32::from_rgba_unmultiplied(0, 0, 0, shadow_alpha),
     );
-    let img_alpha = (255.0 * (0.45 + 0.55 * reveal_t)).clamp(0.0, 255.0) as u8;
+    let img_alpha = (255.0 * (0.25 + 0.75 * reveal_t)).clamp(0.0, 255.0) as u8;
     paint_cached_image(ui, loader, &img_url, rect, 20.0, img_alpha, 800, Color32::from_rgb(34, 34, 34));
 
+    if state.aurora.is_active(&acfg, crate::animations::ids::SHIMMER_CARD) {
+        let wave = state.aurora.shimmer_phase(&acfg, crate::animations::ids::SHIMMER_CARD, 4.6 + (row_idx as f64 % 3.0) * 0.8);
+        if let Some(ph) = wave {
+            crate::ui::widgets::paint_shimmer_sweep(ui.painter(), rect, 20.0, ph, 0.34 * acfg.intensity.motion_scale());
+        }
+    }
+
     let border_c = if state.data.selected_ui == UiStyle::Pro {
-        alpha(palette.accent, 130)
+        alpha(palette.accent, 145)
     } else if resp.hovered() && state.aurora.is_active(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD) {
-        alpha(palette.accent, 90)
+        alpha(palette.accent, 155)
     } else if palette.is_dark {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 26)
+        Color32::from_rgba_unmultiplied(255, 255, 255, 28)
     } else {
         Color32::from_rgba_unmultiplied(0, 0, 0, 26)
     };
+    if resp.hovered() && state.aurora.is_active(&acfg, crate::animations::ids::HOVER_PRODUCT_CARD) {
+        let w = state.aurora.ambient_wave(&acfg, crate::animations::ids::GLOW_CTA, 2.2, 0.0);
+        crate::ui::widgets::paint_glow_border(ui.painter(), rect, 20.0, palette.accent, w);
+    }
     ui.painter().rect_stroke(rect, CornerRadius::same(20), Stroke::new(1.0, border_c), egui::StrokeKind::Inside);
 
     let ov_rect = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 88.0), rect.max);
@@ -577,9 +602,9 @@ fn render_product_card(
         .text(pos2(ov_rect.left() + 15.0, ov_rect.top() + 26.0), Align2::LEFT_CENTER, crate::lang_packs::prod_name(state.data.selected_language, product), bold_font(19.0), Color32::WHITE);
 
     let price_label = if product.discount_percent() > 0 {
-        format!("₹{} ({}% off)", product.discounted_price(), product.discount_percent())
+        format!("{} ({}% off)", crate::formatters::format_inr(product.discounted_price()), product.discount_percent())
     } else {
-        format!("₹{}", product.price)
+        crate::formatters::format_inr(product.price)
     };
     ui.painter().text(pos2(ov_rect.left() + 15.0, ov_rect.top() + 58.0), Align2::LEFT_CENTER, price_label, FontId::proportional(16.0), Color32::WHITE);
 
@@ -768,15 +793,20 @@ pub fn render_bottom_bar(ui: &mut Ui, full_rect: Rect, state: &mut AppState, pal
     let active_gal = ui.painter().layout_no_wrap(active_lbl.to_owned(), bold_font(14.0), active_fg);
     let target_pw = (20.0 + 8.0 + active_gal.size().x + 28.0).clamp(74.0, slot_w - 4.0);
     let target_cx = bar_rect.left() + 10.0 + (active_idx as f32 + 0.5) * slot_w;
-    // Gliding Aurora pill moves smoothly across tab slots
-    let glide_cx = state.aurora.glide(&acfg, crate::animations::ids::NAV_PILL_GLIDE, 0x911D, target_cx, 210.0);
-    let glide_pw = state.aurora.glide(&acfg, crate::animations::ids::NAV_PILL_GLIDE, 0x911E, target_pw, 210.0);
+    // Elastic spring-gliding Aurora pill moves smoothly with rebound across tab slots
+    let glide_cx = state.aurora.spring_glide(&acfg, crate::animations::ids::NAV_PILL_GLIDE, 0x911D, target_cx);
+    let glide_pw = state.aurora.spring_glide(&acfg, crate::animations::ids::NAV_PILL_GLIDE, 0x911E, target_pw);
+    let pill_r = Rect::from_center_size(pos2(glide_cx, bar_rect.center().y), vec2(glide_pw, 40.0));
     let pill_bg = if is_dark_bar {
         Color32::from_rgba_unmultiplied(255, 255, 255, 26)
     } else {
         Color32::from_rgba_unmultiplied(0, 0, 0, 13)
     };
-    ui.painter().rect_filled(Rect::from_center_size(pos2(glide_cx, bar_rect.center().y), vec2(glide_pw, 40.0)), CornerRadius::same(16), pill_bg);
+    ui.painter().rect_filled(pill_r, CornerRadius::same(16), pill_bg);
+    if state.aurora.is_active(&acfg, crate::animations::ids::GLOW_NAV_PILL) {
+        let gw = state.aurora.ambient_wave(&acfg, crate::animations::ids::GLOW_NAV_PILL, 2.8, 0.0);
+        crate::ui::widgets::paint_glow_border(ui.painter(), pill_r, 16.0, active_fg, gw * 0.75 * acfg.intensity.motion_scale().min(1.4));
+    }
 
     for (i, (tab, label, icon, forced_accent)) in tabs.into_iter().enumerate() {
         let active = state.active_tab == tab;

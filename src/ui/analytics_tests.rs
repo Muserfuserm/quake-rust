@@ -4,10 +4,14 @@ use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Se
 
 use crate::data::constants::{GEO_NODE_DISTRIBUTION, TOKEN_DISTRIBUTION};
 use crate::formatters::time_from_secs;
+use crate::platform::HapticEvent;
 use crate::state::{AppState, GraphPeriod, GraphTab};
 use crate::theme::alpha;
 use crate::ui::icons::{Icon, paint_icon};
-use crate::ui::widgets::{bold_font, bold_text, paint_radial_circle, paint_vertical_gradient_3, screen_header};
+use crate::ui::widgets::{
+    bold_font, bold_text, paint_radial_circle, paint_vertical_gradient_3, safe_bottom, safe_top,
+    screen_header,
+};
 
 const BG_GRAPH: Color32 = Color32::from_rgb(10, 10, 10);
 const BG_DARK: Color32 = Color32::from_rgb(18, 18, 18);
@@ -22,28 +26,33 @@ const CYAN: Color32 = Color32::from_rgb(0, 188, 212);
 /// Exact JS QwikGraphScreen: #0A0A0A bg, rounded-bottom headerPanel, Overview/Analytics/Network tabs.
 pub fn render_qwik_graph(ui: &mut Ui, state: &mut AppState) {
     let full = ui.available_rect_before_wrap();
+    let top_in = safe_top(ui);
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, BG_GRAPH);
 
-    // Header panel with rounded bottom corners
-    let (hdr_panel, _) = ui.allocate_exact_size(vec2(full.width(), 126.0), Sense::hover());
+    // Header panel with rounded bottom corners cleared below status bar
+    let (hdr_panel, _) = ui.allocate_exact_size(vec2(full.width(), top_in + 126.0), Sense::hover());
     ui.painter().rect_filled(
         hdr_panel,
         CornerRadius { nw: 0, ne: 0, sw: 28, se: 28 },
-        Color32::from_rgba_unmultiplied(255, 255, 255, 8),
+        Color32::from_rgba_unmultiplied(255, 255, 255, 10),
     );
-    let back_r = Rect::from_center_size(pos2(hdr_panel.left() + 36.0, hdr_panel.top() + 38.0), vec2(40.0, 40.0));
+    let hdr_row_y = hdr_panel.top() + top_in + 36.0;
+    let back_r = Rect::from_center_size(pos2(hdr_panel.left() + 36.0, hdr_row_y), vec2(44.0, 44.0));
     ui.painter().circle_filled(back_r.center(), 20.0, Color32::from_rgba_unmultiplied(255, 255, 255, 26));
     paint_icon(ui.painter(), Icon::Back, back_r.center(), 22.0, Color32::WHITE);
     if ui.interact(back_r, ui.scope_id().with("qg_back"), Sense::click()).clicked() {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
-    ui.painter().text(pos2(hdr_panel.center().x, hdr_panel.top() + 38.0), Align2::CENTER_CENTER, "Qwik Analytics", bold_font(22.0), Color32::WHITE);
+    ui.painter().text(pos2(hdr_panel.center().x, hdr_row_y), Align2::CENTER_CENTER, "Qwik Analytics", bold_font(22.0), Color32::WHITE);
 
-    let sh_r = Rect::from_center_size(pos2(hdr_panel.right() - 36.0, hdr_panel.top() + 38.0), vec2(40.0, 40.0));
+    let sh_r = Rect::from_center_size(pos2(hdr_panel.right() - 36.0, hdr_row_y), vec2(44.0, 44.0));
     ui.painter().circle_filled(sh_r.center(), 20.0, Color32::from_rgba_unmultiplied(255, 255, 255, 26));
     paint_icon(ui.painter(), Icon::Share, sh_r.center(), 20.0, Color32::WHITE);
     if ui.interact(sh_r, ui.scope_id().with("qg_share"), Sense::click()).clicked() {
+        state.haptic(HapticEvent::Light);
         ui.ctx().copy_text(format!("Qwik Coin (QC) live price: ₹{:.5}", state.qwik_value));
         state.show_toast("Copied", "Qwik price copied to clipboard.", false);
     }
@@ -73,6 +82,7 @@ pub fn render_qwik_graph(ui: &mut Ui, state: &mut AppState) {
             if active { Color32::WHITE } else { Color32::from_rgba_unmultiplied(255, 255, 255, 153) },
         );
         if ui.interact(pr, ui.scope_id().with(("qgt", i)), Sense::click()).clicked() {
+            state.haptic(HapticEvent::Selection);
             state.graph_tab = tab;
         }
     }
@@ -108,6 +118,7 @@ pub fn render_qwik_graph(ui: &mut Ui, state: &mut AppState) {
                                     )
                                     .clicked()
                                 {
+                                    state.haptic(HapticEvent::Selection);
                                     state.graph_period = p;
                                     state.graph_selected_idx = None;
                                 }
@@ -161,7 +172,11 @@ pub fn render_qwik_graph(ui: &mut Ui, state: &mut AppState) {
                     if (resp.clicked() || resp.dragged() || resp.hovered()) && resp.interact_pointer_pos().is_some() {
                         if let Some(pos) = resp.interact_pointer_pos() {
                             let fx = ((pos.x - cr.left()) / chart_w).clamp(0.0, 1.0);
-                            state.graph_selected_idx = Some((fx * (series.len().saturating_sub(1)) as f32).round() as usize);
+                            let new_idx = (fx * (series.len().saturating_sub(1)) as f32).round() as usize;
+                            if (resp.clicked() || resp.dragged()) && state.graph_selected_idx != Some(new_idx) {
+                                state.haptic(HapticEvent::Tick);
+                            }
+                            state.graph_selected_idx = Some(new_idx);
                         }
                     }
                     if let Some(si) = state.graph_selected_idx.filter(|i| *i < pts.len()) {
@@ -266,7 +281,7 @@ pub fn render_qwik_graph(ui: &mut Ui, state: &mut AppState) {
                 let colors = [PURPLE, BLUE, GREEN, AMBER, PINK, CYAN];
                 graph_bar_card(ui, "Geographic Node Distribution", GEO_NODE_DISTRIBUTION, &colors);
             }
-            ui.add_space(28.0);
+            ui.add_space(28.0 + bot_in);
         });
     });
 }
@@ -304,18 +319,28 @@ fn graph_bar_card(ui: &mut Ui, title: &str, rows: &[(&str, u32)], colors: &[Colo
     });
 }
 
-/// Exact JS VerificationTestScreen: purple 3-stop gradient, 200x200 radial circle, Test Metrics, History, Network Status, About.
+/// Exact JS VerificationTestScreen: seamless eased purple 3-stop gradient from y=0, 200x200 radial circle, Test Metrics, History, Network Status, About.
 pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
     let full = ui.available_rect_before_wrap();
+    let top_in = safe_top(ui);
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, BG_DARK);
-    paint_vertical_gradient_3(ui.painter(), Rect::from_min_size(full.min, vec2(full.width(), 200.0)), PURPLE, Color32::from_rgb(109, 40, 217), BG_DARK);
+    paint_vertical_gradient_3(
+        ui.painter(),
+        Rect::from_min_size(full.min, vec2(full.width(), top_in + 360.0)),
+        PURPLE,
+        Color32::from_rgb(88, 38, 172),
+        BG_DARK,
+    );
 
     let (back, hist) = screen_header(ui, "Verification Test", Color32::TRANSPARENT, Color32::WHITE, None, Some(Icon::Clock));
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
     if hist {
+        state.haptic(HapticEvent::Selection);
         state.verif_show_history = !state.verif_show_history;
     }
 
@@ -342,7 +367,11 @@ pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
                     let lbl = state.verif_last_run.as_ref().map(|r| format!("{:.2}ms", r.total_ms)).unwrap_or_else(|| "Run Test".to_owned());
                     ui.painter().text(pos2(cr.center().x, cr.center().y + 30.0), Align2::CENTER_CENTER, lbl, bold_font(20.0), Color32::WHITE);
                     if resp.clicked() {
+                        state.haptic(HapticEvent::Strong);
                         state.run_verification_test();
+                        if let Some(ref r) = state.verif_last_run {
+                            state.haptic(if r.success { HapticEvent::Success } else { HapticEvent::Error });
+                        }
                     }
                     if let Some(ref r) = state.verif_last_run {
                         ui.add_space(16.0);
@@ -458,7 +487,7 @@ pub fn render_verification_test(ui: &mut Ui, state: &mut AppState) {
                 ui.add_space(8.0);
                 ui.label(RichText::new("This test simulates a micro-transaction where two accounts exchange 0.0000001 Qwik.\nThe timer measures three components:\n• Base transaction time\n• Network latency\n• Processing time\n\nFor optimal performance, total verification should complete within 20ms.").size(14.5).color(Color32::from_rgba_unmultiplied(255, 255, 255, 184)));
             });
-            ui.add_space(28.0);
+            ui.add_space(28.0 + bot_in);
         });
     });
 }
@@ -469,6 +498,7 @@ pub fn render_network_test(ui: &mut Ui, state: &mut AppState) {
     ui.painter().rect_filled(full, CornerRadius::ZERO, BG_DARK);
     let (back, _) = screen_header(ui, "Network Test", Color32::TRANSPARENT, Color32::WHITE, None, None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
@@ -499,6 +529,7 @@ pub fn render_network_test(ui: &mut Ui, state: &mut AppState) {
         paint_icon(ui.painter(), ic, pos2(cr.center().x, cr.center().y - 18.0), 48.0, col);
         ui.painter().text(pos2(cr.center().x, cr.center().y + 30.0), Align2::CENTER_CENTER, lbl, bold_font(16.0), Color32::WHITE);
         if resp.clicked() && !running {
+            state.haptic(HapticEvent::Medium);
             state.net_test_running_since = Some(Instant::now());
             state.net_test_result = None;
         }

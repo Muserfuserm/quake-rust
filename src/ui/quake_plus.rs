@@ -1,17 +1,14 @@
-use egui::{Align2, Color32, CornerRadius, FontId, RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, FontId, RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::data::AnimationStyle;
 use crate::data::constants::QUAKE_PLUS_FEATURES;
 use crate::state::AppState;
 use crate::theme::alpha;
 use crate::ui::icons::{Icon, paint_icon};
-use crate::ui::widgets::{bold_font, bold_text, paint_vertical_gradient};
+use crate::ui::widgets::{bold_font, bold_text, safe_bottom};
 
 pub fn render_quake_plus(ui: &mut Ui, state: &AppState) {
     let full = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::BLACK);
-    let grad_rect = egui::Rect::from_min_size(full.min, vec2(full.width(), 260.0));
-    paint_vertical_gradient(ui.painter(), grad_rect, Color32::from_rgb(33, 150, 243), Color32::BLACK);
 
     let t = ui.input(|i| i.time) as f32;
     let pulse = if state.data.selected_animation == AnimationStyle::Aurora {
@@ -101,6 +98,6 @@ pub fn render_quake_plus(ui: &mut Ui, state: &AppState) {
                     ui.add_space(16.0);
                 }
             });
-        ui.add_space(110.0);
+        ui.add_space(110.0 + safe_bottom(ui));
     });
 }

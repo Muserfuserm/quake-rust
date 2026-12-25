@@ -10,27 +10,17 @@ use crate::state::{AppState, Overlay, TradeMode};
 use crate::theme::alpha;
 use crate::ui::icons::{Icon, paint_icon};
 use crate::ui::widgets::{
-    bold_font, bold_text, paint_cached_image, paint_diagonal_gradient, paint_vertical_gradient_3,
+    bold_font, bold_text, paint_cached_image, paint_diagonal_gradient, safe_bottom,
 };
 
-const BG: Color32 = Color32::from_rgb(18, 18, 18);
 const PURPLE: Color32 = Color32::from_rgb(139, 92, 246);
-const PURPLE_MID: Color32 = Color32::from_rgb(109, 40, 217);
 const GREEN: Color32 = Color32::from_rgb(76, 175, 80);
 const ORANGE: Color32 = Color32::from_rgb(255, 87, 34);
 const AMBER: Color32 = Color32::from_rgb(255, 193, 7);
 
 pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader) {
     let s = tr(state.data.selected_language);
-    let full = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(full, CornerRadius::ZERO, BG);
-    paint_vertical_gradient_3(
-        ui.painter(),
-        Rect::from_min_size(full.min, vec2(full.width(), 220.0)),
-        PURPLE,
-        PURPLE_MID,
-        BG,
-    );
+    let bot_in = safe_bottom(ui);
 
     let scroll_out = ScrollArea::vertical().id_salt("qwik_scroll").show(ui, |ui| {
         egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
@@ -66,6 +56,7 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                             ui.painter().rect_filled(mr, CornerRadius::same(12), Color32::from_rgba_unmultiplied(255, 255, 255, 26));
                             paint_icon(ui.painter(), Icon::Ellipsis, mr.center(), 20.0, Color32::WHITE);
                             if mr_resp.clicked() {
+                                state.haptic(crate::platform::HapticEvent::Light);
                                 state.open_overlay(Overlay::QwikGraph);
                             }
                         });
@@ -92,6 +83,7 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                             )
                             .clicked()
                         {
+                            state.haptic(crate::platform::HapticEvent::Light);
                             state.open_overlay(Overlay::QwikGraph);
                         }
                     });
@@ -120,20 +112,24 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
 
                     ui.horizontal(|ui| {
                         if action_btn(ui, Icon::Plus, s.buy, true) {
+                            state.haptic(crate::platform::HapticEvent::Medium);
                             state.open_overlay(Overlay::TradeQwik(TradeMode::Buy));
                         }
                         ui.add_space(10.0);
                         if action_btn(ui, Icon::TrendingDown, s.sell, false) {
+                            state.haptic(crate::platform::HapticEvent::Medium);
                             state.open_overlay(Overlay::TradeQwik(TradeMode::Sell));
                         }
                     });
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         if action_btn(ui, Icon::ArrowUp, s.send, false) {
+                            state.haptic(crate::platform::HapticEvent::Medium);
                             state.open_overlay(Overlay::SendQwik);
                         }
                         ui.add_space(10.0);
                         if action_btn(ui, Icon::ArrowDown, s.receive, false) {
+                            state.haptic(crate::platform::HapticEvent::Light);
                             state.show_toast("Coming Soon", "Receive feature will be available soon!", false);
                         }
                     });
@@ -155,6 +151,7 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                             ui.painter().circle_stroke(av.center(), 30.0, Stroke::new(2.0, PURPLE));
                             ui.painter().text(pos2(cr.center().x, cr.bottom() - 10.0), Align2::CENTER_CENTER, handle, FontId::proportional(12.0), Color32::WHITE);
                             if resp.clicked() {
+                                state.haptic(crate::platform::HapticEvent::Light);
                                 state.send_address = (*handle).to_owned();
                                 state.open_overlay(Overlay::SendQwik);
                             }
@@ -177,6 +174,7 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                             )
                             .clicked()
                         {
+                            state.haptic(crate::platform::HapticEvent::Light);
                             state.open_overlay(Overlay::TransactionHistory);
                         }
                     });
@@ -313,10 +311,12 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                         let item_w = ((ui.available_width() - 16.0) / 3.0).max(70.0);
                         ui.horizontal(|ui| {
                             if quick_insight_item(ui, item_w, Icon::Timer, PURPLE, "<20ms", "Avg. Verification") {
+                                state.haptic(crate::platform::HapticEvent::Light);
                                 state.open_overlay(Overlay::VerificationTest);
                             }
                             v_sep(ui, 78.0);
                             if quick_insight_item(ui, item_w, Icon::CloudDone, GREEN, "Active", "Network Status") {
+                                state.haptic(crate::platform::HapticEvent::Light);
                                 state.open_overlay(Overlay::NetworkTest);
                             }
                             v_sep(ui, 78.0);
@@ -444,7 +444,7 @@ pub fn render_qwik_wallet(ui: &mut Ui, state: &mut AppState, loader: &mut ImageL
                     ui.add_space(12.0);
                 }
             });
-            ui.add_space(100.0);
+            ui.add_space(100.0 + bot_in);
         });
     });
 

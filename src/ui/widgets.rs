@@ -17,14 +17,48 @@ pub fn bold_text(text: impl Into<String>, size: f32, color: Color32) -> RichText
     RichText::new(text).font(bold_font(size)).color(color)
 }
 
+pub fn set_safe_insets(ctx: &egui::Context, top: f32, bottom: f32) {
+    ctx.data_mut(|d| {
+        d.insert_temp(egui::Id::unique("safe_top_inset"), top);
+        d.insert_temp(egui::Id::unique("safe_bottom_inset"), bottom);
+    });
+}
+
+pub fn safe_top(ui: &Ui) -> f32 {
+    ui.ctx()
+        .data(|d| d.get_temp::<f32>(egui::Id::unique("safe_top_inset")))
+        .unwrap_or(0.0)
+}
+
+pub fn safe_bottom(ui: &Ui) -> f32 {
+    ui.ctx()
+        .data(|d| d.get_temp::<f32>(egui::Id::unique("safe_bottom_inset")))
+        .unwrap_or(0.0)
+}
+
+fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
+    let t = t.clamp(0.0, 1.0);
+    let mix = |x: u8, y: u8| ((x as f32) + ((y as f32) - (x as f32)) * t).round() as u8;
+    Color32::from_rgba_unmultiplied(mix(a.r(), b.r()), mix(a.g(), b.g()), mix(a.b(), b.b()), mix(a.a(), b.a()))
+}
+
+/// Multi-stop eased vertical gradient (zero harsh top slab or mid-stop crease!).
 pub fn paint_vertical_gradient(painter: &Painter, rect: Rect, top: Color32, bottom: Color32) {
+    let steps = 8;
     let mut mesh = Mesh::default();
-    mesh.colored_vertex(rect.left_top(), top);
-    mesh.colored_vertex(rect.right_top(), top);
-    mesh.colored_vertex(rect.right_bottom(), bottom);
-    mesh.colored_vertex(rect.left_bottom(), bottom);
-    mesh.add_triangle(0, 1, 2);
-    mesh.add_triangle(0, 2, 3);
+    for i in 0..=steps {
+        let t = i as f32 / steps as f32;
+        let eased = t * t * (3.0 - 2.0 * t);
+        let y = rect.top() + t * rect.height();
+        let c = lerp_color(top, bottom, eased);
+        mesh.colored_vertex(pos2(rect.left(), y), c);
+        mesh.colored_vertex(pos2(rect.right(), y), c);
+        if i > 0 {
+            let b = (i * 2) as u32;
+            mesh.add_triangle(b - 2, b - 1, b + 1);
+            mesh.add_triangle(b - 2, b + 1, b);
+        }
+    }
     painter.add(Shape::mesh(mesh));
 }
 
@@ -35,19 +69,27 @@ pub fn paint_vertical_gradient_3(
     mid: Color32,
     bottom: Color32,
 ) {
-    let mid_y = rect.center().y;
-    paint_vertical_gradient(
-        painter,
-        Rect::from_min_max(rect.min, pos2(rect.right(), mid_y)),
-        top,
-        mid,
-    );
-    paint_vertical_gradient(
-        painter,
-        Rect::from_min_max(pos2(rect.left(), mid_y), rect.max),
-        mid,
-        bottom,
-    );
+    let steps = 12;
+    let mut mesh = Mesh::default();
+    for i in 0..=steps {
+        let t = i as f32 / steps as f32;
+        let y = rect.top() + t * rect.height();
+        let c = if t <= 0.45 {
+            lerp_color(top, mid, t / 0.45)
+        } else {
+            let u = (t - 0.45) / 0.55;
+            let eased = u * u * (3.0 - 2.0 * u);
+            lerp_color(mid, bottom, eased)
+        };
+        mesh.colored_vertex(pos2(rect.left(), y), c);
+        mesh.colored_vertex(pos2(rect.right(), y), c);
+        if i > 0 {
+            let b = (i * 2) as u32;
+            mesh.add_triangle(b - 2, b - 1, b + 1);
+            mesh.add_triangle(b - 2, b + 1, b);
+        }
+    }
+    painter.add(Shape::mesh(mesh));
 }
 
 pub fn paint_diagonal_gradient(
@@ -199,16 +241,20 @@ pub fn screen_header(
     let mut back_clicked = false;
     let mut right_clicked = false;
     let width = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 56.0), Sense::hover());
-    ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
+    let top_pad = safe_top(ui);
+    let (full_hdr, _) = ui.allocate_exact_size(vec2(width, top_pad + 56.0), Sense::hover());
+    if bg.a() > 0 {
+        ui.painter().rect_filled(full_hdr, CornerRadius::ZERO, bg);
+    }
+    let rect = Rect::from_min_max(pos2(full_hdr.left(), full_hdr.top() + top_pad), full_hdr.max);
     if let Some(bc) = border {
         ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, bc));
     }
 
-    let back_rect = Rect::from_center_size(pos2(rect.left() + 28.0, rect.center().y), vec2(40.0, 40.0));
+    let back_rect = Rect::from_center_size(pos2(rect.left() + 28.0, rect.center().y), vec2(44.0, 44.0));
     let back_resp = ui.interact(back_rect, ui.scope_id().with("hdr_back"), Sense::click());
     if back_resp.hovered() {
-        ui.painter().circle_filled(back_rect.center(), 18.0, alpha(fg, 25));
+        ui.painter().circle_filled(back_rect.center(), 19.0, alpha(fg, 25));
     }
     paint_icon(ui.painter(), Icon::Back, back_rect.center(), 22.0, fg);
     if back_resp.clicked() {
@@ -224,10 +270,10 @@ pub fn screen_header(
     );
 
     if let Some(ric) = right_icon {
-        let rr = Rect::from_center_size(pos2(rect.right() - 28.0, rect.center().y), vec2(40.0, 40.0));
+        let rr = Rect::from_center_size(pos2(rect.right() - 28.0, rect.center().y), vec2(44.0, 44.0));
         let r_resp = ui.interact(rr, ui.scope_id().with("hdr_right"), Sense::click());
         if r_resp.hovered() {
-            ui.painter().circle_filled(rr.center(), 18.0, alpha(fg, 25));
+            ui.painter().circle_filled(rr.center(), 19.0, alpha(fg, 25));
         }
         paint_icon(ui.painter(), ric, rr.center(), 21.0, fg);
         if r_resp.clicked() {
@@ -446,7 +492,8 @@ pub fn metric_tile(ui: &mut Ui, width: f32, icon: Icon, color: Color32, value: &
 pub fn toast_overlay(ui: &Ui, full_rect: Rect, title: &str, message: &str, is_error: bool) {
     let painter = ui.painter();
     let w = (full_rect.width() - 32.0).min(380.0);
-    let box_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.top() + 86.0), vec2(w, 60.0));
+    let top_in = safe_top(ui);
+    let box_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.top() + top_in + 50.0), vec2(w, 60.0));
     let accent = if is_error { Color32::from_rgb(244, 67, 54) } else { Color32::from_rgb(76, 175, 80) };
     painter.rect_filled(box_rect, CornerRadius::same(14), Color32::from_rgba_unmultiplied(24, 24, 24, 242));
     painter.rect_stroke(box_rect, CornerRadius::same(14), Stroke::new(1.5, accent), egui::StrokeKind::Inside);

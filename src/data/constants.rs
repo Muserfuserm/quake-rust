@@ -3,7 +3,7 @@ pub const APP_VERSION: &str = "3.2.7";
 pub const APP_BUILD: &str = "2025.01.05";
 pub const DELIVERY_FEE: u32 = 50;
 pub const INITIAL_QWIK_BALANCE: i64 = 1250;
-pub const IMAGE_BASE_URL: &str = "https://a.asim.sh/images?query=";
+pub const IMAGE_BASE_URL: &str = "https://images.pexels.com/photos/";
 
 pub const FREQUENT_PRODUCT_IDS: &[&str] = &["1p", "3d", "5c", "2n", "1c", "4d", "7c", "9c"];
 pub const CRYPTO_OPTIONS: &[&str] = &["USDC", "ERupee", "USDT", "BTC", "ETH"];
@@ -21,12 +21,12 @@ pub const SELL_METHODS: &[(&str, &str)] = &[
 ];
 
 pub const QWIK_CONTACTS: &[(&str, &str)] = &[
-    ("@moisty", "person+profile+professional+modern"),
-    ("@hashmelons2", "person+profile+creative+modern"),
-    ("@HexanHQ", "tech+company+logo+modern"),
-    ("@QuakeHQ", "gaming+company+logo+modern"),
-    ("@CryptoKing", "crypto+trader+profile+modern"),
-    ("@DigitalNomad", "digital+nomad+profile+modern"),
+    ("@moisty", "https://images.pexels.com/photos/3228892/pexels-photo-3228892.jpeg?auto=compress&cs=tinysrgb&w=240"),
+    ("@hashmelons2", "https://images.pexels.com/photos/30836937/pexels-photo-30836937.jpeg?auto=compress&cs=tinysrgb&w=240"),
+    ("@HexanHQ", "https://images.pexels.com/photos/41513518/pexels-photo-41513518.jpeg?auto=compress&cs=tinysrgb&w=240"),
+    ("@QuakeHQ", "https://images.pexels.com/photos/28122495/pexels-photo-28122495.jpeg?auto=compress&cs=tinysrgb&w=240"),
+    ("@CryptoKing", "https://images.pexels.com/photos/18866549/pexels-photo-18866549.jpeg?auto=compress&cs=tinysrgb&w=240"),
+    ("@DigitalNomad", "https://images.pexels.com/photos/36623225/pexels-photo-36623225.jpeg?auto=compress&cs=tinysrgb&w=240"),
 ];
 
 /// Reconciled single source of truth for Qwik market & network stats

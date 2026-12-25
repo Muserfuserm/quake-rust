@@ -22,6 +22,7 @@
         android:hardwareAccelerated="true"
         android:extractNativeLibs="false"
         android:theme="@style/AppTheme"
+        android:enableOnBackInvokedCallback="false"
         android:usesCleartextTraffic="false">
 
         <activity

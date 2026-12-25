@@ -113,7 +113,40 @@ impl eframe::App for QuakeApp {
         self.loader.drain_uploads(&ctx);
         self.state.tick_timers();
 
+        let (top_in, bot_in) = crate::platform::system_insets_pt(ctx.pixels_per_point());
+        self.state.top_inset = top_in;
+        self.state.bottom_inset = bot_in;
+        crate::ui::widgets::set_safe_insets(&ctx, top_in, bot_in);
+
         let palette = self.state.palette();
+        let has_overlay = !matches!(self.state.overlay, Overlay::None);
+        let dark_status_bar = palette.is_dark
+            || (!has_overlay && matches!(self.state.active_tab, AppTab::QuakePlus | AppTab::Qwik))
+            || matches!(
+                self.state.overlay,
+                Overlay::Profile(_)
+                    | Overlay::OrderDetails(_)
+                    | Overlay::TradeQwik(_)
+                    | Overlay::SendQwik
+                    | Overlay::TransactionHistory
+                    | Overlay::QwikGraph
+                    | Overlay::VerificationTest
+                    | Overlay::NetworkTest
+                    | Overlay::ProductDetails(_)
+            );
+        crate::platform::sync_status_bar_theme(dark_status_bar);
+
+        // Android Back button / system gesture (winit maps Keycode::Back -> BrowserBack) & Escape key.
+        let back_key = ctx.input_mut(|i| {
+            i.consume_key(egui::Modifiers::NONE, egui::Key::BrowserBack)
+                || i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)
+        });
+        if back_key {
+            if self.state.navigate_back() {
+                self.state.haptic(crate::platform::HapticEvent::Light);
+            }
+        }
+
         let mut visuals = if palette.is_dark {
             Visuals::dark()
         } else {
@@ -127,25 +160,103 @@ impl eframe::App for QuakeApp {
         if self.state.toast.is_some()
             || self.state.success.is_some()
             || self.state.net_test_running_since.is_some()
+            || self.state.swipe_back_progress.is_some()
             || (self.state.active_tab == AppTab::QuakePlus
                 && self.state.data.selected_animation == crate::data::AnimationStyle::Aurora)
         {
             ctx.request_repaint_after(std::time::Duration::from_millis(50));
         }
 
-        let has_overlay = !matches!(self.state.overlay, Overlay::None);
-
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(palette.bg))
             .show(ui, |ui| {
                 let full_rect = ui.max_rect();
 
+                // In-app left-edge & right-edge swipe-to-go-back gesture across every screen!
+                let can_go_back = has_overlay
+                    || self.state.edit_menu_open
+                    || self.state.editing_name_inline
+                    || self.state.expanded_ai_product.is_some()
+                    || self.state.show_search_icons
+                    || self.state.active_tab != AppTab::Home;
+                let mut swipe_indicator: Option<(bool, f32, f32)> = None;
+                if can_go_back {
+                    let (press_orig, cur_pos, is_down, released) = ui.input(|i| {
+                        (
+                            i.pointer.press_origin(),
+                            i.pointer.interact_pos(),
+                            i.pointer.primary_down(),
+                            i.pointer.primary_released(),
+                        )
+                    });
+                    if let (Some(orig), Some(cur)) = (press_orig, cur_pos) {
+                        let from_left = orig.x <= full_rect.left() + 30.0;
+                        let from_right = orig.x >= full_rect.right() - 30.0;
+                        if (from_left || from_right) && orig.y > full_rect.top() + top_in + 40.0 {
+                            let dx = if from_left { cur.x - orig.x } else { orig.x - cur.x };
+                            let dy = (cur.y - orig.y).abs();
+                            if dx > 14.0 && dx > dy * 1.3 {
+                                let p = (dx / 86.0).clamp(0.0, 1.0);
+                                if p >= 0.99 && !self.state.swipe_back_armed {
+                                    self.state.swipe_back_armed = true;
+                                    self.state.haptic(crate::platform::HapticEvent::Tick);
+                                } else if p < 0.85 {
+                                    self.state.swipe_back_armed = false;
+                                }
+                                if is_down {
+                                    self.state.swipe_back_progress = Some(p);
+                                    swipe_indicator = Some((from_left, p, cur.y));
+                                }
+                                if released && p >= 0.72 {
+                                    self.state.swipe_back_progress = None;
+                                    self.state.swipe_back_armed = false;
+                                    if self.state.navigate_back() {
+                                        self.state.haptic(crate::platform::HapticEvent::Light);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if released || !is_down {
+                        self.state.swipe_back_progress = None;
+                        self.state.swipe_back_armed = false;
+                    }
+                } else {
+                    self.state.swipe_back_progress = None;
+                    self.state.swipe_back_armed = false;
+                }
+
                 if !has_overlay {
-                    home::render_header(ui, &mut self.state, &mut self.loader, &palette);
                     match self.state.active_tab {
-                        AppTab::Home => home::render_home(ui, &mut self.state, &mut self.loader, &palette),
-                        AppTab::QuakePlus => quake_plus::render_quake_plus(ui, &self.state),
-                        AppTab::Qwik => qwik_wallet::render_qwik_wallet(ui, &mut self.state, &mut self.loader),
+                        AppTab::Home => {
+                            home::render_header(ui, &mut self.state, &mut self.loader, &palette);
+                            home::render_home(ui, &mut self.state, &mut self.loader, &palette);
+                        }
+                        AppTab::QuakePlus => {
+                            // Continuous full-bleed blue -> black gradient from y=0 behind status bar & transparent header
+                            ui.painter().rect_filled(full_rect, egui::CornerRadius::ZERO, egui::Color32::BLACK);
+                            crate::ui::widgets::paint_vertical_gradient(
+                                ui.painter(),
+                                egui::Rect::from_min_size(full_rect.min, egui::vec2(full_rect.width(), top_in + 360.0)),
+                                egui::Color32::from_rgb(33, 150, 243),
+                                egui::Color32::BLACK,
+                            );
+                            home::render_header_transparent(ui, &mut self.state, &mut self.loader, &palette);
+                            quake_plus::render_quake_plus(ui, &self.state);
+                        }
+                        AppTab::Qwik => {
+                            let bg = egui::Color32::from_rgb(18, 18, 18);
+                            ui.painter().rect_filled(full_rect, egui::CornerRadius::ZERO, bg);
+                            crate::ui::widgets::paint_vertical_gradient_3(
+                                ui.painter(),
+                                egui::Rect::from_min_size(full_rect.min, egui::vec2(full_rect.width(), top_in + 360.0)),
+                                egui::Color32::from_rgb(139, 92, 246),
+                                egui::Color32::from_rgb(109, 40, 217),
+                                bg,
+                            );
+                            home::render_header_transparent(ui, &mut self.state, &mut self.loader, &palette);
+                            qwik_wallet::render_qwik_wallet(ui, &mut self.state, &mut self.loader);
+                        }
                     }
                     home::render_bottom_bar(ui, full_rect, &mut self.state, &palette);
                 } else {
@@ -186,6 +297,26 @@ impl eframe::App for QuakeApp {
                         Overlay::EditProfile => profile::render_edit_profile(ui, &mut self.state, &palette),
                         Overlay::LogoutConfirm => profile::render_logout_confirm(ui, &mut self.state, &palette),
                     }
+                }
+
+                // Draw springy edge swipe-back pill indicator when swiping from left/right edge
+                if let Some((from_left, p, y)) = swipe_indicator {
+                    let cy = y.clamp(full_rect.top() + top_in + 60.0, full_rect.bottom() - bot_in - 60.0);
+                    let w = 22.0 + p * 26.0;
+                    let pill_c = if from_left {
+                        egui::pos2(full_rect.left() + w * 0.5 + 2.0, cy)
+                    } else {
+                        egui::pos2(full_rect.right() - w * 0.5 - 2.0, cy)
+                    };
+                    let pill_r = egui::Rect::from_center_size(pill_c, egui::vec2(w, 46.0));
+                    let fill_a = (150.0 + p * 90.0) as u8;
+                    let pill_bg = if p >= 0.72 {
+                        egui::Color32::from_rgba_unmultiplied(palette.accent.r(), palette.accent.g(), palette.accent.b(), fill_a)
+                    } else {
+                        egui::Color32::from_rgba_unmultiplied(24, 24, 24, fill_a)
+                    };
+                    ui.painter().rect_filled(pill_r, egui::CornerRadius::same(23), pill_bg);
+                    icons::paint_icon(ui.painter(), icons::Icon::Back, pill_r.center(), 18.0 + p * 4.0, egui::Color32::WHITE);
                 }
 
                 if let Some(ref banner) = self.state.success {

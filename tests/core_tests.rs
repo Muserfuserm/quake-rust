@@ -123,3 +123,77 @@ fn state_cart_qty_trade_and_deterministic_graph() {
     state.data.delivery_location = "Mumbai".to_owned();
     assert!(state.place_order().is_err());
 }
+
+#[test]
+fn all_product_and_theme_images_use_verified_pexels_cdn() {
+    for p in PRODUCTS {
+        assert!(
+            p.image_query.starts_with("https://images.pexels.com/photos/"),
+            "product {} still uses non-Pexels URL: {}",
+            p.id,
+            p.image_query
+        );
+        assert!(!p.image_query.contains("a.asim.sh"), "legacy URL leaked in {}", p.id);
+    }
+    for def in THEMES {
+        assert!(
+            def.image_query.starts_with("https://images.pexels.com/photos/"),
+            "theme {} still uses non-Pexels URL: {}",
+            def.name,
+            def.image_query
+        );
+        for b in def.banner_queries {
+            assert!(
+                b.starts_with("https://images.pexels.com/photos/"),
+                "banner for {} still uses non-Pexels URL: {}",
+                def.name,
+                b
+            );
+        }
+    }
+    for (handle, avatar) in quake_rust::data::constants::QWIK_CONTACTS {
+        assert!(
+            avatar.starts_with("https://images.pexels.com/photos/"),
+            "contact {} uses non-Pexels URL: {}",
+            handle,
+            avatar
+        );
+    }
+}
+
+#[test]
+fn multi_level_back_stack_and_haptic_default() {
+    use quake_rust::data::AppTab;
+    use quake_rust::platform::HapticStrength;
+    use quake_rust::state::{Overlay, ProfileTab};
+
+    let tmp = std::env::temp_dir().join("quake_rust_nav_tests");
+    let _ = std::fs::remove_dir_all(&tmp);
+    quake_rust::storage::init_dirs(tmp.join("data"), tmp.join("cache"));
+    let mut state = AppState::load();
+
+    assert_eq!(state.data.haptic_strength, HapticStrength::Medium);
+    let json = serde_json::to_string(&HapticStrength::Strong).unwrap();
+    assert_eq!(serde_json::from_str::<HapticStrength>(&json).unwrap(), HapticStrength::Strong);
+
+    // Push 3 overlays: Profile -> OrderDetails(0) -> ProductDetails("1p")
+    state.overlay = Overlay::None;
+    state.overlay_stack.clear();
+    state.active_tab = AppTab::Qwik;
+    state.open_overlay(Overlay::Profile(ProfileTab::Orders));
+    state.open_overlay(Overlay::OrderDetails(0));
+    state.open_overlay(Overlay::ProductDetails("1p"));
+
+    assert!(state.navigate_back());
+    assert!(matches!(state.overlay, Overlay::OrderDetails(0)));
+    assert!(state.navigate_back());
+    assert!(matches!(state.overlay, Overlay::Profile(ProfileTab::Orders)));
+    assert!(state.navigate_back());
+    assert!(matches!(state.overlay, Overlay::None));
+    // Next back switches non-Home tab back to Home
+    assert!(state.navigate_back());
+    assert_eq!(state.active_tab, AppTab::Home);
+    // At root Home nothing left to pop
+    assert!(!state.navigate_back());
+}
+

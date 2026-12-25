@@ -79,15 +79,12 @@ pub struct ImageLoader {
     egui_ctx: Arc<Mutex<Option<Context>>>,
 }
 
-pub fn query_url(query: &str, dark_moody: bool) -> String {
+pub fn query_url(query: &str, _dark_moody: bool) -> String {
     if query.starts_with("http://") || query.starts_with("https://") {
         return query.to_owned();
     }
-    if dark_moody {
-        format!("{IMAGE_BASE_URL}dark+moody+{query}")
-    } else {
-        format!("{IMAGE_BASE_URL}{query}")
-    }
+    // Fallback for any legacy non-URL query strings (keeps app resilient)
+    format!("{IMAGE_BASE_URL}{query}")
 }
 
 fn cache_key(url: &str, max_dim: u32) -> String {
@@ -96,7 +93,7 @@ fn cache_key(url: &str, max_dim: u32) -> String {
 
 impl ImageLoader {
     pub fn new() -> Self {
-        let cache_root = cache_dir().join("quake_img_v1");
+        let cache_root = cache_dir().join("quake_img_v2");
         let _ = fs::create_dir_all(&cache_root);
 
         let (initial_files, initial_bytes) = scan_disk_cache(&cache_root);

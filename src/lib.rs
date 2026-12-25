@@ -5,6 +5,7 @@ pub mod formatters;
 pub mod i18n;
 pub mod image_loader;
 pub mod nutrition;
+pub mod platform;
 pub mod state;
 pub mod storage;
 pub mod theme;
@@ -22,6 +23,7 @@ fn android_main(app: android_activity::AndroidApp) {
         android_logger::Config::default().with_max_level(log::LevelFilter::Info),
     );
     init_tls();
+    platform::init_android(&app);
 
     let files_dir = app
         .internal_data_path()

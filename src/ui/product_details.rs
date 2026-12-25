@@ -1,14 +1,17 @@
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::data::constants::MONTHS;
-use crate::data::find_product;
+use crate::data::{PRODUCTS, find_product};
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
 use crate::nutrition::product_details_data;
+use crate::platform::HapticEvent;
 use crate::state::AppState;
 use crate::theme::{Palette, alpha};
 use crate::ui::icons::{Icon, paint_icon};
-use crate::ui::widgets::{bold_font, bold_text, paint_cached_image, paint_vertical_gradient};
+use crate::ui::widgets::{
+    bold_font, bold_text, paint_cached_image, paint_vertical_gradient, safe_bottom, safe_top,
+};
 
 const ORANGE_PRICE: Color32 = Color32::from_rgb(255, 69, 0);
 const GREEN: Color32 = Color32::from_rgb(76, 175, 80);
@@ -28,13 +31,44 @@ pub fn render_product_details(
     let info = product_details_data(product);
     let in_cart = state.is_in_cart(product.id);
     let wishlisted = state.is_wishlisted(product.id);
+    let top_in = safe_top(ui);
+    let bot_in = safe_bottom(ui);
 
-    let gallery = [
-        query_url(product.image_query, false),
-        query_url(&format!("{}+fresh+closeup", product.image_query), false),
-        query_url(&format!("{}+organic+market", product.image_query), false),
-        query_url(&format!("{}+kitchen+serving", product.image_query), false),
-    ];
+    // Real Pexels CDN gallery: primary product photo + 3 distinct verified photos from same category
+    let primary_url = query_url(product.image_query, false);
+    let mut gallery_vec = vec![primary_url.clone()];
+    let mut seed: usize = 0;
+    for b in product.id.bytes() {
+        seed = seed.wrapping_mul(31).wrapping_add(b as usize);
+    }
+    let same_cat: Vec<&'static str> = PRODUCTS
+        .iter()
+        .filter(|p| p.category == product.category && p.id != product.id && p.image_query != product.image_query)
+        .map(|p| p.image_query)
+        .collect();
+    if !same_cat.is_empty() {
+        let step = (same_cat.len() / 3).max(1);
+        for k in 0..same_cat.len() {
+            if gallery_vec.len() >= 4 {
+                break;
+            }
+            let q = same_cat[(seed + k * step) % same_cat.len()];
+            let u = query_url(q, false);
+            if !gallery_vec.contains(&u) {
+                gallery_vec.push(u);
+            }
+        }
+    }
+    for p in PRODUCTS {
+        if gallery_vec.len() >= 4 {
+            break;
+        }
+        let u = query_url(p.image_query, false);
+        if !gallery_vec.contains(&u) {
+            gallery_vec.push(u);
+        }
+    }
+    let gallery = gallery_vec;
     for g in &gallery {
         loader.prefetch(g, 512);
     }
@@ -42,47 +76,51 @@ pub fn render_product_details(
     let full = ui.available_rect_before_wrap();
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
     let width = full.width();
-    let carousel_h = (full.height() * 0.48).clamp(320.0, 440.0);
+    let carousel_h = (full.height() * 0.48).clamp(320.0, 440.0) + top_in;
 
     ScrollArea::vertical().id_salt("prod_details_scroll").show(ui, |ui| {
         // Hero image carousel
         let (hero_rect, _) = ui.allocate_exact_size(vec2(width, carousel_h), Sense::hover());
-        paint_vertical_gradient(
-            ui.painter(),
-            Rect::from_min_size(hero_rect.min, vec2(width, 220.0)),
-            Color32::from_rgb(139, 92, 246),
-            Color32::from_rgb(124, 58, 237),
-        );
         let idx = state.details_image_index % gallery.len();
         paint_cached_image(ui, loader, &gallery[idx], hero_rect, 0.0, 255, 512, Color32::from_rgb(38, 38, 38));
+        // Gentle top scrim so status bar icons & back button always read cleanly
+        paint_vertical_gradient(
+            ui.painter(),
+            Rect::from_min_size(hero_rect.min, vec2(width, top_in + 68.0)),
+            Color32::from_rgba_unmultiplied(0, 0, 0, 120),
+            Color32::TRANSPARENT,
+        );
         paint_vertical_gradient(
             ui.painter(),
             Rect::from_min_max(pos2(hero_rect.left(), hero_rect.bottom() - 100.0), hero_rect.max),
             Color32::TRANSPARENT,
-            Color32::from_rgba_unmultiplied(0, 0, 0, 90),
+            Color32::from_rgba_unmultiplied(0, 0, 0, 96),
         );
 
         // Tap left/right halves to cycle images
-        let left_r = Rect::from_min_max(pos2(hero_rect.left(), hero_rect.top() + 60.0), pos2(hero_rect.center().x, hero_rect.bottom() - 60.0));
-        let right_r = Rect::from_min_max(pos2(hero_rect.center().x, hero_rect.top() + 60.0), pos2(hero_rect.right(), hero_rect.bottom() - 60.0));
+        let left_r = Rect::from_min_max(pos2(hero_rect.left(), hero_rect.top() + top_in + 60.0), pos2(hero_rect.center().x, hero_rect.bottom() - 60.0));
+        let right_r = Rect::from_min_max(pos2(hero_rect.center().x, hero_rect.top() + top_in + 60.0), pos2(hero_rect.right(), hero_rect.bottom() - 60.0));
         if ui.interact(left_r, ui.scope_id().with("pd_prev"), Sense::click()).clicked() {
+            state.haptic(HapticEvent::Tick);
             state.details_image_index = (idx + gallery.len() - 1) % gallery.len();
         }
         if ui.interact(right_r, ui.scope_id().with("pd_next"), Sense::click()).clicked() {
+            state.haptic(HapticEvent::Tick);
             state.details_image_index = (idx + 1) % gallery.len();
         }
 
-        // Top bar: dark back circle + white 1/4 pill with orange text
-        let back_r = Rect::from_center_size(pos2(hero_rect.left() + 34.0, hero_rect.top() + 34.0), vec2(40.0, 40.0));
+        // Top bar cleared below status bar inset: dark back circle + white 1/4 pill with orange text
+        let back_r = Rect::from_center_size(pos2(hero_rect.left() + 34.0, hero_rect.top() + top_in + 32.0), vec2(44.0, 44.0));
         let back_resp = ui.interact(back_r, ui.scope_id().with("pd_back"), Sense::click());
-        ui.painter().circle_filled(back_r.center(), 20.0, Color32::from_rgba_unmultiplied(0, 0, 0, 115));
+        ui.painter().circle_filled(back_r.center(), 20.0, Color32::from_rgba_unmultiplied(0, 0, 0, 130));
         paint_icon(ui.painter(), Icon::Back, back_r.center(), 22.0, Color32::WHITE);
         if back_resp.clicked() {
+            state.haptic(HapticEvent::Light);
             state.close_overlay();
             return;
         }
 
-        let badge_r = Rect::from_min_size(pos2(hero_rect.right() - 56.0, hero_rect.top() + 20.0), vec2(42.0, 28.0));
+        let badge_r = Rect::from_min_size(pos2(hero_rect.right() - 56.0, hero_rect.top() + top_in + 18.0), vec2(42.0, 28.0));
         ui.painter().rect_filled(badge_r, CornerRadius::same(12), Color32::from_rgba_unmultiplied(255, 255, 255, 230));
         ui.painter().text(badge_r.center(), Align2::CENTER_CENTER, format!("{}/{}", idx + 1, gallery.len()), bold_font(13.0), ORANGE_PRICE);
 
@@ -99,7 +137,8 @@ pub fn render_product_details(
                 CornerRadius::same(4),
                 if active { ORANGE_PRICE } else { Color32::from_rgba_unmultiplied(255, 255, 255, 178) },
             );
-            if ui.interact(dr.expand(6.0), ui.scope_id().with(("pd_dot", i)), Sense::click()).clicked() {
+            if ui.interact(dr.expand(8.0), ui.scope_id().with(("pd_dot", i)), Sense::click()).clicked() {
+                state.haptic(HapticEvent::Tick);
                 state.details_image_index = i;
             }
             dx += dw + 8.0;
@@ -164,6 +203,7 @@ pub fn render_product_details(
                     paint_icon(ui.painter(), if in_cart { Icon::Check } else { Icon::Cart }, pos2(sx + 11.0, ar.center().y), 22.0, Color32::WHITE);
                     ui.painter().galley(pos2(sx + 30.0, ar.center().y - galley.size().y * 0.5), galley, Color32::WHITE);
                     if aresp.clicked() {
+                        state.haptic(HapticEvent::Medium);
                         state.add_or_increment_cart(product);
                         state.close_overlay();
                         return;
@@ -175,6 +215,7 @@ pub fn render_product_details(
                     ui.painter().rect_stroke(sr, CornerRadius::same(16), Stroke::new(1.0, palette.accent), egui::StrokeKind::Inside);
                     paint_icon(ui.painter(), Icon::Share, sr.center(), 22.0, palette.accent);
                     if sresp.clicked() {
+                        state.haptic(HapticEvent::Light);
                         ui.ctx().copy_text(format!("{} ({}) — ₹{}\n{}", product.name, product.volume, product.discounted_price(), product.description));
                         state.show_toast("Copied to Share", "Product details copied to clipboard.", false);
                     }
@@ -184,6 +225,7 @@ pub fn render_product_details(
                     ui.painter().rect_stroke(wr, CornerRadius::same(16), Stroke::new(1.0, palette.accent), egui::StrokeKind::Inside);
                     paint_icon(ui.painter(), if wishlisted { Icon::Heart } else { Icon::HeartOutline }, wr.center(), 22.0, palette.accent);
                     if wresp.clicked() {
+                        state.haptic(HapticEvent::Medium);
                         state.toggle_wishlist(product);
                     }
                 });
@@ -405,6 +447,7 @@ pub fn render_product_details(
                         .response
                         .interact(Sense::click());
                     if resp.clicked() {
+                        state.haptic(HapticEvent::Success);
                         ui.ctx().copy_text(info.serial.clone());
                         state.show_toast("Copied!", "Serial number copied to clipboard", false);
                     }
@@ -553,7 +596,7 @@ pub fn render_product_details(
                             ui.add_space(10.0);
                         }
                     });
-                ui.add_space(32.0);
+                ui.add_space(32.0 + bot_in);
             });
     });
 }

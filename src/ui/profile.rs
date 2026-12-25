@@ -6,10 +6,14 @@ use crate::data::find_product;
 use crate::email_service::generate_otp;
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
+use crate::platform::HapticEvent;
 use crate::state::{AppState, LoginStep, Overlay, ProfileTab};
 use crate::theme::{Palette, alpha};
 use crate::ui::icons::{Icon, paint_icon};
-use crate::ui::widgets::{bold_font, bold_text, paint_cached_image, paint_vertical_gradient, paint_vertical_gradient_3};
+use crate::ui::widgets::{
+    bold_font, bold_text, paint_cached_image, paint_vertical_gradient, paint_vertical_gradient_3,
+    safe_bottom, safe_top,
+};
 
 const GREEN: Color32 = Color32::from_rgb(76, 175, 80);
 const RED: Color32 = Color32::from_rgb(244, 67, 54);
@@ -25,57 +29,81 @@ pub fn render_profile(
 ) {
     let t = tr(state.data.selected_language);
     let full = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(full, CornerRadius::ZERO, if palette.is_dark { Color32::from_rgb(26, 26, 26) } else { Color32::from_rgb(245, 245, 245) });
+    let top_in = safe_top(ui);
+    let bot_in = safe_bottom(ui);
+    let sheet_base_bg = if palette.is_dark { Color32::from_rgb(26, 26, 26) } else { Color32::from_rgb(245, 245, 245) };
+    ui.painter().rect_filled(full, CornerRadius::ZERO, sheet_base_bg);
 
-    // Top header gradient (matches ProfileScreen.js: Farm -> orange 3-stop, else accent -> #1a1a1a)
-    let grad_r = Rect::from_min_size(full.min, vec2(full.width(), 220.0));
+    // Continuous full-height gradient from y=0 (behind status bar) through header and entire hero area!
+    let grad_h = top_in + 54.0 + 210.0 + 20.0;
+    let grad_r = Rect::from_min_size(full.min, vec2(full.width(), grad_h));
     if palette.def.id == DesignId::Farm {
         paint_vertical_gradient_3(
             ui.painter(),
             grad_r,
             Color32::from_rgb(255, 69, 0),
-            Color32::from_rgb(255, 140, 0),
-            Color32::from_rgb(255, 165, 0),
+            Color32::from_rgb(255, 130, 0),
+            Color32::from_rgb(255, 175, 64),
         );
     } else {
-        paint_vertical_gradient(ui.painter(), grad_r, palette.accent, Color32::from_rgb(26, 26, 26));
+        let mid_c = Color32::from_rgb(
+            ((palette.accent.r() as u16 * 65 + 26 * 35) / 100) as u8,
+            ((palette.accent.g() as u16 * 65 + 26 * 35) / 100) as u8,
+            ((palette.accent.b() as u16 * 65 + 26 * 35) / 100) as u8,
+        );
+        paint_vertical_gradient_3(
+            ui.painter(),
+            grad_r,
+            palette.accent,
+            mid_c,
+            Color32::from_rgb(26, 26, 26),
+        );
     }
 
-    // Header row: back arrow + centered Profile title
-    let (hdr_r, _) = ui.allocate_exact_size(vec2(full.width(), 54.0), Sense::hover());
-    let back_r = Rect::from_center_size(pos2(hdr_r.left() + 28.0, hdr_r.center().y), vec2(40.0, 40.0));
+    // Header row cleared below status bar inset: back arrow + centered Profile title
+    let (full_hdr, _) = ui.allocate_exact_size(vec2(full.width(), top_in + 54.0), Sense::hover());
+    let hdr_r = Rect::from_min_max(pos2(full_hdr.left(), full_hdr.top() + top_in), full_hdr.max);
+    let back_r = Rect::from_center_size(pos2(hdr_r.left() + 28.0, hdr_r.center().y), vec2(44.0, 44.0));
     if ui.interact(back_r, ui.scope_id().with("prof_back"), Sense::click()).clicked() {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
     paint_icon(ui.painter(), Icon::Back, back_r.center(), 24.0, Color32::WHITE);
     ui.painter().text(hdr_r.center(), Align2::CENTER_CENTER, t.profile, bold_font(20.0), Color32::WHITE);
 
-    // Exact RN 210px Hero banner area (matches final_step_60.png!)
+    // Hero banner area: transparent when no avatar photo so the continuous gradient shines cleanly with zero seam!
     let (hero_r, _) = ui.allocate_exact_size(vec2(full.width(), 210.0), Sense::hover());
-    if let Some(ref url) = state.data.avatar_url {
-        if !url.is_empty() {
-            paint_cached_image(ui, loader, url, hero_r, 0.0, 255, 480, if palette.is_dark { Color32::from_rgb(36, 36, 36) } else { Color32::from_rgb(232, 232, 232) });
-        } else {
-            ui.painter().rect_filled(hero_r, CornerRadius::ZERO, if palette.is_dark { Color32::from_rgb(36, 36, 36) } else { Color32::from_rgb(232, 232, 232) });
-            paint_icon(ui.painter(), Icon::Person, hero_r.center(), 78.0, if palette.is_dark { Color32::from_rgb(85, 85, 85) } else { Color32::from_rgb(170, 170, 170) });
-        }
+    let has_avatar = state.data.avatar_url.as_ref().is_some_and(|u| !u.is_empty());
+    if has_avatar {
+        let url = state.data.avatar_url.as_deref().unwrap_or_default();
+        paint_cached_image(ui, loader, url, hero_r, 0.0, 255, 480, Color32::TRANSPARENT);
+        // Soft top blend scrim from transparent gradient into photo
+        paint_vertical_gradient(
+            ui.painter(),
+            Rect::from_min_size(hero_r.min, vec2(hero_r.width(), 44.0)),
+            alpha(palette.accent, 90),
+            Color32::TRANSPARENT,
+        );
     } else {
-        ui.painter().rect_filled(hero_r, CornerRadius::ZERO, if palette.is_dark { Color32::from_rgb(36, 36, 36) } else { Color32::from_rgb(232, 232, 232) });
-        paint_icon(ui.painter(), Icon::Person, hero_r.center(), 78.0, if palette.is_dark { Color32::from_rgb(85, 85, 85) } else { Color32::from_rgb(170, 170, 170) });
+        let ic_c = pos2(hero_r.center().x, hero_r.center().y - 8.0);
+        ui.painter().circle_filled(ic_c, 48.0, Color32::from_rgba_unmultiplied(255, 255, 255, 34));
+        ui.painter().circle_stroke(ic_c, 48.0, Stroke::new(1.5, Color32::from_rgba_unmultiplied(255, 255, 255, 76)));
+        paint_icon(ui.painter(), Icon::Person, ic_c, 50.0, Color32::from_rgba_unmultiplied(255, 255, 255, 225));
     }
     paint_vertical_gradient(
         ui.painter(),
-        Rect::from_min_max(pos2(hero_r.left(), hero_r.bottom() - 100.0), hero_r.max),
+        Rect::from_min_max(pos2(hero_r.left(), hero_r.bottom() - 96.0), hero_r.max),
         Color32::TRANSPARENT,
-        Color32::from_rgba_unmultiplied(0, 0, 0, 204),
+        Color32::from_rgba_unmultiplied(0, 0, 0, if has_avatar { 196 } else { 115 }),
     );
 
-    // Floating top-right edit pencil circle (40x40 dark)
-    let edit_r = Rect::from_center_size(pos2(hero_r.right() - 36.0, hero_r.top() + 36.0), vec2(40.0, 40.0));
-    ui.painter().circle_filled(edit_r.center(), 20.0, Color32::from_rgba_unmultiplied(0, 0, 0, 128));
+    // Floating top-right edit pencil circle (40x40 translucent dark glass)
+    let edit_r = Rect::from_center_size(pos2(hero_r.right() - 36.0, hero_r.top() + 30.0), vec2(44.0, 44.0));
+    ui.painter().circle_filled(edit_r.center(), 20.0, Color32::from_rgba_unmultiplied(0, 0, 0, 110));
     paint_icon(ui.painter(), Icon::Pencil, edit_r.center(), 20.0, Color32::WHITE);
     if ui.interact(edit_r, ui.scope_id().with("prof_edit"), Sense::click()).clicked() {
+        state.haptic(HapticEvent::Light);
         state.edit_menu_open = true;
     }
 
@@ -106,7 +134,7 @@ pub fn render_profile(
     let sheet_rect = Rect::from_min_max(pos2(full.left(), hero_r.bottom() - 10.0), full.max);
     ui.painter().rect_filled(sheet_rect, CornerRadius { nw: 30, ne: 30, sw: 0, se: 0 }, palette.surface);
 
-    ui.scope_builder(egui::UiBuilder::new().max_rect(sheet_rect.shrink2(vec2(20.0, 18.0))), |ui| {
+    ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(sheet_rect.left() + 20.0, sheet_rect.top() + 18.0), pos2(sheet_rect.right() - 20.0, sheet_rect.bottom()))), |ui| {
         // Segmented pill tab trough (#000 dark / #F5F5F5 light, radius 25, padding 5)
         let tab_h = 48.0;
         let (tr, _) = ui.allocate_exact_size(vec2(ui.available_width(), tab_h), Sense::hover());
@@ -135,6 +163,7 @@ pub fn render_profile(
             };
             ui.painter().text(pr.center(), Align2::CENTER_CENTER, lbl, bold_font(14.0), fg);
             if resp.clicked() {
+                state.haptic(HapticEvent::Selection);
                 state.overlay = Overlay::Profile(pt);
             }
         }
@@ -146,21 +175,46 @@ pub fn render_profile(
                 ProfileTab::Wishlist => render_wishlist_tab(ui, state, loader, palette),
                 ProfileTab::Account => render_account_tab(ui, state, loader, palette),
             }
-            ui.add_space(28.0);
+            ui.add_space(28.0 + bot_in);
         });
     });
 
-    // EditProfileSheet bottom sheet overlay
+    // EditProfileSheet bottom sheet overlay with swipe-down-to-dismiss + safe_bottom
     if state.edit_menu_open {
         let backdrop = ui.interact(full, ui.scope_id().with("ep_bg"), Sense::click());
-        ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, 128));
-        let sh = 310.0;
-        let sr = Rect::from_min_max(pos2(full.left(), full.bottom() - sh), full.max);
+        let drag_id = egui::Id::unique("ep_drag_y");
+        let mut drag_y = ui.ctx().data(|d| d.get_temp::<f32>(drag_id)).unwrap_or(0.0);
+        let sh = 310.0 + bot_in;
+        let base_top = full.bottom() - sh;
+        let handle_band = Rect::from_min_size(pos2(full.left(), base_top + drag_y), vec2(full.width(), 56.0));
+        let h_resp = ui.interact(handle_band, ui.scope_id().with("ep_drag"), Sense::drag());
+        if h_resp.dragged() {
+            drag_y = (drag_y + h_resp.drag_delta().y).max(0.0);
+        }
+        if h_resp.drag_stopped() {
+            if drag_y > 80.0 {
+                state.haptic(HapticEvent::Light);
+                state.edit_menu_open = false;
+                drag_y = 0.0;
+            } else {
+                drag_y = 0.0;
+            }
+        }
+        ui.ctx().data_mut(|d| d.insert_temp(drag_id, drag_y));
+        if !state.edit_menu_open {
+            return;
+        }
+
+        let fade_a = (128.0 * (1.0 - (drag_y / sh).clamp(0.0, 0.8))) as u8;
+        ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, fade_a));
+        let sr = Rect::from_min_max(pos2(full.left(), base_top + drag_y), pos2(full.right(), full.bottom() + drag_y));
         ui.painter().rect_filled(sr, CornerRadius { nw: 30, ne: 30, sw: 0, se: 0 }, palette.surface);
         if backdrop.clicked() && ui.input(|i| i.pointer.interact_pos().is_some_and(|p| p.y < sr.top())) {
+            state.haptic(HapticEvent::Light);
             state.edit_menu_open = false;
+            ui.ctx().data_mut(|d| d.insert_temp(drag_id, 0.0f32));
         }
-        ui.scope_builder(egui::UiBuilder::new().max_rect(sr.shrink(20.0)), |ui| {
+        ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(sr.left() + 20.0, sr.top() + 20.0), pos2(sr.right() - 20.0, sr.bottom() - bot_in - 12.0))), |ui| {
             let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 12.0), Sense::hover());
             ui.painter().rect_filled(Rect::from_center_size(hr.center(), vec2(40.0, 4.0)), CornerRadius::same(2), if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(221, 221, 221) });
             ui.add_space(8.0);
@@ -190,7 +244,9 @@ pub fn render_profile(
                     .response
                     .interact(Sense::click());
                 if r.clicked() {
+                    state.haptic(HapticEvent::Light);
                     state.edit_menu_open = false;
+                    ui.ctx().data_mut(|d| d.insert_temp(drag_id, 0.0f32));
                     match code {
                         0 => {
                             state.edit_name_buf = state.data.account_name.clone();
@@ -285,6 +341,7 @@ fn render_orders_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader
             .response
             .interact(Sense::click());
         if card_resp.clicked() {
+            state.haptic(HapticEvent::Light);
             state.open_overlay(Overlay::OrderDetails(idx));
         }
         ui.add_space(14.0);
@@ -316,6 +373,7 @@ fn render_wishlist_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                     let (ir, ir_resp) = ui.allocate_exact_size(vec2(ui.available_width(), 190.0), Sense::click());
                     paint_cached_image(ui, loader, &query_url(p.image_query, palette.is_dark), ir, 20.0, 255, 480, Color32::from_rgb(38, 38, 38));
                     if ir_resp.clicked() {
+                        state.haptic(HapticEvent::Light);
                         state.open_overlay(Overlay::ProductDetails(p.id));
                     }
                     egui::Frame::new().inner_margin(14.0).show(ui, |ui| {
@@ -327,9 +385,11 @@ fn render_wishlist_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
                             if icon_pill(ui, bw, 42.0, if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(245, 245, 245) }, ORANGE, None, Icon::HeartDislike, "Remove", 12.0) {
+                                state.haptic(HapticEvent::Medium);
                                 state.toggle_wishlist(p);
                             }
                             if icon_pill(ui, bw, 42.0, palette.accent, Color32::WHITE, None, Icon::Cart, "Move to Cart", 12.0) {
+                                state.haptic(HapticEvent::Medium);
                                 state.add_or_increment_cart(p);
                                 state.toggle_wishlist(p);
                             }
@@ -419,6 +479,7 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
                 if icon_pill(ui, bw, 48.0, palette.accent, Color32::WHITE, None, Icon::LogIn, "Login", 12.0) {
+                    state.haptic(HapticEvent::Medium);
                     state.login_step = LoginStep::Email;
                     state.login_otp_input.clear();
                     state.open_overlay(Overlay::EmailLogin);
@@ -434,6 +495,7 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
                     "Sign Up",
                     12.0,
                 ) {
+                    state.haptic(HapticEvent::Medium);
                     state.open_overlay(Overlay::Signup);
                 }
             });
@@ -497,6 +559,7 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
                     .response
                     .interact(Sense::click());
                 if resp.clicked() {
+                    state.haptic(HapticEvent::Light);
                     match code {
                         0 => state.edit_menu_open = true,
                         1 => state.open_overlay(Overlay::Notifications),
@@ -541,10 +604,12 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
                 if icon_pill(ui, bw, 36.0, palette.accent_tint10, palette.accent, Some(palette.accent), Icon::Sparkles, "Retry Failed", 10.0) {
+                    state.haptic(HapticEvent::Light);
                     loader.retry_failed();
                     state.show_toast("Image Loader", "Queued failed images for retry.", false);
                 }
                 if icon_pill(ui, bw, 36.0, alpha(RED, 28), RED, Some(RED), Icon::Trash, "Clear Cache", 10.0) {
+                    state.haptic(HapticEvent::Medium);
                     loader.clear_cache();
                     state.show_toast("Cache Cleared", "Freed L1 GPU and L2 disk caches.", false);
                 }
@@ -564,6 +629,7 @@ fn render_account_tab(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoade
         t.logout,
         15.0,
     ) {
+        state.haptic(HapticEvent::Strong);
         state.open_overlay(Overlay::LogoutConfirm);
     }
 }
@@ -614,6 +680,7 @@ pub fn render_edit_profile(ui: &mut Ui, state: &mut AppState, palette: &Palette)
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
     let (back, _) = crate::ui::widgets::screen_header(ui, "Edit Profile", palette.surface, palette.text_strong, Some(palette.border_strong), None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
@@ -629,8 +696,10 @@ pub fn render_edit_profile(ui: &mut Ui, state: &mut AppState, palette: &Palette)
         if icon_pill(ui, ui.available_width(), 48.0, palette.accent, Color32::WHITE, None, Icon::Check, "Save Changes", 14.0) {
             let name = state.edit_name_buf.trim();
             if name.is_empty() {
+                state.haptic(HapticEvent::Error);
                 state.show_toast("Invalid Name", "Display name cannot be empty.", true);
             } else {
+                state.haptic(HapticEvent::Success);
                 state.data.account_name = name.to_owned();
                 let av = state.edit_avatar_buf.trim();
                 state.data.avatar_url = if av.is_empty() { None } else { Some(av.to_owned()) };
@@ -659,10 +728,13 @@ pub fn render_logout_confirm(ui: &mut Ui, state: &mut AppState, palette: &Palett
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
                 if ui.add(egui::Button::new(bold_text("Yes", 15.0, Color32::WHITE)).fill(palette.accent).corner_radius(10.0).min_size(vec2(bw, 44.0))).clicked() {
+                    state.haptic(HapticEvent::Strong);
                     state.logout();
                     state.overlay = Overlay::None;
+                    state.overlay_stack.clear();
                 }
                 if ui.add(egui::Button::new(bold_text("No", 15.0, palette.text)).fill(if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(240, 240, 240) }).corner_radius(10.0).min_size(vec2(bw, 44.0))).clicked() {
+                    state.haptic(HapticEvent::Light);
                     state.close_overlay();
                 }
             });
@@ -673,19 +745,21 @@ pub fn render_logout_confirm(ui: &mut Ui, state: &mut AppState, palette: &Palett
 /// Exact JS SignupOverlay: clean surface, 80x80 icon circle, Create Account 32px, Google/Email/Phone cards, divider "or", Continue as Guest.
 pub fn render_signup(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
     let full = ui.available_rect_before_wrap();
+    let top_in = safe_top(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.surface);
 
-    let close_r = Rect::from_center_size(pos2(full.right() - 32.0, full.top() + 32.0), vec2(40.0, 40.0));
+    let close_r = Rect::from_center_size(pos2(full.right() - 32.0, full.top() + top_in + 28.0), vec2(44.0, 44.0));
     ui.painter().circle_filled(close_r.center(), 20.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgba_unmultiplied(0, 0, 0, 15) });
     paint_icon(ui.painter(), Icon::Close, close_r.center(), 22.0, palette.text);
     if ui.interact(close_r, ui.scope_id().with("su_close"), Sense::click()).clicked() {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
 
-    ui.scope_builder(egui::UiBuilder::new().max_rect(full.shrink(28.0)), |ui| {
+    ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(full.left() + 28.0, full.top() + top_in + 24.0), pos2(full.right() - 28.0, full.bottom() - 24.0))), |ui| {
         ui.vertical_centered(|ui| {
-            ui.add_space(76.0);
+            ui.add_space(56.0);
             let (ir, _) = ui.allocate_exact_size(vec2(80.0, 80.0), Sense::hover());
             ui.painter().circle_filled(ir.center(), 40.0, palette.accent_tint20);
             paint_icon(ui.painter(), Icon::PersonAdd, ir.center(), 38.0, palette.accent);
@@ -710,6 +784,7 @@ pub fn render_signup(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
                 ui.painter().text(pos2(or.left() + 68.0, or.center().y), Align2::LEFT_CENTER, lbl, bold_font(16.0), palette.text);
                 paint_icon(ui.painter(), Icon::ChevronRight, pos2(or.right() - 22.0, or.center().y), 18.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 76) } else { Color32::from_rgb(153, 153, 153) });
                 if resp.clicked() {
+                    state.haptic(HapticEvent::Medium);
                     match code {
                         1 => {
                             state.login_step = LoginStep::Email;
@@ -731,11 +806,13 @@ pub fn render_signup(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
             ui.add_space(10.0);
 
             if icon_pill(ui, opt_w, 54.0, palette.accent, Color32::WHITE, None, Icon::Person, "Continue as Guest", 16.0) {
+                state.haptic(HapticEvent::Success);
                 state.data.account_name = "Guest".to_owned();
                 state.data.account_email = "guest@quake.local".to_owned();
                 state.persist();
                 state.show_toast("Welcome!", "Signed in as Guest.", false);
                 state.overlay = Overlay::None;
+                state.overlay_stack.clear();
             }
             ui.add_space(24.0);
             ui.label(
@@ -750,19 +827,21 @@ pub fn render_signup(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
 /// Exact JS EmailLoginScreen: clean surface, circular back btn, 80x80 icon circle, 32px bold title, 54px inputs/buttons.
 pub fn render_email_login(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
     let full = ui.available_rect_before_wrap();
+    let top_in = safe_top(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.surface);
 
-    let back_r = Rect::from_center_size(pos2(full.left() + 32.0, full.top() + 32.0), vec2(40.0, 40.0));
+    let back_r = Rect::from_center_size(pos2(full.left() + 32.0, full.top() + top_in + 28.0), vec2(44.0, 44.0));
     ui.painter().circle_filled(back_r.center(), 20.0, if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 26) } else { Color32::from_rgba_unmultiplied(0, 0, 0, 13) });
     paint_icon(ui.painter(), Icon::Back, back_r.center(), 22.0, palette.text);
     if ui.interact(back_r, ui.scope_id().with("el_back"), Sense::click()).clicked() {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
 
-    ui.scope_builder(egui::UiBuilder::new().max_rect(full.shrink(28.0)), |ui| {
+    ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(full.left() + 28.0, full.top() + top_in + 24.0), pos2(full.right() - 28.0, full.bottom() - 24.0))), |ui| {
         ui.vertical_centered(|ui| {
-            ui.add_space(100.0);
+            ui.add_space(76.0);
             let fw = ui.available_width().min(320.0);
             match state.login_step {
                 LoginStep::Email => {
@@ -779,8 +858,10 @@ pub fn render_email_login(ui: &mut Ui, state: &mut AppState, palette: &Palette) 
                         ui.add_space(15.0);
                         if icon_pill(ui, fw, 54.0, palette.accent, Color32::WHITE, None, Icon::LogIn, "Sign Up", 16.0) {
                             if !state.login_email.contains('@') || !state.login_email.contains('.') {
+                                state.haptic(HapticEvent::Error);
                                 state.show_toast("Error", "Please enter a valid email address", true);
                             } else {
+                                state.haptic(HapticEvent::Medium);
                                 let code = generate_otp();
                                 state.login_otp_expected = code.clone();
                                 state.login_step = LoginStep::Otp;
@@ -803,8 +884,10 @@ pub fn render_email_login(ui: &mut Ui, state: &mut AppState, palette: &Palette) 
                         ui.add_space(15.0);
                         if icon_pill(ui, fw, 54.0, palette.accent, Color32::WHITE, None, Icon::ChevronRight, "Verify OTP", 16.0) {
                             if state.login_otp_input.trim() == state.login_otp_expected {
+                                state.haptic(HapticEvent::Success);
                                 state.login_step = LoginStep::Setup;
                             } else {
+                                state.haptic(HapticEvent::Error);
                                 state.show_toast("Error", "Invalid OTP. Please try again.", true);
                             }
                         }
@@ -827,8 +910,10 @@ pub fn render_email_login(ui: &mut Ui, state: &mut AppState, palette: &Palette) 
                         ui.add_space(15.0);
                         if icon_pill(ui, fw, 54.0, palette.accent, Color32::WHITE, None, Icon::Check, "Complete Setup", 16.0) {
                             if state.login_name.trim().is_empty() {
+                                state.haptic(HapticEvent::Error);
                                 state.show_toast("Error", "Please enter your name", true);
                             } else {
+                                state.haptic(HapticEvent::Success);
                                 state.data.account_email = state.login_email.trim().to_owned();
                                 state.data.account_name = state.login_name.trim().to_owned();
                                 let av = state.login_avatar_url.trim();
@@ -836,6 +921,7 @@ pub fn render_email_login(ui: &mut Ui, state: &mut AppState, palette: &Palette) 
                                 state.persist();
                                 state.show_toast("Welcome!", format!("Signed in as {}", state.data.account_name), false);
                                 state.overlay = Overlay::None;
+                                state.overlay_stack.clear();
                             }
                         }
                     });

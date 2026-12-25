@@ -109,7 +109,12 @@ pub struct AppState {
     pub data: PersistedData,
     pub active_tab: AppTab,
     pub overlay: Overlay,
-    pub prev_overlay: Option<Overlay>,
+    pub overlay_stack: Vec<Overlay>,
+    pub top_inset: f32,
+    pub bottom_inset: f32,
+    pub swipe_back_progress: Option<f32>,
+    pub swipe_back_armed: bool,
+    pub sheet_drag_y: f32,
 
     // Home / Search / Product AI chat
     pub search_query: String,
@@ -188,7 +193,12 @@ impl AppState {
             data,
             active_tab: AppTab::Home,
             overlay: Overlay::None,
-            prev_overlay: None,
+            overlay_stack: Vec::new(),
+            top_inset: 0.0,
+            bottom_inset: 0.0,
+            swipe_back_progress: None,
+            swipe_back_armed: false,
+            sheet_drag_y: 0.0,
             search_query: String::new(),
             show_search_icons: false,
             visual_search_input: String::new(),
@@ -258,11 +268,16 @@ impl AppState {
         });
     }
 
+    pub fn haptic(&self, event: crate::platform::HapticEvent) {
+        crate::platform::trigger_haptic(event, self.data.haptic_strength);
+    }
+
     pub fn open_overlay(&mut self, next: Overlay) {
         if !matches!(self.overlay, Overlay::None) {
-            self.prev_overlay = Some(self.overlay.clone());
-        } else {
-            self.prev_overlay = None;
+            self.overlay_stack.push(self.overlay.clone());
+            if self.overlay_stack.len() > 16 {
+                self.overlay_stack.remove(0);
+            }
         }
         if matches!(next, Overlay::ProductDetails(_)) {
             self.details_image_index = 0;
@@ -275,15 +290,51 @@ impl AppState {
             self.edit_name_buf = self.data.account_name.clone();
             self.edit_avatar_buf = self.data.avatar_url.clone().unwrap_or_default();
         }
+        self.sheet_drag_y = 0.0;
         self.overlay = next;
     }
 
     pub fn close_overlay(&mut self) {
-        if let Some(prev) = self.prev_overlay.take() {
+        self.sheet_drag_y = 0.0;
+        if let Some(prev) = self.overlay_stack.pop() {
             self.overlay = prev;
         } else {
             self.overlay = Overlay::None;
         }
+    }
+
+    /// Unified back handler for Android Back button, system edge-swipe, and in-app swipe-back gesture.
+    /// Returns `true` if the event was consumed inside the app.
+    pub fn navigate_back(&mut self) -> bool {
+        if self.edit_menu_open {
+            self.edit_menu_open = false;
+            return true;
+        }
+        if self.editing_name_inline {
+            self.editing_name_inline = false;
+            return true;
+        }
+        if !matches!(self.overlay, Overlay::None) {
+            self.close_overlay();
+            return true;
+        }
+        if self.expanded_ai_product.is_some() {
+            self.expanded_ai_product = None;
+            return true;
+        }
+        if self.show_search_icons {
+            self.show_search_icons = false;
+            return true;
+        }
+        if !self.search_query.is_empty() {
+            self.search_query.clear();
+            return true;
+        }
+        if self.active_tab != AppTab::Home {
+            self.active_tab = AppTab::Home;
+            return true;
+        }
+        false
     }
 
     pub fn cart_total_qty(&self) -> u32 {

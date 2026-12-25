@@ -5,10 +5,11 @@ use crate::data::{AiThemeConfig, AnimationStyle, DesignId, Language, UiStyle};
 use crate::formatters::format_inr;
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
+use crate::platform::{HapticEvent, HapticStrength};
 use crate::state::{AppState, Overlay};
 use crate::theme::{Palette, THEMES};
 use crate::ui::icons::{Icon, paint_icon};
-use crate::ui::widgets::{bold_font, bold_text, paint_cached_image, screen_header, toggle_switch};
+use crate::ui::widgets::{bold_font, bold_text, paint_cached_image, safe_bottom, screen_header, toggle_switch};
 
 /// Exact JS ThemeOptionsModal: CENTERED dialog card (radius 28, maxWidth 420) over dimmed backdrop!
 pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
@@ -18,10 +19,11 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
     ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, 128));
 
     let dlg_w = (full.width() - 32.0).min(420.0);
-    let dlg_h = (full.height() * 0.90).min(800.0);
+    let dlg_h = (full.height() * 0.90).min(860.0);
     let dlg_rect = Rect::from_center_size(full.center(), vec2(dlg_w, dlg_h));
     ui.painter().rect_filled(dlg_rect, CornerRadius::same(28), palette.surface);
     if bg_resp.clicked() && ui.input(|i| i.pointer.interact_pos().is_some_and(|p| !dlg_rect.contains(p))) {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
@@ -30,7 +32,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
         ui.horizontal(|ui| {
             ui.label(bold_text(t.choose_theme, 24.0, palette.text));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let (cr, resp) = ui.allocate_exact_size(vec2(38.0, 38.0), Sense::click());
+                let (cr, resp) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::click());
                 ui.painter().circle_filled(
                     cr.center(),
                     19.0,
@@ -38,6 +40,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                 );
                 paint_icon(ui.painter(), Icon::Close, cr.center(), 20.0, palette.text);
                 if resp.clicked() {
+                    state.haptic(HapticEvent::Light);
                     state.close_overlay();
                 }
             });
@@ -64,8 +67,10 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                     palette.text_subtle,
                 ) {
                     if is_space {
+                        state.haptic(HapticEvent::Error);
                         state.show_toast("Theme Restriction", "Space theme is only available in dark mode.", true);
                     } else {
+                        state.haptic(HapticEvent::Medium);
                         state.data.is_dark_theme = false;
                         state.persist();
                     }
@@ -83,6 +88,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                     Color32::WHITE,
                     Color32::from_rgb(153, 153, 153),
                 ) {
+                    state.haptic(HapticEvent::Medium);
                     state.data.is_dark_theme = true;
                     if state.data.selected_design == DesignId::Farm {
                         state.data.selected_design = DesignId::Space;
@@ -110,6 +116,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                 .response
                 .interact(Sense::click());
             if br_resp.clicked() {
+                state.haptic(HapticEvent::Light);
                 state.open_overlay(Overlay::ThemeGallery);
             }
             ui.add_space(12.0);
@@ -120,9 +127,9 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                 ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
                 for def in quick {
                     let active = state.data.selected_design == def.id;
-                    let card_h = cw / 1.02;
+                    let card_h = (cw / 1.18).max(142.0);
                     let (cr, resp) = ui.allocate_exact_size(vec2(cw, card_h), Sense::click());
-                    let img_h = card_h * 0.60;
+                    let img_h = card_h * 0.58;
                     paint_cached_image(ui, loader, &query_url(def.image_query, false), Rect::from_min_size(cr.min, vec2(cw, img_h)), 16.0, 255, 420, Color32::from_rgb(51, 51, 51));
                     let info_r = Rect::from_min_max(pos2(cr.left(), cr.top() + img_h - 14.0), cr.max);
                     ui.painter().rect_filled(info_r, CornerRadius { nw: 0, ne: 0, sw: 16, se: 16 }, if palette.is_dark { Color32::from_rgba_unmultiplied(0, 0, 0, 217) } else { Color32::from_rgba_unmultiplied(255, 255, 255, 235) });
@@ -133,8 +140,10 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                     }
                     if resp.clicked() {
                         if def.id == DesignId::Space && !palette.is_dark {
+                            state.haptic(HapticEvent::Error);
                             state.show_toast("Theme Restriction", "Space theme is only available in dark mode.", true);
                         } else {
+                            state.haptic(HapticEvent::Strong);
                             state.data.selected_design = def.id;
                             if def.id == DesignId::Space {
                                 state.data.is_dark_theme = true;
@@ -146,6 +155,58 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
             });
             ui.add_space(12.0);
 
+            // Haptic Feedback section box (Off | Light | Medium | Strong) visible right on open!
+            egui::Frame::new()
+                .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 15) } else { Color32::from_rgb(245, 245, 245) })
+                .corner_radius(20.0)
+                .inner_margin(14.0)
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        let (ir, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
+                        ui.painter().circle_filled(ir.center(), 13.0, palette.accent_tint20);
+                        paint_icon(ui.painter(), Icon::Pulse, ir.center(), 15.0, palette.accent);
+                        ui.label(bold_text("Haptic Feedback", 17.0, palette.text));
+                    });
+                    ui.add_space(4.0);
+                    ui.label(RichText::new("Tap a level to set and preview button vibration strength.").size(11.5).color(palette.text_subtle));
+                    ui.add_space(8.0);
+                    let pw = ((ui.available_width() - 24.0) / 4.0).max(58.0);
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+                        for strength in HapticStrength::ALL {
+                            let active = state.data.haptic_strength == strength;
+                            let (pr, resp) = ui.allocate_exact_size(vec2(pw, 38.0), Sense::click());
+                            let fill = if active {
+                                palette.accent
+                            } else if palette.is_dark {
+                                Color32::from_rgba_unmultiplied(0, 0, 0, 86)
+                            } else {
+                                Color32::WHITE
+                            };
+                            ui.painter().rect_filled(pr, CornerRadius::same(12), fill);
+                            if !active {
+                                ui.painter().rect_stroke(pr, CornerRadius::same(12), Stroke::new(1.0, palette.border), egui::StrokeKind::Inside);
+                            }
+                            ui.painter().text(
+                                pr.center(),
+                                Align2::CENTER_CENTER,
+                                strength.label(),
+                                if active { bold_font(13.0) } else { FontId::proportional(13.0) },
+                                if active { Color32::WHITE } else { palette.text },
+                            );
+                            if resp.clicked() {
+                                state.data.haptic_strength = strength;
+                                state.persist();
+                                if strength != HapticStrength::Off {
+                                    state.haptic(HapticEvent::Medium);
+                                }
+                            }
+                        }
+                    });
+                });
+            ui.add_space(12.0);
+
             // UI Style section box
             egui::Frame::new().fill(palette.surface_subtle).corner_radius(20.0).inner_margin(14.0).show(ui, |ui| {
                 ui.set_width(ui.available_width());
@@ -155,10 +216,12 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing = vec2(12.0, 0.0);
                     if style_opt_card(ui, ow, Icon::Layers, "Clean", "Minimalist and focused design", &[], state.data.selected_ui == UiStyle::Clean, palette) {
+                        state.haptic(HapticEvent::Selection);
                         state.data.selected_ui = UiStyle::Clean;
                         state.persist();
                     }
                     if style_opt_card(ui, ow, Icon::Diamond, "Pro", "Advanced features and rich UI", &[], state.data.selected_ui == UiStyle::Pro, palette) {
+                        state.haptic(HapticEvent::Selection);
                         state.data.selected_ui = UiStyle::Pro;
                         state.persist();
                     }
@@ -190,6 +253,7 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             state.data.selected_animation == AnimationStyle::Default,
                             palette,
                         ) {
+                            state.haptic(HapticEvent::Selection);
                             state.data.selected_animation = AnimationStyle::Default;
                             state.persist();
                         }
@@ -203,11 +267,13 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             state.data.selected_animation == AnimationStyle::Aurora,
                             palette,
                         ) {
+                            state.haptic(HapticEvent::Selection);
                             state.data.selected_animation = AnimationStyle::Aurora;
                             state.persist();
                         }
                     });
                 });
+            ui.add_space(8.0);
         });
     });
 }
@@ -296,9 +362,11 @@ pub fn render_theme_gallery(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
     }
 
     let full = ui.available_rect_before_wrap();
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
     let (back, _) = screen_header(ui, "Theme Settings", palette.surface, palette.text_strong, Some(palette.border_strong), None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
@@ -343,8 +411,10 @@ pub fn render_theme_gallery(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                             }
                             if resp.clicked() {
                                 if def.id == DesignId::Ai {
+                                    state.haptic(HapticEvent::Medium);
                                     state.open_overlay(Overlay::AiTheme);
                                 } else {
+                                    state.haptic(HapticEvent::Strong);
                                     state.data.selected_design = def.id;
                                     if def.requires_dark {
                                         state.data.is_dark_theme = true;
@@ -352,6 +422,7 @@ pub fn render_theme_gallery(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                                     state.persist();
                                     state.show_toast("Theme Applied", format!("{} theme is now active.", def.name), false);
                                     state.overlay = Overlay::None;
+                                    state.overlay_stack.clear();
                                 }
                             }
                         }
@@ -359,6 +430,7 @@ pub fn render_theme_gallery(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                 });
                 ui.add_space(16.0);
             }
+            ui.add_space(16.0 + bot_in);
         });
     });
 }
@@ -385,6 +457,7 @@ pub fn render_ai_theme_modal(ui: &mut Ui, state: &mut AppState, palette: &Palett
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
             if ui.add(egui::Button::new(bold_text("Cancel", 15.0, palette.text)).fill(if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(245, 245, 245) }).corner_radius(12.0).min_size(vec2(bw, 46.0))).clicked() {
+                state.haptic(HapticEvent::Light);
                 state.close_overlay();
             }
             let (gr, gresp) = ui.allocate_exact_size(vec2(bw, 46.0), Sense::click());
@@ -395,6 +468,7 @@ pub fn render_ai_theme_modal(ui: &mut Ui, state: &mut AppState, palette: &Palett
             paint_icon(ui.painter(), Icon::Sparkles, pos2(sx + 9.0, gr.center().y), 18.0, Color32::WHITE);
             ui.painter().galley(pos2(sx + 26.0, gr.center().y - galley.size().y * 0.5), galley, Color32::WHITE);
             if gresp.clicked() {
+                state.haptic(HapticEvent::Success);
                 let prompt = if state.ai_theme_prompt.trim().is_empty() { "abstract cosmic neon waves".to_owned() } else { state.ai_theme_prompt.trim().to_owned() };
                 let hex = suggest_ai_theme_hex(&prompt);
                 state.data.ai_theme = Some(AiThemeConfig { color_hex: hex.to_owned(), image_url: ai_theme_image_url(&prompt), prompt });
@@ -402,6 +476,7 @@ pub fn render_ai_theme_modal(ui: &mut Ui, state: &mut AppState, palette: &Palett
                 state.persist();
                 state.show_toast("AI Theme Ready", format!("Applied {hex} custom theme."), false);
                 state.overlay = Overlay::None;
+                state.overlay_stack.clear();
             }
         });
     });
@@ -409,9 +484,11 @@ pub fn render_ai_theme_modal(ui: &mut Ui, state: &mut AppState, palette: &Palett
 
 pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
     let full = ui.available_rect_before_wrap();
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
     let (back, _) = screen_header(ui, "Visual Product Search", palette.surface, palette.text_strong, Some(palette.border_strong), None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
@@ -428,6 +505,7 @@ pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mu
                 ui.horizontal_wrapped(|ui| {
                     for hint in ["lemon", "honey", "saffron", "matcha", "truffle", "apple"] {
                         if ui.add(egui::Button::new(bold_text(hint, 13.0, palette.accent)).fill(palette.accent_tint10).stroke(Stroke::new(1.0, palette.accent)).corner_radius(16.0)).clicked() {
+                            state.haptic(HapticEvent::Selection);
                             state.visual_search_input = hint.to_owned();
                         }
                     }
@@ -456,11 +534,13 @@ pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mu
                         .response
                         .interact(Sense::click());
                     if resp.clicked() {
+                        state.haptic(HapticEvent::Light);
                         state.open_overlay(Overlay::ProductDetails(p.id));
                     }
                     ui.add_space(8.0);
                 }
             }
+            ui.add_space(20.0 + bot_in);
         });
     });
 }
@@ -469,9 +549,11 @@ pub fn render_visual_search_modal(ui: &mut Ui, state: &mut AppState, loader: &mu
 pub fn render_language_screen(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
     let t = tr(state.data.selected_language);
     let full = ui.available_rect_before_wrap();
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
     let (back, _) = screen_header(ui, t.language_settings, if palette.is_dark { Color32::from_rgb(42, 42, 42) } else { Color32::WHITE }, palette.text_strong, Some(palette.border_strong), None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
@@ -515,12 +597,14 @@ pub fn render_language_screen(ui: &mut Ui, state: &mut AppState, palette: &Palet
                         .response
                         .interact(Sense::click());
                     if resp.clicked() {
+                        state.haptic(HapticEvent::Selection);
                         state.data.selected_language = lang;
                         state.persist();
                     }
                     ui.add_space(10.0);
                 }
             });
+            ui.add_space(20.0 + bot_in);
         });
     });
 }
@@ -529,14 +613,17 @@ pub fn render_language_screen(ui: &mut Ui, state: &mut AppState, palette: &Palet
 pub fn render_notifications_screen(ui: &mut Ui, state: &mut AppState, palette: &Palette) {
     let t = tr(state.data.selected_language);
     let full = ui.available_rect_before_wrap();
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
     let (back, _) = screen_header(ui, t.notifications, if palette.is_dark { Color32::from_rgb(42, 42, 42) } else { Color32::WHITE }, palette.text_strong, Some(palette.border_strong), None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
 
     let mut changed = false;
+    let mut locked_tapped = false;
     ScrollArea::vertical().id_salt("notif_scroll").show(ui, |ui| {
         egui::Frame::new().inner_margin(20.0).show(ui, |ui| {
             egui::Frame::new().fill(palette.surface).corner_radius(20.0).stroke(Stroke::new(1.0, palette.border)).inner_margin(20.0).show(ui, |ui| {
@@ -570,16 +657,16 @@ pub fn render_notifications_screen(ui: &mut Ui, state: &mut AppState, palette: &
 
                 state.data.notifications.security_alerts = true;
                 let n = &mut state.data.notifications;
-                changed |= notif_item(ui, Icon::Cart, "Order Updates", "Get notifications about your orders", &mut n.orders, false, palette);
-                changed |= notif_item(ui, Icon::Wallet, "Qwik Balance", "Updates about your Qwik balance changes", &mut n.qwik_balance, false, palette);
-                changed |= notif_item(ui, Icon::Pricetag, "Promotions", "Receive promotional offers and deals", &mut n.promotions, false, palette);
-                changed |= notif_item(ui, Icon::Star, "New Products", "Be the first to know about new items", &mut n.new_products, false, palette);
-                changed |= notif_item(ui, Icon::TrendingDown, "Price Alerts", "Get notified about price changes", &mut n.price_alerts, false, palette);
-                changed |= notif_item(ui, Icon::Archive, "Stock Alerts", "Updates about item availability", &mut n.stock_alerts, false, palette);
-                changed |= notif_item(ui, Icon::Bicycle, "Delivery Updates", "Track your delivery status", &mut n.delivery_updates, false, palette);
-                changed |= notif_item(ui, Icon::Shield, "Security Alerts", "Essential account safety alerts (locked ON)", &mut n.security_alerts, true, palette);
-                changed |= notif_item(ui, Icon::Newspaper, "Weekly Digest", "Get a weekly summary of updates", &mut n.weekly_digest, false, palette);
-                changed |= notif_item(ui, Icon::Gift, "Special Offers", "Exclusive deals and offers", &mut n.special_offers, false, palette);
+                changed |= notif_item(ui, Icon::Cart, "Order Updates", "Get notifications about your orders", &mut n.orders, false, palette).0;
+                changed |= notif_item(ui, Icon::Wallet, "Qwik Balance", "Updates about your Qwik balance changes", &mut n.qwik_balance, false, palette).0;
+                changed |= notif_item(ui, Icon::Pricetag, "Promotions", "Receive promotional offers and deals", &mut n.promotions, false, palette).0;
+                changed |= notif_item(ui, Icon::Star, "New Products", "Be the first to know about new items", &mut n.new_products, false, palette).0;
+                changed |= notif_item(ui, Icon::TrendingDown, "Price Alerts", "Get notified about price changes", &mut n.price_alerts, false, palette).0;
+                changed |= notif_item(ui, Icon::Archive, "Stock Alerts", "Updates about item availability", &mut n.stock_alerts, false, palette).0;
+                changed |= notif_item(ui, Icon::Bicycle, "Delivery Updates", "Track your delivery status", &mut n.delivery_updates, false, palette).0;
+                locked_tapped |= notif_item(ui, Icon::Shield, "Security Alerts", "Essential account safety alerts (locked ON)", &mut n.security_alerts, true, palette).1;
+                changed |= notif_item(ui, Icon::Newspaper, "Weekly Digest", "Get a weekly summary of updates", &mut n.weekly_digest, false, palette).0;
+                changed |= notif_item(ui, Icon::Gift, "Special Offers", "Exclusive deals and offers", &mut n.special_offers, false, palette).0;
             });
             ui.add_space(16.0);
             let about_w = (ui.available_width() - 40.0).max(160.0);
@@ -600,17 +687,24 @@ pub fn render_notifications_screen(ui: &mut Ui, state: &mut AppState, palette: &
                         .wrap(),
                     );
                 });
+            ui.add_space(20.0 + bot_in);
         });
     });
 
+    if locked_tapped {
+        state.haptic(HapticEvent::Error);
+        state.show_toast("Locked Setting", "Security alerts are required and stay enabled.", true);
+    }
     if changed {
+        state.haptic(HapticEvent::Tick);
         state.data.notifications.security_alerts = true;
         state.persist();
     }
 }
 
-fn notif_item(ui: &mut Ui, ic: Icon, title: &str, desc: &str, val: &mut bool, locked: bool, palette: &Palette) -> bool {
+fn notif_item(ui: &mut Ui, ic: Icon, title: &str, desc: &str, val: &mut bool, locked: bool, palette: &Palette) -> (bool, bool) {
     let mut toggled = false;
+    let mut locked_hit = false;
     let inner_w = (ui.available_width() - 28.0).max(160.0);
     let text_w = (inner_w - 40.0 - 10.0 - 54.0 - 10.0).max(80.0);
     egui::Frame::new().fill(palette.surface_subtle).corner_radius(12.0).inner_margin(14.0).show(ui, |ui| {
@@ -633,15 +727,19 @@ fn notif_item(ui: &mut Ui, ic: Icon, title: &str, desc: &str, val: &mut bool, lo
                     on,
                     palette.accent,
                     if palette.is_dark { Color32::from_rgb(51, 51, 51) } else { Color32::from_rgb(221, 221, 221) },
-                    !locked,
+                    true,
                 );
-                if !locked && resp.clicked() {
-                    *val = !*val;
-                    toggled = true;
+                if resp.clicked() {
+                    if locked {
+                        locked_hit = true;
+                    } else {
+                        *val = !*val;
+                        toggled = true;
+                    }
                 }
             });
         });
     });
     ui.add_space(10.0);
-    toggled
+    (toggled, locked_hit)
 }

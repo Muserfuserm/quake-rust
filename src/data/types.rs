@@ -344,6 +344,8 @@ pub struct PersistedData {
     pub selected_crypto: String,
     pub notifications: NotificationSettings,
     pub device_id: String,
+    #[serde(default)]
+    pub haptic_strength: crate::platform::HapticStrength,
 }
 
 impl Default for PersistedData {
@@ -370,6 +372,7 @@ impl Default for PersistedData {
             selected_crypto: "USDC".to_owned(),
             notifications: NotificationSettings::default(),
             device_id: String::new(),
+            haptic_strength: crate::platform::HapticStrength::Medium,
         }
     }
 }

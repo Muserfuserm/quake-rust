@@ -5,46 +5,79 @@ use crate::data::constants::{CRYPTO_OPTIONS, DELIVERY_FEE};
 use crate::formatters::short_date_plus_days;
 use crate::i18n::tr;
 use crate::image_loader::{ImageLoader, query_url};
+use crate::platform::HapticEvent;
 use crate::state::{AppState, Overlay};
 use crate::theme::{Palette, alpha};
 use crate::ui::icons::{Icon, paint_icon};
 use crate::ui::widgets::{
-    bold_font, bold_text, paint_cached_image, paint_vertical_gradient, paint_vertical_gradient_3,
-    render_card_form, screen_header,
+    bold_font, bold_text, paint_cached_image, paint_vertical_gradient_3, render_card_form,
+    safe_bottom, safe_top, screen_header,
 };
 
 const GREEN: Color32 = Color32::from_rgb(76, 175, 80);
 const BLUE: Color32 = Color32::from_rgb(33, 150, 243);
 const ORANGE: Color32 = Color32::from_rgb(255, 152, 0);
 
-/// Exact JS CartModal: 90%-height bottom sheet over dimmed backdrop!
+/// Exact JS CartModal: 90%-height draggable bottom sheet over dimmed backdrop!
 pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
     let s = tr(state.data.selected_language);
     let full = ui.available_rect_before_wrap();
+    let bot_in = safe_bottom(ui);
+    let top_in = safe_top(ui);
     let backdrop_resp = ui.interact(full, ui.scope_id().with("cart_bg"), Sense::click());
-    ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, 128));
 
-    let sheet_h = full.height() * 0.90;
-    let sheet_rect = Rect::from_min_max(pos2(full.left(), full.bottom() - sheet_h), full.max);
+    let sheet_h = (full.height() * 0.90).min(full.height() - top_in - 16.0);
+    let base_top = full.bottom() - sheet_h;
+    let drag_band = Rect::from_min_size(pos2(full.left(), base_top + state.sheet_drag_y), vec2(full.width(), 56.0));
+    let d_resp = ui.interact(drag_band, ui.scope_id().with("cart_drag"), Sense::drag());
+    if d_resp.dragged() {
+        state.sheet_drag_y = (state.sheet_drag_y + d_resp.drag_delta().y).max(0.0);
+    }
+    if d_resp.drag_stopped() {
+        if state.sheet_drag_y > 100.0 {
+            state.haptic(HapticEvent::Light);
+            state.sheet_drag_y = 0.0;
+            state.close_overlay();
+            return;
+        }
+        state.sheet_drag_y = 0.0;
+    }
+
+    let drag_y = state.sheet_drag_y;
+    let fade_a = (128.0 * (1.0 - (drag_y / sheet_h).clamp(0.0, 0.85))) as u8;
+    ui.painter().rect_filled(full, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(0, 0, 0, fade_a));
+
+    let sheet_rect = Rect::from_min_max(pos2(full.left(), base_top + drag_y), pos2(full.right(), full.bottom() + drag_y));
     ui.painter().rect_filled(
         sheet_rect,
         CornerRadius { nw: 30, ne: 30, sw: 0, se: 0 },
         palette.surface,
     );
     if backdrop_resp.clicked() && ui.input(|i| i.pointer.interact_pos().is_some_and(|p| p.y < sheet_rect.top())) {
+        state.haptic(HapticEvent::Light);
+        state.sheet_drag_y = 0.0;
         state.close_overlay();
         return;
     }
 
-    let inner = sheet_rect.shrink(20.0);
-    let header_h = 68.0;
+    let inner = Rect::from_min_max(
+        pos2(sheet_rect.left() + 20.0, sheet_rect.top() + 14.0),
+        pos2(sheet_rect.right() - 20.0, sheet_rect.bottom() - bot_in - 16.0),
+    );
+    let header_h = 74.0;
     let footer_h = 112.0;
     let header_rect = Rect::from_min_size(inner.min, vec2(inner.width(), header_h));
     let list_rect = Rect::from_min_max(pos2(inner.left(), header_rect.bottom()), pos2(inner.right(), inner.bottom() - footer_h));
     let footer_rect = Rect::from_min_max(pos2(inner.left(), inner.bottom() - footer_h), inner.max);
 
     ui.scope_builder(egui::UiBuilder::new().max_rect(header_rect), |ui| {
-        // Header: title + subtitle + 40x40 close circle
+        let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 10.0), Sense::hover());
+        ui.painter().rect_filled(
+            Rect::from_center_size(hr.center(), vec2(40.0, 4.0)),
+            CornerRadius::same(2),
+            if palette.is_dark { Color32::from_rgb(72, 72, 72) } else { Color32::from_rgb(212, 212, 212) },
+        );
+        // Header: title + subtitle + 44x44 close circle
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(bold_text(s.shopping_cart, 24.0, palette.text_strong));
@@ -52,7 +85,7 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                 ui.label(RichText::new(format!("{n} {}", if n == 1 { "item" } else { "items" })).size(14.0).color(palette.text_subtle));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let (cr, resp) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::click());
+                let (cr, resp) = ui.allocate_exact_size(vec2(44.0, 44.0), Sense::click());
                 ui.painter().circle_filled(
                     cr.center(),
                     20.0,
@@ -60,12 +93,14 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                 );
                 paint_icon(ui.painter(), Icon::Close, cr.center(), 22.0, palette.text);
                 if resp.clicked() {
+                    state.haptic(HapticEvent::Light);
+                    state.sheet_drag_y = 0.0;
                     state.close_overlay();
                 }
             });
         });
         ui.painter().line_segment(
-            [pos2(header_rect.left(), header_rect.bottom() - 8.0), pos2(header_rect.right(), header_rect.bottom() - 8.0)],
+            [pos2(header_rect.left(), header_rect.bottom() - 4.0), pos2(header_rect.right(), header_rect.bottom() - 4.0)],
             Stroke::new(1.0, palette.border),
         );
     });
@@ -108,6 +143,7 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                                     ui.painter().rect_filled(dr, CornerRadius::same(17), palette.accent);
                                     paint_icon(ui.painter(), Icon::Trash, dr.center(), 17.0, Color32::WHITE);
                                     if dresp.clicked() {
+                                        state.haptic(HapticEvent::Medium);
                                         state.remove_cart_index(idx);
                                     }
                                     ui.add_space(6.0);
@@ -122,6 +158,7 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                                                 ui.painter().circle_filled(pr.center(), 14.0, if palette.is_dark { Color32::from_rgb(34, 34, 34) } else { Color32::from_rgb(245, 245, 245) });
                                                 paint_icon(ui.painter(), Icon::Plus, pr.center(), 15.0, palette.text);
                                                 if presp.clicked() {
+                                                    state.haptic(HapticEvent::Tick);
                                                     state.update_cart_qty(idx, 1);
                                                 }
                                                 ui.label(bold_text(item.quantity.to_string(), 15.0, palette.text_strong));
@@ -129,6 +166,7 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                                                 ui.painter().circle_filled(mr.center(), 14.0, if palette.is_dark { Color32::from_rgb(34, 34, 34) } else { Color32::from_rgb(245, 245, 245) });
                                                 paint_icon(ui.painter(), Icon::Minus, mr.center(), 15.0, palette.text);
                                                 if mresp.clicked() {
+                                                    state.haptic(HapticEvent::Tick);
                                                     state.update_cart_qty(idx, -1);
                                                 }
                                             });
@@ -164,6 +202,8 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
         paint_icon(ui.painter(), Icon::Cart, pos2(sx + 11.0, br.center().y), 22.0, Color32::WHITE);
         ui.painter().galley(pos2(sx + 32.0, br.center().y - galley.size().y * 0.5), galley, Color32::WHITE);
         if enabled && bresp.clicked() {
+            state.haptic(HapticEvent::Medium);
+            state.sheet_drag_y = 0.0;
             state.open_overlay(Overlay::Checkout);
         }
     });
@@ -172,15 +212,17 @@ pub fn render_cart(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
 pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
     let s = tr(state.data.selected_language);
     let full = ui.available_rect_before_wrap();
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, palette.bg);
 
     let (back, _) = screen_header(ui, s.checkout, palette.surface, palette.text_strong, Some(palette.border_strong), None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
 
-    let footer_h = 82.0;
+    let footer_h = 82.0 + bot_in;
     let scroll_h = (ui.available_height() - footer_h).max(160.0);
     ui.allocate_ui(vec2(ui.available_width(), scroll_h), |ui| {
         ScrollArea::vertical().id_salt("checkout_scroll").show(ui, |ui| {
@@ -331,6 +373,7 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                                 .response
                                 .interact(Sense::click());
                             if resp.clicked() {
+                                state.haptic(HapticEvent::Selection);
                                 state.data.selected_payment = m;
                                 state.persist();
                             }
@@ -362,6 +405,7 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                                                 .response
                                                 .interact(Sense::click());
                                             if r.clicked() {
+                                                state.haptic(HapticEvent::Selection);
                                                 state.data.selected_crypto = (*c).to_owned();
                                                 state.persist();
                                             }
@@ -411,6 +455,7 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
                                                 .min_size(vec2(100.0, 40.0)),
                                         );
                                         if resp.clicked() {
+                                            state.haptic(HapticEvent::Selection);
                                             state.checkout_delivery_day_offset = off;
                                         }
                                     }
@@ -442,21 +487,26 @@ pub fn render_checkout(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoad
         });
     });
 
-    // Sticky footer Place Order button
+    // Sticky footer Place Order button cleared above safe_bottom
     let foot_r = Rect::from_min_max(pos2(full.left(), full.bottom() - footer_h), full.max);
     ui.painter().rect_filled(foot_r, CornerRadius::ZERO, palette.surface);
     ui.painter().line_segment([foot_r.left_top(), foot_r.right_top()], Stroke::new(1.0, palette.border));
-    let btn_r = Rect::from_center_size(foot_r.center(), vec2(full.width() - 30.0, 52.0));
+    let btn_r = Rect::from_center_size(pos2(foot_r.center().x, foot_r.top() + 41.0), vec2(full.width() - 30.0, 52.0));
     let resp = ui.interact(btn_r, ui.scope_id().with("place_order_btn"), Sense::click());
     ui.painter().rect_filled(btn_r, CornerRadius::same(26), palette.accent);
     ui.painter().text(btn_r.center(), Align2::CENTER_CENTER, s.place_order, bold_font(18.0), Color32::WHITE);
     if resp.clicked() {
         match state.place_order() {
             Ok(id) => {
+                state.haptic(HapticEvent::Success);
                 state.show_toast("Order Placed", format!("Order #{id} placed successfully!"), false);
                 state.overlay = Overlay::None;
+                state.overlay_stack.clear();
             }
-            Err(msg) => state.show_toast("Checkout Error", msg, true),
+            Err(msg) => {
+                state.haptic(HapticEvent::Error);
+                state.show_toast("Checkout Error", msg, true);
+            }
         }
     }
 }
@@ -473,35 +523,46 @@ pub fn render_order_details(
         return;
     };
     let full = ui.available_rect_before_wrap();
+    let top_in = safe_top(ui);
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, if palette.is_dark { Color32::from_rgb(26, 26, 26) } else { Color32::from_rgb(245, 245, 245) });
 
-    let grad_r = Rect::from_min_size(full.min, vec2(full.width(), 200.0));
+    // Seamless tall gradient from y=0 behind status bar and header down behind rounded sheet
+    let grad_r = Rect::from_min_size(full.min, vec2(full.width(), top_in + 280.0));
     if palette.def.id == crate::data::DesignId::Farm {
-        paint_vertical_gradient_3(ui.painter(), grad_r, Color32::from_rgb(255, 69, 0), Color32::from_rgb(255, 140, 0), Color32::from_rgb(255, 165, 0));
+        paint_vertical_gradient_3(ui.painter(), grad_r, Color32::from_rgb(255, 69, 0), Color32::from_rgb(255, 130, 0), Color32::from_rgb(255, 175, 64));
     } else {
-        paint_vertical_gradient(ui.painter(), grad_r, palette.accent, Color32::from_rgb(26, 26, 26));
+        let mid_c = Color32::from_rgb(
+            ((palette.accent.r() as u16 * 65 + 26 * 35) / 100) as u8,
+            ((palette.accent.g() as u16 * 65 + 26 * 35) / 100) as u8,
+            ((palette.accent.b() as u16 * 65 + 26 * 35) / 100) as u8,
+        );
+        paint_vertical_gradient_3(ui.painter(), grad_r, palette.accent, mid_c, Color32::from_rgb(26, 26, 26));
     }
 
-    // Floating top bar
-    let (tb, _) = ui.allocate_exact_size(vec2(full.width(), 56.0), Sense::hover());
-    let back_r = Rect::from_center_size(pos2(tb.left() + 28.0, tb.center().y), vec2(40.0, 40.0));
+    // Floating top bar cleared below status bar inset
+    let (full_tb, _) = ui.allocate_exact_size(vec2(full.width(), top_in + 56.0), Sense::hover());
+    let tb = Rect::from_min_max(pos2(full_tb.left(), full_tb.top() + top_in), full_tb.max);
+    let back_r = Rect::from_center_size(pos2(tb.left() + 28.0, tb.center().y), vec2(44.0, 44.0));
     if ui.interact(back_r, ui.scope_id().with("od_back"), Sense::click()).clicked() {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
     paint_icon(ui.painter(), Icon::Back, back_r.center(), 24.0, Color32::WHITE);
     ui.painter().text(tb.center(), Align2::CENTER_CENTER, "Order Details", bold_font(20.0), Color32::WHITE);
 
-    let sh_r = Rect::from_center_size(pos2(tb.right() - 28.0, tb.center().y), vec2(40.0, 40.0));
+    let sh_r = Rect::from_center_size(pos2(tb.right() - 28.0, tb.center().y), vec2(44.0, 44.0));
     ui.painter().circle_filled(sh_r.center(), 20.0, Color32::from_rgba_unmultiplied(255, 255, 255, 64));
     paint_icon(ui.painter(), Icon::Share, sh_r.center(), 20.0, Color32::WHITE);
     if ui.interact(sh_r, ui.scope_id().with("od_share"), Sense::click()).clicked() {
+        state.haptic(HapticEvent::Light);
         ui.ctx().copy_text(format!("Order #{} — Total ₹{} ({} items)", order.id, order.total, order.items.len()));
         state.show_toast("Copied", "Order summary copied to clipboard.", false);
     }
 
     ScrollArea::vertical().id_salt("order_details_scroll").show(ui, |ui| {
-        ui.add_space(56.0);
+        ui.add_space(40.0);
         egui::Frame::new()
             .fill(palette.surface)
             .corner_radius(CornerRadius { nw: 30, ne: 30, sw: 0, se: 0 })
@@ -523,12 +584,15 @@ pub fn render_order_details(
                     });
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
-                        ui.vertical(|ui| {
-                            ui.label(RichText::new("Order Date").size(13.0).color(palette.text_muted));
-                            ui.label(RichText::new(&order.date_label).size(15.0).color(palette.text));
-                        });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let hw = (ui.available_width() - 12.0) * 0.5;
+                        ui.allocate_ui(vec2(hw, 42.0), |ui| {
                             ui.vertical(|ui| {
+                                ui.label(RichText::new("Order Date").size(13.0).color(palette.text_muted));
+                                ui.label(RichText::new(&order.date_label).size(15.0).color(palette.text));
+                            });
+                        });
+                        ui.allocate_ui(vec2(hw, 42.0), |ui| {
+                            ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
                                 ui.label(RichText::new("Delivery Date").size(13.0).color(palette.text_muted));
                                 ui.label(RichText::new(&order.delivery_date_label).size(15.0).color(palette.text));
                             });
@@ -591,7 +655,7 @@ pub fn render_order_details(
                     ui.add_space(6.0);
                     total_row(ui, "Total", &format!("₹{}", order.total), palette.text, palette.accent, true);
                 });
-                ui.add_space(36.0);
+                ui.add_space(36.0 + bot_in);
             });
     });
 }

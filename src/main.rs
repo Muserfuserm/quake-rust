@@ -89,6 +89,13 @@ fn main() -> eframe::Result<()> {
                 state.search_query = args[i + 1].clone();
                 i += 1;
             }
+            "--insets" if i + 1 < args.len() => {
+                let mut parts = args[i + 1].split(',');
+                let top = parts.next().and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.0);
+                let bot = parts.next().and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.0);
+                quake_rust::platform::set_debug_insets(top, bot);
+                i += 1;
+            }
             "--demo-data" => {
                 if let (Some(p1), Some(p2)) = (quake_rust::data::find_product("1p"), quake_rust::data::find_product("2p")) {
                     state.data.cart.clear();

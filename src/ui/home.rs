@@ -16,17 +16,36 @@ use crate::ui::widgets::{
 };
 
 pub fn render_header(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
-    let icon_color = palette.icon_color;
-    let width = ui.available_width();
-    // Exact RN Header: padding 15, height ~66, borderBottomWidth 1 borderStrong
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 66.0), Sense::hover());
-    ui.painter().rect_filled(rect, CornerRadius::ZERO, palette.surface);
-    ui.painter().line_segment(
-        [rect.left_bottom(), rect.right_bottom()],
-        Stroke::new(1.0, palette.border_strong),
-    );
+    render_header_inner(ui, state, loader, palette, false);
+}
 
-    // Profile pill: #4A4A4A, radius 25, paddingH 15, paddingV 8, avatar 30x30
+/// Transparent header drawn over full-bleed gradients (Quake+ & Qwik Wallet) so there is zero flat top bar seam.
+pub fn render_header_transparent(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, palette: &Palette) {
+    render_header_inner(ui, state, loader, palette, true);
+}
+
+fn render_header_inner(
+    ui: &mut Ui,
+    state: &mut AppState,
+    loader: &mut ImageLoader,
+    palette: &Palette,
+    transparent: bool,
+) {
+    let icon_color = if transparent { Color32::WHITE } else { palette.icon_color };
+    let width = ui.available_width();
+    let top_pad = crate::ui::widgets::safe_top(ui);
+    // Exact RN Header: padding 15, height ~66 below status bar inset
+    let (full_hdr, _) = ui.allocate_exact_size(vec2(width, top_pad + 66.0), Sense::hover());
+    if !transparent {
+        ui.painter().rect_filled(full_hdr, CornerRadius::ZERO, palette.surface);
+        ui.painter().line_segment(
+            [full_hdr.left_bottom(), full_hdr.right_bottom()],
+            Stroke::new(1.0, palette.border_strong),
+        );
+    }
+    let rect = Rect::from_min_max(pos2(full_hdr.left(), full_hdr.top() + top_pad), full_hdr.max);
+
+    // Profile pill: #4A4A4A (or translucent dark glass over gradient), radius 25, avatar 30x30
     let display_name = if state.data.account_name.is_empty() {
         "sign in".to_owned()
     } else {
@@ -39,7 +58,12 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader
     let pill_w = (15.0 + 30.0 + 10.0 + name_galley.size().x + 15.0).min(max_pill_w);
     let pill_rect = Rect::from_min_size(pos2(rect.left() + 15.0, rect.center().y - 23.0), vec2(pill_w, 46.0));
     let pill_resp = ui.interact(pill_rect, ui.scope_id().with("hdr_profile"), Sense::click());
-    ui.painter().rect_filled(pill_rect, CornerRadius::same(23), Color32::from_rgb(74, 74, 74));
+    let pill_fill = if transparent {
+        Color32::from_rgba_unmultiplied(0, 0, 0, 92)
+    } else {
+        Color32::from_rgb(74, 74, 74)
+    };
+    ui.painter().rect_filled(pill_rect, CornerRadius::same(23), pill_fill);
 
     let av_rect = Rect::from_center_size(pos2(pill_rect.left() + 30.0, pill_rect.center().y), vec2(30.0, 30.0));
     if let Some(ref url) = state.data.avatar_url {
@@ -61,6 +85,7 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader
         ))
         .galley(text_pos, name_galley, Color32::WHITE);
     if pill_resp.clicked() {
+        state.haptic(crate::platform::HapticEvent::Light);
         state.open_overlay(Overlay::Profile(ProfileTab::Orders));
     }
 
@@ -75,7 +100,7 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader
         let br = Rect::from_center_size(pos2(rx - 22.0, rect.center().y), vec2(44.0, 44.0));
         let resp = ui.interact(br, ui.scope_id().with(("hdr_act", code)), Sense::click());
         if resp.hovered() {
-            ui.painter().circle_filled(br.center(), 22.0, alpha(icon_color, 20));
+            ui.painter().circle_filled(br.center(), 22.0, alpha(icon_color, 26));
         }
         paint_icon(ui.painter(), ic, br.center(), 24.0, icon_color);
         if code == 0 {
@@ -91,9 +116,18 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader
         }
         if resp.clicked() {
             match code {
-                0 => state.open_overlay(Overlay::Cart),
-                1 => state.open_overlay(Overlay::ThemeOptions),
-                _ => state.open_overlay(Overlay::Profile(ProfileTab::Account)),
+                0 => {
+                    state.haptic(crate::platform::HapticEvent::Light);
+                    state.open_overlay(Overlay::Cart);
+                }
+                1 => {
+                    state.haptic(crate::platform::HapticEvent::Medium);
+                    state.open_overlay(Overlay::ThemeOptions);
+                }
+                _ => {
+                    state.haptic(crate::platform::HapticEvent::Light);
+                    state.open_overlay(Overlay::Profile(ProfileTab::Account));
+                }
             }
         }
         rx -= 46.0;
@@ -158,8 +192,9 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
     render_search_banner(ui, banner_rect, state, loader, palette, s.search, &products);
 
     // Floating CategoryFilter bottom sheet (matches CategoryFilter.js)
+    let bot_in = crate::ui::widgets::safe_bottom(ui);
     if state.data.show_categories {
-        let sheet_h = if state.bottom_bar_visible { 196.0 } else { 118.0 };
+        let sheet_h = (if state.bottom_bar_visible { 196.0 } else { 118.0 }) + bot_in;
         let sheet_rect = Rect::from_min_max(pos2(full_rect.left(), full_rect.bottom() - sheet_h), full_rect.max);
         ui.painter().rect_filled(
             Rect::from_min_max(pos2(sheet_rect.left(), sheet_rect.top() - 4.0), pos2(sheet_rect.right(), sheet_rect.top() + 20.0)),
@@ -174,7 +209,7 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
         let handle = Rect::from_center_size(pos2(sheet_rect.center().x, sheet_rect.top() + 14.0), vec2(40.0, 4.0));
         ui.painter().rect_filled(handle, CornerRadius::same(2), Color32::from_rgb(221, 221, 221));
 
-        let bottom_pad = if state.bottom_bar_visible { 92.0 } else { 18.0 };
+        let bottom_pad = (if state.bottom_bar_visible { 92.0 } else { 18.0 }) + bot_in;
         let inner = Rect::from_min_max(
             pos2(sheet_rect.left() + 20.0, sheet_rect.top() + 26.0),
             pos2(sheet_rect.right() - 20.0, sheet_rect.bottom() - bottom_pad),
@@ -217,6 +252,7 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
                         )
                         .clicked()
                     {
+                        state.haptic(crate::platform::HapticEvent::Selection);
                         state.data.selected_category = cat;
                         state.data.show_categories = false;
                         state.persist();
@@ -226,14 +262,14 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
         });
     }
 
-    // Category toggle FAB: left 20, bottom: showCategories ? 206 : 90, 45x45
-    let fab_bottom = if state.data.show_categories {
+    // Category toggle FAB (3-line button): left 20, above CategoryFilter / bottom bar + safe_bottom
+    let fab_bottom = (if state.data.show_categories {
         if state.bottom_bar_visible { 206.0 } else { 130.0 }
     } else if state.bottom_bar_visible {
         90.0
     } else {
         24.0
-    };
+    }) + bot_in;
     let fab_center = pos2(full_rect.left() + 42.5, full_rect.bottom() - fab_bottom - 22.5);
     let fab_rect = Rect::from_center_size(fab_center, vec2(45.0, 45.0));
     let fab_resp = ui.interact(fab_rect, ui.scope_id().with("cat_fab"), Sense::click());
@@ -249,6 +285,7 @@ pub fn render_home(ui: &mut Ui, state: &mut AppState, loader: &mut ImageLoader, 
         if state.data.show_categories { palette.accent } else { Color32::WHITE },
     );
     if fab_resp.clicked() {
+        state.haptic(crate::platform::HapticEvent::Medium);
         state.data.show_categories = !state.data.show_categories;
         state.persist();
     }
@@ -292,6 +329,7 @@ fn render_search_banner(
         Sense::click(),
     );
     if bg_tap.clicked() {
+        state.haptic(crate::platform::HapticEvent::Light);
         state.banner_index = (state.banner_index + 1) % palette.def.banner_queries.len();
     }
 
@@ -339,6 +377,7 @@ fn render_search_banner(
         let resp = ui.interact(cr, ui.scope_id().with("srch_clr"), Sense::click());
         paint_icon(ui.painter(), Icon::CloseCircle, cr.center(), 22.0, palette.icon_muted);
         if resp.clicked() {
+            state.haptic(crate::platform::HapticEvent::Tick);
             state.search_query.clear();
         }
 
@@ -368,6 +407,7 @@ fn render_search_banner(
                     ui.painter().line_segment([pos2(rr.left() + 6.0, rr.bottom()), pos2(rr.right() - 6.0, rr.bottom())], Stroke::new(1.0, palette.border));
                 }
                 if resp.clicked() {
+                    state.haptic(crate::platform::HapticEvent::Light);
                     state.search_query.clear();
                     state.open_overlay(Overlay::ProductDetails(p.id));
                 }
@@ -385,6 +425,7 @@ fn render_search_banner(
             ui.painter().circle_filled(cam_r.center(), 16.0, icon_bg);
             paint_icon(ui.painter(), Icon::Camera, cam_r.center(), 18.0, palette.text);
             if cam_resp.clicked() {
+                state.haptic(crate::platform::HapticEvent::Medium);
                 state.show_search_icons = false;
                 state.open_overlay(Overlay::VisualSearch);
             }
@@ -394,6 +435,7 @@ fn render_search_banner(
             ui.painter().circle_filled(gal_r.center(), 16.0, icon_bg);
             paint_icon(ui.painter(), Icon::Images, gal_r.center(), 18.0, palette.text);
             if gal_resp.clicked() {
+                state.haptic(crate::platform::HapticEvent::Medium);
                 state.show_search_icons = false;
                 state.open_overlay(Overlay::VisualSearch);
             }
@@ -404,6 +446,7 @@ fn render_search_banner(
         paint_icon(ui.painter(), Icon::Search, sp_r.center(), 22.0, palette.accent);
         paint_icon(ui.painter(), Icon::Sparkles, pos2(sp_r.right() - 5.0, sp_r.top() + 7.0), 11.0, palette.accent);
         if sp_resp.clicked() {
+            state.haptic(crate::platform::HapticEvent::Selection);
             state.show_search_icons = !state.show_search_icons;
         }
     }
@@ -503,6 +546,7 @@ fn render_product_card(
     paint_icon(ui.painter(), if in_cart { Icon::Check } else { Icon::Cart }, cart_rect.center(), 22.0, Color32::WHITE);
 
     if ai_resp.clicked() {
+        state.haptic(crate::platform::HapticEvent::Selection);
         if is_expanded {
             state.expanded_ai_product = None;
         } else {
@@ -513,8 +557,10 @@ fn render_product_card(
                 .or_insert_with(|| vec![ChatMessage { is_user: false, text: product_summary(product) }]);
         }
     } else if cart_resp.clicked() {
+        state.haptic(crate::platform::HapticEvent::Medium);
         state.toggle_cart_product(product);
     } else if resp.clicked() {
+        state.haptic(crate::platform::HapticEvent::Light);
         state.open_overlay(Overlay::ProductDetails(product.id));
     }
 
@@ -578,6 +624,7 @@ fn render_product_card(
                     if (send_clicked || (resp_in.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))))
                         && !state.product_chat_input.trim().is_empty()
                     {
+                        state.haptic(crate::platform::HapticEvent::Light);
                         let q = state.product_chat_input.trim().to_owned();
                         state.product_chat_input.clear();
                         let a = answer_product_question(product, &q);
@@ -596,8 +643,9 @@ pub fn render_bottom_bar(ui: &mut Ui, full_rect: Rect, state: &mut AppState, pal
     }
     let s = tr(state.data.selected_language);
     let is_dark_bar = palette.is_dark || matches!(state.active_tab, AppTab::QuakePlus | AppTab::Qwik);
+    let bot_in = crate::ui::widgets::safe_bottom(ui);
     let bar_w = (full_rect.width() - 40.0).min(460.0);
-    let bar_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.bottom() - 45.0), vec2(bar_w, 60.0));
+    let bar_rect = Rect::from_center_size(pos2(full_rect.center().x, full_rect.bottom() - bot_in - 45.0), vec2(bar_w, 60.0));
     ui.painter().rect_filled(bar_rect.translate(vec2(0.0, 4.0)), CornerRadius::same(20), Color32::from_rgba_unmultiplied(0, 0, 0, 60));
     let bg = if is_dark_bar {
         Color32::from_rgba_unmultiplied(18, 18, 18, 246)
@@ -653,6 +701,7 @@ pub fn render_bottom_bar(ui: &mut Ui, full_rect: Rect, state: &mut AppState, pal
             paint_icon(ui.painter(), icon, pill_rect.center(), 20.0, fg);
         }
         if resp.clicked() {
+            state.haptic(crate::platform::HapticEvent::Selection);
             state.active_tab = tab;
         }
     }

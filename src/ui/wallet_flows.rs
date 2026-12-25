@@ -4,14 +4,17 @@ use egui::{Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Sense, Str
 
 use crate::data::constants::{BUY_METHODS, SELL_METHODS};
 use crate::formatters::{format_commas, relative_group, relative_time};
+use crate::platform::HapticEvent;
 use crate::state::{AppState, Overlay, SuccessBanner, TradeMode};
 use crate::theme::alpha;
 use crate::ui::icons::{Icon, paint_icon};
-use crate::ui::widgets::{bold_font, bold_text, paint_vertical_gradient_3, render_card_form, screen_header};
+use crate::ui::widgets::{
+    bold_font, bold_text, paint_vertical_gradient_3, render_card_form, safe_bottom, safe_top,
+    screen_header,
+};
 
 const BG: Color32 = Color32::from_rgb(18, 18, 18);
 const PURPLE: Color32 = Color32::from_rgb(139, 92, 246);
-const PURPLE_MID: Color32 = Color32::from_rgb(109, 40, 217);
 const GREEN: Color32 = Color32::from_rgb(76, 175, 80);
 const ORANGE: Color32 = Color32::from_rgb(255, 87, 34);
 const BLUE: Color32 = Color32::from_rgb(33, 150, 243);
@@ -19,12 +22,21 @@ const BLUE: Color32 = Color32::from_rgb(33, 150, 243);
 /// Exact JS BuyQwikScreen / SellQwikScreen unified into TradeMode!
 pub fn render_trade_qwik(ui: &mut Ui, mode: TradeMode, state: &mut AppState) {
     let full = ui.available_rect_before_wrap();
+    let top_in = safe_top(ui);
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, BG);
-    paint_vertical_gradient_3(ui.painter(), Rect::from_min_size(full.min, vec2(full.width(), 200.0)), PURPLE, PURPLE_MID, BG);
+    paint_vertical_gradient_3(
+        ui.painter(),
+        Rect::from_min_size(full.min, vec2(full.width(), top_in + 360.0)),
+        PURPLE,
+        Color32::from_rgb(88, 38, 172),
+        BG,
+    );
 
     let title = if mode == TradeMode::Buy { "Buy Qwik" } else { "Sell Qwik" };
     let (back, _) = screen_header(ui, title, Color32::TRANSPARENT, Color32::WHITE, None, None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
@@ -100,6 +112,7 @@ pub fn render_trade_qwik(ui: &mut Ui, mode: TradeMode, state: &mut AppState) {
                             paint_icon(ui.painter(), ic, pos2(sx + 10.0, mr.center().y), 20.0, fg);
                             ui.painter().galley(pos2(sx + 28.0, mr.center().y - galley.size().y * 0.5), galley, fg);
                             if resp.clicked() {
+                                state.haptic(HapticEvent::Selection);
                                 state.trade_method = code.to_owned();
                             }
                         }
@@ -159,6 +172,7 @@ pub fn render_trade_qwik(ui: &mut Ui, mode: TradeMode, state: &mut AppState) {
             if bresp.clicked() {
                 match state.record_qwik_trade(mode) {
                     Ok(amt) => {
+                        state.haptic(HapticEvent::Success);
                         let a_txt = format_commas(amt as u64);
                         state.trade_amount.clear();
                         state.success = Some(SuccessBanner {
@@ -168,7 +182,10 @@ pub fn render_trade_qwik(ui: &mut Ui, mode: TradeMode, state: &mut AppState) {
                             auto_close_overlay: true,
                         });
                     }
-                    Err(e) => state.show_toast("Error", e, true),
+                    Err(e) => {
+                        state.haptic(HapticEvent::Error);
+                        state.show_toast("Error", e, true);
+                    }
                 }
             }
             ui.add_space(18.0);
@@ -206,7 +223,7 @@ pub fn render_trade_qwik(ui: &mut Ui, mode: TradeMode, state: &mut AppState) {
                     ui.add_space(12.0);
                 }
             });
-            ui.add_space(28.0);
+            ui.add_space(28.0 + bot_in);
         });
     });
 }
@@ -227,6 +244,7 @@ pub fn render_send_qwik(ui: &mut Ui, state: &mut AppState, _loader: &mut crate::
     ui.painter().rect_filled(full, CornerRadius::ZERO, BG);
     let (back, _) = screen_header(ui, "Send QC", Color32::TRANSPARENT, Color32::WHITE, None, None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
@@ -275,6 +293,7 @@ pub fn render_send_qwik(ui: &mut Ui, state: &mut AppState, _loader: &mut crate::
         if bresp.clicked() {
             match state.send_qwik() {
                 Ok(amt) => {
+                    state.haptic(HapticEvent::Success);
                     state.send_amount.clear();
                     state.send_address.clear();
                     state.success = Some(SuccessBanner {
@@ -284,7 +303,10 @@ pub fn render_send_qwik(ui: &mut Ui, state: &mut AppState, _loader: &mut crate::
                         auto_close_overlay: true,
                     });
                 }
-                Err(e) => state.show_toast("Error", e, true),
+                Err(e) => {
+                    state.haptic(HapticEvent::Error);
+                    state.show_toast("Error", e, true);
+                }
             }
         }
     });
@@ -293,9 +315,11 @@ pub fn render_send_qwik(ui: &mut Ui, state: &mut AppState, _loader: &mut crate::
 /// Exact JS TransactionHistoryScreen: #121212 bg, #1A1A1A header, purple group headings, cards with bottom Completed pill.
 pub fn render_transaction_history(ui: &mut Ui, state: &mut AppState, _palette: &crate::theme::Palette) {
     let full = ui.available_rect_before_wrap();
+    let bot_in = safe_bottom(ui);
     ui.painter().rect_filled(full, CornerRadius::ZERO, BG);
     let (back, _) = screen_header(ui, "Transaction History", Color32::from_rgb(26, 26, 26), Color32::WHITE, Some(Color32::from_rgba_unmultiplied(255, 255, 255, 26)), None);
     if back {
+        state.haptic(HapticEvent::Light);
         state.close_overlay();
         return;
     }
@@ -370,6 +394,7 @@ pub fn render_transaction_history(ui: &mut Ui, state: &mut AppState, _palette: &
                     });
                 ui.add_space(12.0);
             }
+            ui.add_space(20.0 + bot_in);
             let _ = Overlay::None;
         });
     });

@@ -122,14 +122,27 @@ pub fn suggest_ai_theme_hex(prompt: &str) -> &'static str {
 }
 
 pub fn ai_theme_image_url(prompt: &str) -> String {
-    let encoded: String = prompt
-        .trim()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join("+");
-    format!(
-        "{}{}+digital+art",
-        crate::data::constants::IMAGE_BASE_URL,
-        if encoded.is_empty() { "abstract+art" } else { &encoded }
-    )
+    let lower = prompt.to_ascii_lowercase();
+    let id = if ["ocean", "sea", "aqua", "blue", "coral", "water"].iter().any(|k| lower.contains(k)) {
+        17022298
+    } else if ["forest", "green", "nature", "jungle", "tree", "leaf"].iter().any(|k| lower.contains(k)) {
+        35218571
+    } else if ["farm", "sunset", "field", "orange", "warm", "harvest"].iter().any(|k| lower.contains(k)) {
+        6135325
+    } else if ["desert", "sand", "dune", "sahara"].iter().any(|k| lower.contains(k)) {
+        35970236
+    } else if ["mountain", "snow", "alpine", "peak", "ice", "winter"].iter().any(|k| lower.contains(k)) {
+        41389578
+    } else if ["gold", "luxury", "royal", "amber", "marble"].iter().any(|k| lower.contains(k)) {
+        8068653
+    } else if ["paint", "water", "art", "pink", "pastel", "flower"].iter().any(|k| lower.contains(k)) {
+        3625632
+    } else if ["cyber", "city", "street", "tokyo", "night"].iter().any(|k| lower.contains(k)) {
+        18867525
+    } else if ["space", "galaxy", "star", "nebula", "cosmic"].iter().any(|k| lower.contains(k)) {
+        20647886
+    } else {
+        41513518
+    };
+    format!("https://images.pexels.com/photos/{id}/pexels-photo-{id}.jpeg?auto=compress&cs=tinysrgb&w=960")
 }

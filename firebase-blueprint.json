@@ -1,0 +1,49 @@
+{
+  "databaseId": "quake-rust-db",
+  "projectId": "learned-nuance-1vc14",
+  "collections": [
+    {
+      "path": "/users/{userId}",
+      "description": "Private user account profile (verified owner get/create/update only; no list/delete; client must omit unset optional fields).",
+      "fields": {
+        "uid": { "type": "string", "required": true, "immutable": true, "maxLength": 128 },
+        "displayName": { "type": "string", "required": true, "maxLength": 80 },
+        "email": { "type": "string", "required": true, "immutable": true, "maxLength": 254 },
+        "photoUrl": { "type": "string", "required": false, "maxLength": 1024, "format": "https-domain-url" },
+        "role": { "type": "string", "required": true, "immutable": true, "enum": ["customer"] },
+        "deliveryLocation": { "type": "string", "required": false, "maxLength": 200 },
+        "createdAt": { "type": "timestamp", "required": true, "immutable": true },
+        "updatedAt": { "type": "timestamp", "required": true }
+      }
+    },
+    {
+      "path": "/users/{userId}/orders/{orderId}",
+      "description": "Server-only immutable order receipts written by trusted backend/Admin SDK. Verified owner may get or list with limit <= 100.",
+      "fields": {
+        "orderId": { "type": "string", "required": true, "immutable": true, "maxLength": 64 },
+        "uid": { "type": "string", "required": true, "immutable": true, "maxLength": 128 },
+        "totalInr": { "type": "int", "required": true, "min": 1, "max": 50000000 },
+        "itemCount": { "type": "int", "required": true, "min": 1, "max": 500 },
+        "paymentMethod": { "type": "string", "required": true, "enum": ["CARD", "UPI", "QWIK", "COD", "NETBANKING", "CRYPTO"] },
+        "deliveryLocation": { "type": "string", "required": true, "maxLength": 200 },
+        "dateLabel": { "type": "string", "required": true, "maxLength": 40 },
+        "createdAt": { "type": "timestamp", "required": true, "immutable": true }
+      }
+    },
+    {
+      "path": "/users/{userId}/preferences/app",
+      "description": "Verified-owner UI preferences (prefId == 'app'; requires existing parent /users/{userId}).",
+      "fields": {
+        "uid": { "type": "string", "required": true, "immutable": true, "maxLength": 128 },
+        "isDarkTheme": { "type": "bool", "required": true },
+        "selectedDesign": { "type": "string", "required": true, "enum": ["Ai", "Farm", "Space", "Cyberpunk", "Forest", "Painting", "Premium", "Ocean", "Desert", "Mountain"] },
+        "selectedLanguage": { "type": "string", "required": true, "enum": ["English", "Bonjio", "Vangla", "Hindi", "Tamil", "Bangla", "French", "German", "Russian"] },
+        "selectedAnimation": { "type": "string", "required": true, "enum": ["Default", "Aurora"] },
+        "hapticStrength": { "type": "string", "required": true, "enum": ["Off", "Light", "Medium", "Strong"] },
+        "stickyProductBar": { "type": "bool", "required": true },
+        "scrollSpeed": { "type": "number", "required": true, "min": 0.5, "max": 4.0 },
+        "updatedAt": { "type": "timestamp", "required": true }
+      }
+    }
+  ]
+}

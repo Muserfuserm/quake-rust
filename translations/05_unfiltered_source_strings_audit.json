@@ -1,0 +1,10414 @@
+{
+  "meta": {
+    "description": "Unfiltered raw audit of every non-URL string literal across src/ (excluding catalog.rs and animations_catalog.rs which are exported completely in 02 and 04). Includes internal keys/IDs for 100% transparency.",
+    "files_scanned": 25
+  },
+  "files": {
+    "src/ai_service.rs": [
+      {
+        "line": 11,
+        "text": "**PRICE:** ₹{} ({} off applied at cart if discounted)\n**SOURCE:** {}\n**VOLUME:** {}\n**STORAGE:** {}\n**EXPIRY:** {}\n\n**NUTRITIONAL BREAKDOWN:**\n*Calories:* {} kcal\n*Protein:* {}g\n*Carbs:* {}g\n*Fat:* {}g\n*Fiber:* {}g\n\n**DESCRIPTION:** *{}*"
+      },
+      {
+        "line": 14,
+        "text": "{}%"
+      },
+      {
+        "line": 16,
+        "text": "0%"
+      },
+      {
+        "line": 35,
+        "text": "store"
+      },
+      {
+        "line": 35,
+        "text": "keep"
+      },
+      {
+        "line": 35,
+        "text": "fridge"
+      },
+      {
+        "line": 35,
+        "text": "temp"
+      },
+      {
+        "line": 37,
+        "text": "{} storage guide: {}. Estimated expiry: {}."
+      },
+      {
+        "line": 40,
+        "text": "origin"
+      },
+      {
+        "line": 40,
+        "text": "where"
+      },
+      {
+        "line": 40,
+        "text": "from"
+      },
+      {
+        "line": 40,
+        "text": "country"
+      },
+      {
+        "line": 42,
+        "text": "{} is sourced from {} and comes in a {} pack."
+      },
+      {
+        "line": 45,
+        "text": "price"
+      },
+      {
+        "line": 45,
+        "text": "cost"
+      },
+      {
+        "line": 45,
+        "text": "how much"
+      },
+      {
+        "line": 45,
+        "text": "discount"
+      },
+      {
+        "line": 48,
+        "text": "{} is ₹{} ({}% off from ₹{}) for {}."
+      },
+      {
+        "line": 56,
+        "text": "{} is priced at ₹{} for {}."
+      },
+      {
+        "line": 58,
+        "text": "calor"
+      },
+      {
+        "line": 58,
+        "text": "protein"
+      },
+      {
+        "line": 58,
+        "text": "nutri"
+      },
+      {
+        "line": 58,
+        "text": "carb"
+      },
+      {
+        "line": 58,
+        "text": "fat"
+      },
+      {
+        "line": 58,
+        "text": "fiber"
+      },
+      {
+        "line": 60,
+        "text": "Per serving for {}: {} kcal, {}g protein, {}g carbs, {}g fat, {}g fiber."
+      },
+      {
+        "line": 70,
+        "text": "{} ({}) — ₹{}, sourced from {}. {}"
+      },
+      {
+        "line": 95,
+        "text": "{} {} {} {}"
+      },
+      {
+        "line": 108,
+        "text": "ocean"
+      },
+      {
+        "line": 108,
+        "text": "sea"
+      },
+      {
+        "line": 108,
+        "text": "aqua"
+      },
+      {
+        "line": 108,
+        "text": "blue"
+      },
+      {
+        "line": 108,
+        "text": "ice"
+      },
+      {
+        "line": 108,
+        "text": "winter"
+      },
+      {
+        "line": 108,
+        "text": "glacier"
+      },
+      {
+        "line": 108,
+        "text": "#00BCD4"
+      },
+      {
+        "line": 109,
+        "text": "forest"
+      },
+      {
+        "line": 109,
+        "text": "green"
+      },
+      {
+        "line": 109,
+        "text": "nature"
+      },
+      {
+        "line": 109,
+        "text": "emerald"
+      },
+      {
+        "line": 109,
+        "text": "jungle"
+      },
+      {
+        "line": 109,
+        "text": "leaf"
+      },
+      {
+        "line": 109,
+        "text": "#4CAF50"
+      },
+      {
+        "line": 110,
+        "text": "sunset"
+      },
+      {
+        "line": 110,
+        "text": "fire"
+      },
+      {
+        "line": 110,
+        "text": "orange"
+      },
+      {
+        "line": 110,
+        "text": "warm"
+      },
+      {
+        "line": 110,
+        "text": "lava"
+      },
+      {
+        "line": 110,
+        "text": "autumn"
+      },
+      {
+        "line": 110,
+        "text": "#FF5722"
+      },
+      {
+        "line": 111,
+        "text": "gold"
+      },
+      {
+        "line": 111,
+        "text": "luxury"
+      },
+      {
+        "line": 111,
+        "text": "royal"
+      },
+      {
+        "line": 111,
+        "text": "amber"
+      },
+      {
+        "line": 111,
+        "text": "marble"
+      },
+      {
+        "line": 111,
+        "text": "brass"
+      },
+      {
+        "line": 111,
+        "text": "#B8860B"
+      },
+      {
+        "line": 112,
+        "text": "pink"
+      },
+      {
+        "line": 112,
+        "text": "sakura"
+      },
+      {
+        "line": 112,
+        "text": "rose"
+      },
+      {
+        "line": 112,
+        "text": "candy"
+      },
+      {
+        "line": 112,
+        "text": "blossom"
+      },
+      {
+        "line": 112,
+        "text": "pastel"
+      },
+      {
+        "line": 112,
+        "text": "#FF69B4"
+      },
+      {
+        "line": 113,
+        "text": "cyber"
+      },
+      {
+        "line": 113,
+        "text": "neon"
+      },
+      {
+        "line": 113,
+        "text": "tech"
+      },
+      {
+        "line": 113,
+        "text": "matrix"
+      },
+      {
+        "line": 113,
+        "text": "laser"
+      },
+      {
+        "line": 113,
+        "text": "#2196F3"
+      },
+      {
+        "line": 114,
+        "text": "desert"
+      },
+      {
+        "line": 114,
+        "text": "sand"
+      },
+      {
+        "line": 114,
+        "text": "dune"
+      },
+      {
+        "line": 114,
+        "text": "sahara"
+      },
+      {
+        "line": 114,
+        "text": "#DEB887"
+      },
+      {
+        "line": 121,
+        "text": "#8B5CF6"
+      },
+      {
+        "line": 126,
+        "text": "ocean"
+      },
+      {
+        "line": 126,
+        "text": "sea"
+      },
+      {
+        "line": 126,
+        "text": "aqua"
+      },
+      {
+        "line": 126,
+        "text": "blue"
+      },
+      {
+        "line": 126,
+        "text": "coral"
+      },
+      {
+        "line": 126,
+        "text": "water"
+      },
+      {
+        "line": 128,
+        "text": "forest"
+      },
+      {
+        "line": 128,
+        "text": "green"
+      },
+      {
+        "line": 128,
+        "text": "nature"
+      },
+      {
+        "line": 128,
+        "text": "jungle"
+      },
+      {
+        "line": 128,
+        "text": "tree"
+      },
+      {
+        "line": 128,
+        "text": "leaf"
+      },
+      {
+        "line": 130,
+        "text": "farm"
+      },
+      {
+        "line": 130,
+        "text": "sunset"
+      },
+      {
+        "line": 130,
+        "text": "field"
+      },
+      {
+        "line": 130,
+        "text": "orange"
+      },
+      {
+        "line": 130,
+        "text": "warm"
+      },
+      {
+        "line": 130,
+        "text": "harvest"
+      },
+      {
+        "line": 132,
+        "text": "desert"
+      },
+      {
+        "line": 132,
+        "text": "sand"
+      },
+      {
+        "line": 132,
+        "text": "dune"
+      },
+      {
+        "line": 132,
+        "text": "sahara"
+      },
+      {
+        "line": 134,
+        "text": "mountain"
+      },
+      {
+        "line": 134,
+        "text": "snow"
+      },
+      {
+        "line": 134,
+        "text": "alpine"
+      },
+      {
+        "line": 134,
+        "text": "peak"
+      },
+      {
+        "line": 134,
+        "text": "ice"
+      },
+      {
+        "line": 134,
+        "text": "winter"
+      },
+      {
+        "line": 136,
+        "text": "gold"
+      },
+      {
+        "line": 136,
+        "text": "luxury"
+      },
+      {
+        "line": 136,
+        "text": "royal"
+      },
+      {
+        "line": 136,
+        "text": "amber"
+      },
+      {
+        "line": 136,
+        "text": "marble"
+      },
+      {
+        "line": 138,
+        "text": "paint"
+      },
+      {
+        "line": 138,
+        "text": "water"
+      },
+      {
+        "line": 138,
+        "text": "art"
+      },
+      {
+        "line": 138,
+        "text": "pink"
+      },
+      {
+        "line": 138,
+        "text": "pastel"
+      },
+      {
+        "line": 138,
+        "text": "flower"
+      },
+      {
+        "line": 140,
+        "text": "cyber"
+      },
+      {
+        "line": 140,
+        "text": "city"
+      },
+      {
+        "line": 140,
+        "text": "street"
+      },
+      {
+        "line": 140,
+        "text": "tokyo"
+      },
+      {
+        "line": 140,
+        "text": "night"
+      },
+      {
+        "line": 142,
+        "text": "space"
+      },
+      {
+        "line": 142,
+        "text": "galaxy"
+      },
+      {
+        "line": 142,
+        "text": "star"
+      },
+      {
+        "line": 142,
+        "text": "nebula"
+      },
+      {
+        "line": 142,
+        "text": "cosmic"
+      }
+    ],
+    "src/data/constants.rs": [
+      {
+        "line": 1,
+        "text": "Quake"
+      },
+      {
+        "line": 2,
+        "text": "3.2.7"
+      },
+      {
+        "line": 3,
+        "text": "2025.01.05"
+      },
+      {
+        "line": 8,
+        "text": "1p"
+      },
+      {
+        "line": 8,
+        "text": "3d"
+      },
+      {
+        "line": 8,
+        "text": "5c"
+      },
+      {
+        "line": 8,
+        "text": "2n"
+      },
+      {
+        "line": 8,
+        "text": "1c"
+      },
+      {
+        "line": 8,
+        "text": "4d"
+      },
+      {
+        "line": 8,
+        "text": "7c"
+      },
+      {
+        "line": 8,
+        "text": "9c"
+      },
+      {
+        "line": 9,
+        "text": "USDC"
+      },
+      {
+        "line": 9,
+        "text": "ERupee"
+      },
+      {
+        "line": 9,
+        "text": "USDT"
+      },
+      {
+        "line": 9,
+        "text": "BTC"
+      },
+      {
+        "line": 9,
+        "text": "ETH"
+      },
+      {
+        "line": 11,
+        "text": "UPI"
+      },
+      {
+        "line": 11,
+        "text": "UPI"
+      },
+      {
+        "line": 12,
+        "text": "CARD"
+      },
+      {
+        "line": 12,
+        "text": "Card"
+      },
+      {
+        "line": 13,
+        "text": "NETBANKING"
+      },
+      {
+        "line": 13,
+        "text": "Net Banking"
+      },
+      {
+        "line": 14,
+        "text": "CRYPTO"
+      },
+      {
+        "line": 14,
+        "text": "Crypto"
+      },
+      {
+        "line": 17,
+        "text": "UPI"
+      },
+      {
+        "line": 17,
+        "text": "UPI"
+      },
+      {
+        "line": 18,
+        "text": "BANK"
+      },
+      {
+        "line": 18,
+        "text": "Bank Account"
+      },
+      {
+        "line": 19,
+        "text": "WALLET"
+      },
+      {
+        "line": 19,
+        "text": "E-Wallet"
+      },
+      {
+        "line": 20,
+        "text": "CRYPTO"
+      },
+      {
+        "line": 20,
+        "text": "Crypto"
+      },
+      {
+        "line": 24,
+        "text": "@moisty"
+      },
+      {
+        "line": 25,
+        "text": "@hashmelons2"
+      },
+      {
+        "line": 26,
+        "text": "@HexanHQ"
+      },
+      {
+        "line": 27,
+        "text": "@QuakeHQ"
+      },
+      {
+        "line": 28,
+        "text": "@CryptoKing"
+      },
+      {
+        "line": 29,
+        "text": "@DigitalNomad"
+      },
+      {
+        "line": 35,
+        "text": "Market Cap"
+      },
+      {
+        "line": 35,
+        "text": "₹125M"
+      },
+      {
+        "line": 36,
+        "text": "24h Volume"
+      },
+      {
+        "line": 36,
+        "text": "₹1.2M"
+      },
+      {
+        "line": 37,
+        "text": "Circulating Supply"
+      },
+      {
+        "line": 37,
+        "text": "125M QC"
+      },
+      {
+        "line": 38,
+        "text": "Total Supply"
+      },
+      {
+        "line": 38,
+        "text": "200M QC"
+      },
+      {
+        "line": 39,
+        "text": "All-Time High"
+      },
+      {
+        "line": 39,
+        "text": "₹1.00"
+      },
+      {
+        "line": 40,
+        "text": "Holders"
+      },
+      {
+        "line": 40,
+        "text": "52,345"
+      },
+      {
+        "line": 41,
+        "text": "Trading Pairs"
+      },
+      {
+        "line": 41,
+        "text": "18"
+      },
+      {
+        "line": 42,
+        "text": "Liquidity"
+      },
+      {
+        "line": 42,
+        "text": "₹15.8M"
+      },
+      {
+        "line": 43,
+        "text": "Market Rank"
+      },
+      {
+        "line": 43,
+        "text": "#125"
+      },
+      {
+        "line": 44,
+        "text": "Price Change (24h)"
+      },
+      {
+        "line": 44,
+        "text": "+0.01%"
+      },
+      {
+        "line": 45,
+        "text": "Avg Transaction"
+      },
+      {
+        "line": 45,
+        "text": "₹1,250"
+      },
+      {
+        "line": 46,
+        "text": "Market Dominance"
+      },
+      {
+        "line": 46,
+        "text": "0.5%"
+      },
+      {
+        "line": 50,
+        "text": "Circulating Supply"
+      },
+      {
+        "line": 50,
+        "text": "125M QC"
+      },
+      {
+        "line": 51,
+        "text": "Smart Contract"
+      },
+      {
+        "line": 51,
+        "text": "Verified"
+      },
+      {
+        "line": 52,
+        "text": "Block Height"
+      },
+      {
+        "line": 52,
+        "text": "2,145,678"
+      },
+      {
+        "line": 53,
+        "text": "Network Hash Rate"
+      },
+      {
+        "line": 53,
+        "text": "128.5 TH/s"
+      },
+      {
+        "line": 54,
+        "text": "Active Nodes"
+      },
+      {
+        "line": 54,
+        "text": "1,245"
+      },
+      {
+        "line": 55,
+        "text": "Consensus"
+      },
+      {
+        "line": 55,
+        "text": "Proof of Stake (PoS)"
+      },
+      {
+        "line": 56,
+        "text": "Security Score"
+      },
+      {
+        "line": 56,
+        "text": "98/100"
+      },
+      {
+        "line": 57,
+        "text": "Protocol Version"
+      },
+      {
+        "line": 57,
+        "text": "v2.1.4"
+      },
+      {
+        "line": 61,
+        "text": "Community"
+      },
+      {
+        "line": 62,
+        "text": "Liquidity"
+      },
+      {
+        "line": 63,
+        "text": "Team"
+      },
+      {
+        "line": 64,
+        "text": "Reserve"
+      },
+      {
+        "line": 65,
+        "text": "Partners"
+      },
+      {
+        "line": 69,
+        "text": "North America"
+      },
+      {
+        "line": 70,
+        "text": "Europe"
+      },
+      {
+        "line": 71,
+        "text": "Asia"
+      },
+      {
+        "line": 72,
+        "text": "South America"
+      },
+      {
+        "line": 73,
+        "text": "Africa"
+      },
+      {
+        "line": 74,
+        "text": "Oceania"
+      },
+      {
+        "line": 78,
+        "text": "System Updates"
+      },
+      {
+        "line": 78,
+        "text": "Constant updates improving speed and security"
+      },
+      {
+        "line": 79,
+        "text": "Instant Transfer"
+      },
+      {
+        "line": 79,
+        "text": "Instant transfer of funds with no limits"
+      },
+      {
+        "line": 80,
+        "text": "Ultra Security"
+      },
+      {
+        "line": 80,
+        "text": "64-bit encryption for strong security"
+      },
+      {
+        "line": 81,
+        "text": "Value Stability"
+      },
+      {
+        "line": 81,
+        "text": "Backed 1:1 by an INR reserve (1 QC = ₹1)"
+      },
+      {
+        "line": 85,
+        "text": "Instant Payments"
+      },
+      {
+        "line": 85,
+        "text": "Verification in under 20ms"
+      },
+      {
+        "line": 86,
+        "text": "Cashback Rewards"
+      },
+      {
+        "line": 86,
+        "text": "Earn 2-5% on every purchase"
+      },
+      {
+        "line": 87,
+        "text": "Stable Value"
+      },
+      {
+        "line": 87,
+        "text": "Always pegged 1:1 with ₹"
+      },
+      {
+        "line": 88,
+        "text": "Secure Transactions"
+      },
+      {
+        "line": 88,
+        "text": "Ledger-backed integrity"
+      },
+      {
+        "line": 92,
+        "text": "2% Cashback"
+      },
+      {
+        "line": 92,
+        "text": "On each purchase"
+      },
+      {
+        "line": 93,
+        "text": "Customisation"
+      },
+      {
+        "line": 93,
+        "text": "More options"
+      },
+      {
+        "line": 94,
+        "text": "AI Features"
+      },
+      {
+        "line": 94,
+        "text": "Smart assistance"
+      },
+      {
+        "line": 95,
+        "text": "Free Delivery"
+      },
+      {
+        "line": 95,
+        "text": "On all items*"
+      },
+      {
+        "line": 96,
+        "text": "Coming Soon"
+      },
+      {
+        "line": 96,
+        "text": "Stay tuned"
+      },
+      {
+        "line": 97,
+        "text": "Coming Soon"
+      },
+      {
+        "line": 97,
+        "text": "Stay tuned"
+      },
+      {
+        "line": 98,
+        "text": "Coming Soon"
+      },
+      {
+        "line": 98,
+        "text": "Stay tuned"
+      },
+      {
+        "line": 99,
+        "text": "Coming Soon"
+      },
+      {
+        "line": 99,
+        "text": "Stay tuned"
+      },
+      {
+        "line": 103,
+        "text": "Jan"
+      },
+      {
+        "line": 103,
+        "text": "Feb"
+      },
+      {
+        "line": 103,
+        "text": "Mar"
+      },
+      {
+        "line": 103,
+        "text": "Apr"
+      },
+      {
+        "line": 103,
+        "text": "May"
+      },
+      {
+        "line": 103,
+        "text": "Jun"
+      },
+      {
+        "line": 103,
+        "text": "Jul"
+      },
+      {
+        "line": 103,
+        "text": "Aug"
+      },
+      {
+        "line": 103,
+        "text": "Sep"
+      },
+      {
+        "line": 103,
+        "text": "Oct"
+      },
+      {
+        "line": 103,
+        "text": "Nov"
+      },
+      {
+        "line": 103,
+        "text": "Dec"
+      }
+    ],
+    "src/data/types.rs": [
+      {
+        "line": 14,
+        "text": "Premium"
+      },
+      {
+        "line": 15,
+        "text": "New Collection"
+      },
+      {
+        "line": 16,
+        "text": "Casual"
+      },
+      {
+        "line": 17,
+        "text": "Daily"
+      },
+      {
+        "line": 61,
+        "text": "Frequently Purchased"
+      },
+      {
+        "line": 62,
+        "text": "New Collection"
+      },
+      {
+        "line": 63,
+        "text": "Premium"
+      },
+      {
+        "line": 64,
+        "text": "Casual"
+      },
+      {
+        "line": 65,
+        "text": "Daily"
+      },
+      {
+        "line": 66,
+        "text": "All"
+      },
+      {
+        "line": 122,
+        "text": "Hero"
+      },
+      {
+        "line": 130,
+        "text": "Macro"
+      },
+      {
+        "line": 138,
+        "text": "Detail L"
+      },
+      {
+        "line": 146,
+        "text": "Detail R"
+      },
+      {
+        "line": 205,
+        "text": "CARD"
+      },
+      {
+        "line": 206,
+        "text": "QWIK"
+      },
+      {
+        "line": 207,
+        "text": "UPI"
+      },
+      {
+        "line": 208,
+        "text": "CRYPTO"
+      },
+      {
+        "line": 209,
+        "text": "COD"
+      },
+      {
+        "line": 215,
+        "text": "Credit / Debit Card"
+      },
+      {
+        "line": 216,
+        "text": "Qwik Coin"
+      },
+      {
+        "line": 217,
+        "text": "UPI / Net Banking"
+      },
+      {
+        "line": 218,
+        "text": "Cryptocurrency"
+      },
+      {
+        "line": 219,
+        "text": "Cash on Delivery"
+      },
+      {
+        "line": 225,
+        "text": "Fast & Secure"
+      },
+      {
+        "line": 226,
+        "text": "Instant Settlement"
+      },
+      {
+        "line": 227,
+        "text": "Fast & Secure"
+      },
+      {
+        "line": 228,
+        "text": "Multiple Currencies"
+      },
+      {
+        "line": 229,
+        "text": "Pay on Delivery"
+      },
+      {
+        "line": 343,
+        "text": "en"
+      },
+      {
+        "line": 344,
+        "text": "bnj"
+      },
+      {
+        "line": 345,
+        "text": "vng"
+      },
+      {
+        "line": 346,
+        "text": "hi"
+      },
+      {
+        "line": 347,
+        "text": "ta"
+      },
+      {
+        "line": 348,
+        "text": "bn"
+      },
+      {
+        "line": 349,
+        "text": "fr"
+      },
+      {
+        "line": 350,
+        "text": "de"
+      },
+      {
+        "line": 351,
+        "text": "ru"
+      },
+      {
+        "line": 357,
+        "text": "English"
+      },
+      {
+        "line": 358,
+        "text": "বঞ্জিও"
+      },
+      {
+        "line": 359,
+        "text": "Vangla"
+      },
+      {
+        "line": 360,
+        "text": "हिंदी"
+      },
+      {
+        "line": 361,
+        "text": "தமிழ்"
+      },
+      {
+        "line": 362,
+        "text": "বাংলা"
+      },
+      {
+        "line": 363,
+        "text": "Français"
+      },
+      {
+        "line": 364,
+        "text": "Deutsch"
+      },
+      {
+        "line": 365,
+        "text": "Русский"
+      },
+      {
+        "line": 371,
+        "text": "English (US) • Full System"
+      },
+      {
+        "line": 372,
+        "text": "Bonjio • Full System (pack pending)"
+      },
+      {
+        "line": 373,
+        "text": "Vangla • Full System (pack pending)"
+      },
+      {
+        "line": 374,
+        "text": "हिंदी (भारत)"
+      },
+      {
+        "line": 375,
+        "text": "தமிழ் (இந்தியா)"
+      },
+      {
+        "line": 376,
+        "text": "বাংলা (বাংলাদেশ / ভারত)"
+      },
+      {
+        "line": 377,
+        "text": "Français (France)"
+      },
+      {
+        "line": 378,
+        "text": "Deutsch (Deutschland)"
+      },
+      {
+        "line": 379,
+        "text": "Русский (Россия)"
+      },
+      {
+        "line": 468,
+        "text": "sign in"
+      },
+      {
+        "line": 473,
+        "text": "USDC"
+      }
+    ],
+    "src/email_service.rs": [
+      {
+        "line": 7,
+        "text": "{code:06}"
+      }
+    ],
+    "src/formatters.rs": [
+      {
+        "line": 34,
+        "text": "{y:04}-{m:02}-{d:02}"
+      },
+      {
+        "line": 41,
+        "text": "Sun"
+      },
+      {
+        "line": 41,
+        "text": "Mon"
+      },
+      {
+        "line": 41,
+        "text": "Tue"
+      },
+      {
+        "line": 41,
+        "text": "Wed"
+      },
+      {
+        "line": 41,
+        "text": "Thu"
+      },
+      {
+        "line": 41,
+        "text": "Fri"
+      },
+      {
+        "line": 41,
+        "text": "Sat"
+      },
+      {
+        "line": 43,
+        "text": "Jan"
+      },
+      {
+        "line": 43,
+        "text": "Feb"
+      },
+      {
+        "line": 43,
+        "text": "Mar"
+      },
+      {
+        "line": 43,
+        "text": "Apr"
+      },
+      {
+        "line": 43,
+        "text": "May"
+      },
+      {
+        "line": 43,
+        "text": "Jun"
+      },
+      {
+        "line": 43,
+        "text": "Jul"
+      },
+      {
+        "line": 43,
+        "text": "Aug"
+      },
+      {
+        "line": 43,
+        "text": "Sep"
+      },
+      {
+        "line": 43,
+        "text": "Oct"
+      },
+      {
+        "line": 43,
+        "text": "Nov"
+      },
+      {
+        "line": 43,
+        "text": "Dec"
+      },
+      {
+        "line": 45,
+        "text": "Jan"
+      },
+      {
+        "line": 46,
+        "text": "{}, {mon} {d}"
+      },
+      {
+        "line": 51,
+        "text": "{m}/{d}/{y}"
+      },
+      {
+        "line": 59,
+        "text": "{h:02}:{m:02}:{s:02}"
+      },
+      {
+        "line": 64,
+        "text": "0"
+      },
+      {
+        "line": 76,
+        "text": ",{part:03}"
+      },
+      {
+        "line": 84,
+        "text": "-{} QC"
+      },
+      {
+        "line": 86,
+        "text": "{} QC"
+      },
+      {
+        "line": 91,
+        "text": "₹{}"
+      },
+      {
+        "line": 97,
+        "text": "Just Now"
+      },
+      {
+        "line": 99,
+        "text": "Last Hour"
+      },
+      {
+        "line": 101,
+        "text": "Today"
+      },
+      {
+        "line": 103,
+        "text": "Yesterday"
+      },
+      {
+        "line": 105,
+        "text": "This Week"
+      },
+      {
+        "line": 107,
+        "text": "This Month"
+      },
+      {
+        "line": 109,
+        "text": "Earlier"
+      },
+      {
+        "line": 116,
+        "text": "Just now"
+      },
+      {
+        "line": 118,
+        "text": "{}m ago"
+      },
+      {
+        "line": 120,
+        "text": "{}h ago"
+      },
+      {
+        "line": 141,
+        "text": "{}/{}"
+      },
+      {
+        "line": 151,
+        "text": "Enter a valid 13-16 digit card number"
+      },
+      {
+        "line": 154,
+        "text": "Enter the cardholder name"
+      },
+      {
+        "line": 158,
+        "text": "Enter expiry as MM/YY"
+      },
+      {
+        "line": 162,
+        "text": "Card expiry month must be 01-12"
+      },
+      {
+        "line": 166,
+        "text": "Enter a valid 3-digit CVV"
+      }
+    ],
+    "src/i18n.rs": [
+      {
+        "line": 92,
+        "text": "Home"
+      },
+      {
+        "line": 93,
+        "text": "Quake+"
+      },
+      {
+        "line": 94,
+        "text": "Qwik"
+      },
+      {
+        "line": 95,
+        "text": "Search"
+      },
+      {
+        "line": 96,
+        "text": "Categories"
+      },
+      {
+        "line": 97,
+        "text": "No matching products found"
+      },
+      {
+        "line": 98,
+        "text": "Ask about this product..."
+      },
+      {
+        "line": 99,
+        "text": "sign in"
+      },
+      {
+        "line": 100,
+        "text": "items"
+      },
+      {
+        "line": 102,
+        "text": "Shopping Cart"
+      },
+      {
+        "line": 103,
+        "text": "Checkout"
+      },
+      {
+        "line": 104,
+        "text": "Place Order"
+      },
+      {
+        "line": 105,
+        "text": "Add to Cart"
+      },
+      {
+        "line": 106,
+        "text": "Added"
+      },
+      {
+        "line": 107,
+        "text": "Subtotal"
+      },
+      {
+        "line": 108,
+        "text": "Delivery Fee"
+      },
+      {
+        "line": 109,
+        "text": "Order Total"
+      },
+      {
+        "line": 110,
+        "text": "Delivery Details"
+      },
+      {
+        "line": 111,
+        "text": "Delivery Address"
+      },
+      {
+        "line": 112,
+        "text": "Order Date"
+      },
+      {
+        "line": 113,
+        "text": "Delivery Date"
+      },
+      {
+        "line": 114,
+        "text": "Order Items"
+      },
+      {
+        "line": 115,
+        "text": "Order Summary"
+      },
+      {
+        "line": 116,
+        "text": "Quantity"
+      },
+      {
+        "line": 117,
+        "text": "Details"
+      },
+      {
+        "line": 118,
+        "text": "Your cart is empty"
+      },
+      {
+        "line": 119,
+        "text": "No order history found"
+      },
+      {
+        "line": 120,
+        "text": "Your Wishlist is Empty"
+      },
+      {
+        "line": 122,
+        "text": "Freshness Guarantee"
+      },
+      {
+        "line": 123,
+        "text": "Quality Metrics"
+      },
+      {
+        "line": 124,
+        "text": "Seasonal Availability"
+      },
+      {
+        "line": 125,
+        "text": "Storage Guide"
+      },
+      {
+        "line": 126,
+        "text": "Product Specifications"
+      },
+      {
+        "line": 127,
+        "text": "Serial Number"
+      },
+      {
+        "line": 128,
+        "text": "Nutritional Information"
+      },
+      {
+        "line": 129,
+        "text": "Chemical Composition"
+      },
+      {
+        "line": 130,
+        "text": "Certifications"
+      },
+      {
+        "line": 132,
+        "text": "Profile"
+      },
+      {
+        "line": 133,
+        "text": "Orders"
+      },
+      {
+        "line": 134,
+        "text": "Wishlist"
+      },
+      {
+        "line": 135,
+        "text": "Account"
+      },
+      {
+        "line": 136,
+        "text": "Account Information"
+      },
+      {
+        "line": 137,
+        "text": "Account Settings"
+      },
+      {
+        "line": 138,
+        "text": "App Information"
+      },
+      {
+        "line": 139,
+        "text": "Edit Profile"
+      },
+      {
+        "line": 140,
+        "text": "Choose Theme"
+      },
+      {
+        "line": 141,
+        "text": "Browse Themes"
+      },
+      {
+        "line": 142,
+        "text": "Language Settings"
+      },
+      {
+        "line": 143,
+        "text": "Language"
+      },
+      {
+        "line": 144,
+        "text": "Select Language"
+      },
+      {
+        "line": 145,
+        "text": "Notification Settings"
+      },
+      {
+        "line": 146,
+        "text": "Email Notifications"
+      },
+      {
+        "line": 147,
+        "text": "About Notifications"
+      },
+      {
+        "line": 148,
+        "text": "Logout"
+      },
+      {
+        "line": 149,
+        "text": "Light Mode"
+      },
+      {
+        "line": 150,
+        "text": "Dark Mode"
+      },
+      {
+        "line": 151,
+        "text": "Save"
+      },
+      {
+        "line": 152,
+        "text": "Cancel"
+      },
+      {
+        "line": 154,
+        "text": "Qwik Balance"
+      },
+      {
+        "line": 155,
+        "text": "Recent Activity"
+      },
+      {
+        "line": 156,
+        "text": "See All"
+      },
+      {
+        "line": 157,
+        "text": "Contacts"
+      },
+      {
+        "line": 158,
+        "text": "Buy"
+      },
+      {
+        "line": 159,
+        "text": "Sell"
+      },
+      {
+        "line": 160,
+        "text": "Send"
+      },
+      {
+        "line": 161,
+        "text": "Receive"
+      },
+      {
+        "line": 162,
+        "text": "Send QC"
+      },
+      {
+        "line": 163,
+        "text": "Transaction History"
+      },
+      {
+        "line": 164,
+        "text": "Verification Test"
+      },
+      {
+        "line": 165,
+        "text": "Network Test"
+      },
+      {
+        "line": 166,
+        "text": "Theme Settings"
+      },
+      {
+        "line": 167,
+        "text": "Visual Product Search"
+      },
+      {
+        "line": 168,
+        "text": "Aurora Animations"
+      },
+      {
+        "line": 169,
+        "text": "Haptic Feedback"
+      },
+      {
+        "line": 170,
+        "text": "UI Style"
+      },
+      {
+        "line": 171,
+        "text": "Animations"
+      },
+      {
+        "line": 183,
+        "text": "होम"
+      },
+      {
+        "line": 184,
+        "text": "Quake+"
+      },
+      {
+        "line": 185,
+        "text": "Qwik"
+      },
+      {
+        "line": 186,
+        "text": "खोजें"
+      },
+      {
+        "line": 187,
+        "text": "श्रेणियाँ"
+      },
+      {
+        "line": 188,
+        "text": "कोई मिलता उत्पाद नहीं मिला"
+      },
+      {
+        "line": 189,
+        "text": "इस उत्पाद के बारे में पूछें..."
+      },
+      {
+        "line": 190,
+        "text": "साइन इन"
+      },
+      {
+        "line": 191,
+        "text": "आइटम"
+      },
+      {
+        "line": 193,
+        "text": "शॉपिंग कार्ट"
+      },
+      {
+        "line": 194,
+        "text": "चेकआउट"
+      },
+      {
+        "line": 195,
+        "text": "ऑर्डर दें"
+      },
+      {
+        "line": 196,
+        "text": "कार्ट में जोड़ें"
+      },
+      {
+        "line": 197,
+        "text": "जोड़ा गया"
+      },
+      {
+        "line": 198,
+        "text": "उप-योग"
+      },
+      {
+        "line": 199,
+        "text": "डिलीवरी शुल्क"
+      },
+      {
+        "line": 200,
+        "text": "कुल राशि"
+      },
+      {
+        "line": 201,
+        "text": "डिलीवरी विवरण"
+      },
+      {
+        "line": 202,
+        "text": "डिलीवरी पता"
+      },
+      {
+        "line": 203,
+        "text": "ऑर्डर तिथि"
+      },
+      {
+        "line": 204,
+        "text": "डिलीवरी तिथि"
+      },
+      {
+        "line": 205,
+        "text": "ऑर्डर आइटम"
+      },
+      {
+        "line": 206,
+        "text": "ऑर्डर सारांश"
+      },
+      {
+        "line": 207,
+        "text": "मात्रा"
+      },
+      {
+        "line": 208,
+        "text": "विवरण"
+      },
+      {
+        "line": 209,
+        "text": "आपका कार्ट खाली है"
+      },
+      {
+        "line": 210,
+        "text": "कोई ऑर्डर इतिहास नहीं मिला"
+      },
+      {
+        "line": 211,
+        "text": "आपकी पसंद सूची खाली है"
+      },
+      {
+        "line": 213,
+        "text": "ताज़गी गारंटी"
+      },
+      {
+        "line": 214,
+        "text": "गुणवत्ता मानक"
+      },
+      {
+        "line": 215,
+        "text": "मौसमी उपलब्धता"
+      },
+      {
+        "line": 216,
+        "text": "भंडारण मार्गदर्शिका"
+      },
+      {
+        "line": 217,
+        "text": "उत्पाद विवरण"
+      },
+      {
+        "line": 218,
+        "text": "सीरियल नंबर"
+      },
+      {
+        "line": 219,
+        "text": "पोषण जानकारी"
+      },
+      {
+        "line": 220,
+        "text": "रासायनिक संरचना"
+      },
+      {
+        "line": 221,
+        "text": "प्रमाणन"
+      },
+      {
+        "line": 223,
+        "text": "प्रोफ़ाइल"
+      },
+      {
+        "line": 224,
+        "text": "ऑर्डर"
+      },
+      {
+        "line": 225,
+        "text": "पसंदीदा"
+      },
+      {
+        "line": 226,
+        "text": "खाता"
+      },
+      {
+        "line": 227,
+        "text": "खाता जानकारी"
+      },
+      {
+        "line": 228,
+        "text": "खाता सेटिंग्स"
+      },
+      {
+        "line": 229,
+        "text": "App Information"
+      },
+      {
+        "line": 230,
+        "text": "प्रोफ़ाइल संपादित करें"
+      },
+      {
+        "line": 231,
+        "text": "थीम चुनें"
+      },
+      {
+        "line": 232,
+        "text": "थीम देखें"
+      },
+      {
+        "line": 233,
+        "text": "Language Settings"
+      },
+      {
+        "line": 234,
+        "text": "भाषा"
+      },
+      {
+        "line": 235,
+        "text": "भाषा चुनें"
+      },
+      {
+        "line": 236,
+        "text": "सूचना सेटिंग्स"
+      },
+      {
+        "line": 237,
+        "text": "ईमेल सूचनाएँ"
+      },
+      {
+        "line": 238,
+        "text": "सूचनाओं के बारे में"
+      },
+      {
+        "line": 239,
+        "text": "लॉगआउट"
+      },
+      {
+        "line": 240,
+        "text": "लाइट मोड"
+      },
+      {
+        "line": 241,
+        "text": "डार्क मोड"
+      },
+      {
+        "line": 242,
+        "text": "सहेजें"
+      },
+      {
+        "line": 243,
+        "text": "रद्द करें"
+      },
+      {
+        "line": 245,
+        "text": "क्विक बैलेंस"
+      },
+      {
+        "line": 246,
+        "text": "हाल की गतिविधि"
+      },
+      {
+        "line": 247,
+        "text": "सभी देखें"
+      },
+      {
+        "line": 248,
+        "text": "संपर्क"
+      },
+      {
+        "line": 249,
+        "text": "खरीदें"
+      },
+      {
+        "line": 250,
+        "text": "बेचें"
+      },
+      {
+        "line": 251,
+        "text": "भेजें"
+      },
+      {
+        "line": 252,
+        "text": "प्राप्त करें"
+      },
+      {
+        "line": 253,
+        "text": "Send QC"
+      },
+      {
+        "line": 254,
+        "text": "Transaction History"
+      },
+      {
+        "line": 255,
+        "text": "Verification Test"
+      },
+      {
+        "line": 256,
+        "text": "Network Test"
+      },
+      {
+        "line": 257,
+        "text": "Theme Settings"
+      },
+      {
+        "line": 258,
+        "text": "Visual Product Search"
+      },
+      {
+        "line": 259,
+        "text": "Aurora Animations"
+      },
+      {
+        "line": 260,
+        "text": "Haptic Feedback"
+      },
+      {
+        "line": 261,
+        "text": "UI Style"
+      },
+      {
+        "line": 262,
+        "text": "Animations"
+      },
+      {
+        "line": 265,
+        "text": "முகப்பு"
+      },
+      {
+        "line": 266,
+        "text": "Quake+"
+      },
+      {
+        "line": 267,
+        "text": "Qwik"
+      },
+      {
+        "line": 268,
+        "text": "தேடு"
+      },
+      {
+        "line": 269,
+        "text": "வகைகள்"
+      },
+      {
+        "line": 270,
+        "text": "பொருத்தமான பொருட்கள் இல்லை"
+      },
+      {
+        "line": 271,
+        "text": "இந்த பொருளைப் பற்றி கேளுங்கள்..."
+      },
+      {
+        "line": 272,
+        "text": "உள்நுழை"
+      },
+      {
+        "line": 273,
+        "text": "பொருட்கள்"
+      },
+      {
+        "line": 275,
+        "text": "கூடை"
+      },
+      {
+        "line": 276,
+        "text": "கட்டணம்"
+      },
+      {
+        "line": 277,
+        "text": "ஆர்டர் செய்"
+      },
+      {
+        "line": 278,
+        "text": "கூடையில் சேர்"
+      },
+      {
+        "line": 279,
+        "text": "சேர்க்கப்பட்டது"
+      },
+      {
+        "line": 280,
+        "text": "உள்மொத்தம்"
+      },
+      {
+        "line": 281,
+        "text": "டெலிவரி கட்டணம்"
+      },
+      {
+        "line": 282,
+        "text": "மொத்த தொகை"
+      },
+      {
+        "line": 283,
+        "text": "டெலிவரி விவரம்"
+      },
+      {
+        "line": 284,
+        "text": "டெலிவரி முகவரி"
+      },
+      {
+        "line": 285,
+        "text": "ஆர்டர் தேதி"
+      },
+      {
+        "line": 286,
+        "text": "டெலிவரி தேதி"
+      },
+      {
+        "line": 287,
+        "text": "ஆர்டர் பொருட்கள்"
+      },
+      {
+        "line": 288,
+        "text": "ஆர்டர் சுருக்கம்"
+      },
+      {
+        "line": 289,
+        "text": "எண்ணிக்கை"
+      },
+      {
+        "line": 290,
+        "text": "விவரம்"
+      },
+      {
+        "line": 291,
+        "text": "கூடை காலியாக உள்ளது"
+      },
+      {
+        "line": 292,
+        "text": "ஆர்டர் வரலாறு இல்லை"
+      },
+      {
+        "line": 293,
+        "text": "விருப்பப்பட்டியல் காலி"
+      },
+      {
+        "line": 295,
+        "text": "புத்துணர்வு உத்தரவாதம்"
+      },
+      {
+        "line": 296,
+        "text": "தர அளவீடுகள்"
+      },
+      {
+        "line": 297,
+        "text": "பருவகால கிடைக்கும் தன்மை"
+      },
+      {
+        "line": 298,
+        "text": "சேமிப்பு வழிகாட்டி"
+      },
+      {
+        "line": 299,
+        "text": "பொருள் விவரக்குறிப்பு"
+      },
+      {
+        "line": 300,
+        "text": "வரிசை எண்"
+      },
+      {
+        "line": 301,
+        "text": "ஊட்டச்சத்து விவரம்"
+      },
+      {
+        "line": 302,
+        "text": "வேதியியல் கலவை"
+      },
+      {
+        "line": 303,
+        "text": "சான்றிதழ்கள்"
+      },
+      {
+        "line": 305,
+        "text": "சுயவிவரம்"
+      },
+      {
+        "line": 306,
+        "text": "ஆர்டர்கள்"
+      },
+      {
+        "line": 307,
+        "text": "விருப்பப்பட்டியல்"
+      },
+      {
+        "line": 308,
+        "text": "கணக்கு"
+      },
+      {
+        "line": 309,
+        "text": "கணக்கு தகவல்"
+      },
+      {
+        "line": 310,
+        "text": "கணக்கு அமைப்புகள்"
+      },
+      {
+        "line": 311,
+        "text": "App Information"
+      },
+      {
+        "line": 312,
+        "text": "சுயவிவரத்தைத் திருத்து"
+      },
+      {
+        "line": 313,
+        "text": "தீம் தேர்வு"
+      },
+      {
+        "line": 314,
+        "text": "தீம்கள்"
+      },
+      {
+        "line": 315,
+        "text": "Language Settings"
+      },
+      {
+        "line": 316,
+        "text": "மொழி"
+      },
+      {
+        "line": 317,
+        "text": "மொழியைத் தேர்ந்தெடு"
+      },
+      {
+        "line": 318,
+        "text": "அறிவிப்புகள்"
+      },
+      {
+        "line": 319,
+        "text": "மின்னஞ்சல் அறிவிப்புகள்"
+      },
+      {
+        "line": 320,
+        "text": "அறிவிப்புகள் பற்றி"
+      },
+      {
+        "line": 321,
+        "text": "வெளியேறு"
+      },
+      {
+        "line": 322,
+        "text": "லைட் மோட்"
+      },
+      {
+        "line": 323,
+        "text": "டார்க் மோட்"
+      },
+      {
+        "line": 324,
+        "text": "சேமி"
+      },
+      {
+        "line": 325,
+        "text": "ரத்து செய்"
+      },
+      {
+        "line": 327,
+        "text": "குவிக் இருப்பு"
+      },
+      {
+        "line": 328,
+        "text": "சமீபத்திய செயல்"
+      },
+      {
+        "line": 329,
+        "text": "அனைத்தும்"
+      },
+      {
+        "line": 330,
+        "text": "தொடர்புகள்"
+      },
+      {
+        "line": 331,
+        "text": "வாங்கு"
+      },
+      {
+        "line": 332,
+        "text": "விற்க"
+      },
+      {
+        "line": 333,
+        "text": "அனுப்பு"
+      },
+      {
+        "line": 334,
+        "text": "பெறு"
+      },
+      {
+        "line": 335,
+        "text": "Send QC"
+      },
+      {
+        "line": 336,
+        "text": "Transaction History"
+      },
+      {
+        "line": 337,
+        "text": "Verification Test"
+      },
+      {
+        "line": 338,
+        "text": "Network Test"
+      },
+      {
+        "line": 339,
+        "text": "Theme Settings"
+      },
+      {
+        "line": 340,
+        "text": "Visual Product Search"
+      },
+      {
+        "line": 341,
+        "text": "Aurora Animations"
+      },
+      {
+        "line": 342,
+        "text": "Haptic Feedback"
+      },
+      {
+        "line": 343,
+        "text": "UI Style"
+      },
+      {
+        "line": 344,
+        "text": "Animations"
+      },
+      {
+        "line": 347,
+        "text": "হোম"
+      },
+      {
+        "line": 348,
+        "text": "Quake+"
+      },
+      {
+        "line": 349,
+        "text": "Qwik"
+      },
+      {
+        "line": 350,
+        "text": "খুঁজুন"
+      },
+      {
+        "line": 351,
+        "text": "বিভাগ"
+      },
+      {
+        "line": 352,
+        "text": "কোনো মিল থাকা পণ্য পাওয়া যায়নি"
+      },
+      {
+        "line": 353,
+        "text": "এই পণ্য সম্পর্কে জিজ্ঞাসা করুন..."
+      },
+      {
+        "line": 354,
+        "text": "সাইন ইন"
+      },
+      {
+        "line": 355,
+        "text": "টি পণ্য"
+      },
+      {
+        "line": 357,
+        "text": "শপিং কার্ট"
+      },
+      {
+        "line": 358,
+        "text": "চেকআউট"
+      },
+      {
+        "line": 359,
+        "text": "অর্ডার দিন"
+      },
+      {
+        "line": 360,
+        "text": "কার্টে যোগ করুন"
+      },
+      {
+        "line": 361,
+        "text": "যোগ হয়েছে"
+      },
+      {
+        "line": 362,
+        "text": "উপমোট"
+      },
+      {
+        "line": 363,
+        "text": "ডেলিভারি ফি"
+      },
+      {
+        "line": 364,
+        "text": "মোট মূল্য"
+      },
+      {
+        "line": 365,
+        "text": "ডেলিভারি বিবরণ"
+      },
+      {
+        "line": 366,
+        "text": "ডেলিভারি ঠিকানা"
+      },
+      {
+        "line": 367,
+        "text": "অর্ডারের তারিখ"
+      },
+      {
+        "line": 368,
+        "text": "ডেলিভারির তারিখ"
+      },
+      {
+        "line": 369,
+        "text": "অর্ডার পণ্য"
+      },
+      {
+        "line": 370,
+        "text": "অর্ডার সারসংক্ষেপ"
+      },
+      {
+        "line": 371,
+        "text": "পরিমাণ"
+      },
+      {
+        "line": 372,
+        "text": "বিবরণ"
+      },
+      {
+        "line": 373,
+        "text": "আপনার কার্ট খালি"
+      },
+      {
+        "line": 374,
+        "text": "কোনো অর্ডারের ইতিহাস নেই"
+      },
+      {
+        "line": 375,
+        "text": "পছন্দের তালিকা খালি"
+      },
+      {
+        "line": 377,
+        "text": "সতেজতার নিশ্চয়তা"
+      },
+      {
+        "line": 378,
+        "text": "মানের সূচক"
+      },
+      {
+        "line": 379,
+        "text": "মৌসুমী প্রাপ্যতা"
+      },
+      {
+        "line": 380,
+        "text": "সংরক্ষণ নির্দেশিকা"
+      },
+      {
+        "line": 381,
+        "text": "পণ্যের বিবরণ"
+      },
+      {
+        "line": 382,
+        "text": "সিরিয়াল নম্বর"
+      },
+      {
+        "line": 383,
+        "text": "পুষ্টি তথ্য"
+      },
+      {
+        "line": 384,
+        "text": "রাসায়নিক গঠন"
+      },
+      {
+        "line": 385,
+        "text": "সনদপত্র"
+      },
+      {
+        "line": 387,
+        "text": "প্রোফাইল"
+      },
+      {
+        "line": 388,
+        "text": "অর্ডার"
+      },
+      {
+        "line": 389,
+        "text": "পছন্দের তালিকা"
+      },
+      {
+        "line": 390,
+        "text": "অ্যাকাউন্ট"
+      },
+      {
+        "line": 391,
+        "text": "অ্যাকাউন্ট তথ্য"
+      },
+      {
+        "line": 392,
+        "text": "অ্যাকাউন্ট সেটিংস"
+      },
+      {
+        "line": 393,
+        "text": "App Information"
+      },
+      {
+        "line": 394,
+        "text": "প্রোফাইল সম্পাদনা"
+      },
+      {
+        "line": 395,
+        "text": "থিম বাছুন"
+      },
+      {
+        "line": 396,
+        "text": "সব থিম"
+      },
+      {
+        "line": 397,
+        "text": "Language Settings"
+      },
+      {
+        "line": 398,
+        "text": "ভাষা"
+      },
+      {
+        "line": 399,
+        "text": "ভাষা নির্বাচন করুন"
+      },
+      {
+        "line": 400,
+        "text": "বিজ্ঞপ্তি সেটিংস"
+      },
+      {
+        "line": 401,
+        "text": "ইমেইল বিজ্ঞপ্তি"
+      },
+      {
+        "line": 402,
+        "text": "বিজ্ঞপ্তি সম্পর্কে"
+      },
+      {
+        "line": 403,
+        "text": "লগআউট"
+      },
+      {
+        "line": 404,
+        "text": "লাইট মোড"
+      },
+      {
+        "line": 405,
+        "text": "ডার্ক মোড"
+      },
+      {
+        "line": 406,
+        "text": "সংরক্ষণ"
+      },
+      {
+        "line": 407,
+        "text": "বাতিল"
+      },
+      {
+        "line": 409,
+        "text": "কুইক ব্যালেন্স"
+      },
+      {
+        "line": 410,
+        "text": "সাম্প্রতিক কার্যকলাপ"
+      },
+      {
+        "line": 411,
+        "text": "সব দেখুন"
+      },
+      {
+        "line": 412,
+        "text": "পরিচিতজন"
+      },
+      {
+        "line": 413,
+        "text": "কিনুন"
+      },
+      {
+        "line": 414,
+        "text": "বিক্রি"
+      },
+      {
+        "line": 415,
+        "text": "পাঠান"
+      },
+      {
+        "line": 416,
+        "text": "গ্রহণ"
+      },
+      {
+        "line": 417,
+        "text": "Send QC"
+      },
+      {
+        "line": 418,
+        "text": "Transaction History"
+      },
+      {
+        "line": 419,
+        "text": "Verification Test"
+      },
+      {
+        "line": 420,
+        "text": "Network Test"
+      },
+      {
+        "line": 421,
+        "text": "Theme Settings"
+      },
+      {
+        "line": 422,
+        "text": "Visual Product Search"
+      },
+      {
+        "line": 423,
+        "text": "Aurora Animations"
+      },
+      {
+        "line": 424,
+        "text": "Haptic Feedback"
+      },
+      {
+        "line": 425,
+        "text": "UI Style"
+      },
+      {
+        "line": 426,
+        "text": "Animations"
+      },
+      {
+        "line": 429,
+        "text": "Accueil"
+      },
+      {
+        "line": 430,
+        "text": "Quake+"
+      },
+      {
+        "line": 431,
+        "text": "Qwik"
+      },
+      {
+        "line": 432,
+        "text": "Rechercher"
+      },
+      {
+        "line": 433,
+        "text": "Catégories"
+      },
+      {
+        "line": 434,
+        "text": "Aucun produit correspondant"
+      },
+      {
+        "line": 435,
+        "text": "Poser une question sur ce produit..."
+      },
+      {
+        "line": 436,
+        "text": "connexion"
+      },
+      {
+        "line": 437,
+        "text": "articles"
+      },
+      {
+        "line": 439,
+        "text": "Panier"
+      },
+      {
+        "line": 440,
+        "text": "Paiement"
+      },
+      {
+        "line": 441,
+        "text": "Commander"
+      },
+      {
+        "line": 442,
+        "text": "Ajouter"
+      },
+      {
+        "line": 443,
+        "text": "Ajouté"
+      },
+      {
+        "line": 444,
+        "text": "Sous-total"
+      },
+      {
+        "line": 445,
+        "text": "Livraison"
+      },
+      {
+        "line": 446,
+        "text": "Total commande"
+      },
+      {
+        "line": 447,
+        "text": "Détails livraison"
+      },
+      {
+        "line": 448,
+        "text": "Adresse de livraison"
+      },
+      {
+        "line": 449,
+        "text": "Date commande"
+      },
+      {
+        "line": 450,
+        "text": "Date livraison"
+      },
+      {
+        "line": 451,
+        "text": "Articles commandés"
+      },
+      {
+        "line": 452,
+        "text": "Récapitulatif"
+      },
+      {
+        "line": 453,
+        "text": "Quantité"
+      },
+      {
+        "line": 454,
+        "text": "Détails"
+      },
+      {
+        "line": 455,
+        "text": "Votre panier est vide"
+      },
+      {
+        "line": 456,
+        "text": "Aucune commande trouvée"
+      },
+      {
+        "line": 457,
+        "text": "Liste de favoris vide"
+      },
+      {
+        "line": 459,
+        "text": "Garantie Fraîcheur"
+      },
+      {
+        "line": 460,
+        "text": "Indicateurs Qualité"
+      },
+      {
+        "line": 461,
+        "text": "Disponibilité Saisonnière"
+      },
+      {
+        "line": 462,
+        "text": "Guide de Conservation"
+      },
+      {
+        "line": 463,
+        "text": "Caractéristiques"
+      },
+      {
+        "line": 464,
+        "text": "Numéro de série"
+      },
+      {
+        "line": 465,
+        "text": "Valeurs nutritionnelles"
+      },
+      {
+        "line": 466,
+        "text": "Composition naturelle"
+      },
+      {
+        "line": 467,
+        "text": "Certifications"
+      },
+      {
+        "line": 469,
+        "text": "Profil"
+      },
+      {
+        "line": 470,
+        "text": "Commandes"
+      },
+      {
+        "line": 471,
+        "text": "Favoris"
+      },
+      {
+        "line": 472,
+        "text": "Compte"
+      },
+      {
+        "line": 473,
+        "text": "Informations du compte"
+      },
+      {
+        "line": 474,
+        "text": "Paramètres du compte"
+      },
+      {
+        "line": 475,
+        "text": "App Information"
+      },
+      {
+        "line": 476,
+        "text": "Modifier le profil"
+      },
+      {
+        "line": 477,
+        "text": "Choisir un thème"
+      },
+      {
+        "line": 478,
+        "text": "Explorer les thèmes"
+      },
+      {
+        "line": 479,
+        "text": "Language Settings"
+      },
+      {
+        "line": 480,
+        "text": "Langue"
+      },
+      {
+        "line": 481,
+        "text": "Choisir une langue"
+      },
+      {
+        "line": 482,
+        "text": "Notifications"
+      },
+      {
+        "line": 483,
+        "text": "Notifications e-mail"
+      },
+      {
+        "line": 484,
+        "text": "À propos des notifications"
+      },
+      {
+        "line": 485,
+        "text": "Déconnexion"
+      },
+      {
+        "line": 486,
+        "text": "Mode clair"
+      },
+      {
+        "line": 487,
+        "text": "Mode sombre"
+      },
+      {
+        "line": 488,
+        "text": "Enregistrer"
+      },
+      {
+        "line": 489,
+        "text": "Annuler"
+      },
+      {
+        "line": 491,
+        "text": "Solde Qwik"
+      },
+      {
+        "line": 492,
+        "text": "Activité récente"
+      },
+      {
+        "line": 493,
+        "text": "Tout voir"
+      },
+      {
+        "line": 494,
+        "text": "Contacts"
+      },
+      {
+        "line": 495,
+        "text": "Acheter"
+      },
+      {
+        "line": 496,
+        "text": "Vendre"
+      },
+      {
+        "line": 497,
+        "text": "Envoyer"
+      },
+      {
+        "line": 498,
+        "text": "Recevoir"
+      },
+      {
+        "line": 499,
+        "text": "Send QC"
+      },
+      {
+        "line": 500,
+        "text": "Transaction History"
+      },
+      {
+        "line": 501,
+        "text": "Verification Test"
+      },
+      {
+        "line": 502,
+        "text": "Network Test"
+      },
+      {
+        "line": 503,
+        "text": "Theme Settings"
+      },
+      {
+        "line": 504,
+        "text": "Visual Product Search"
+      },
+      {
+        "line": 505,
+        "text": "Aurora Animations"
+      },
+      {
+        "line": 506,
+        "text": "Haptic Feedback"
+      },
+      {
+        "line": 507,
+        "text": "UI Style"
+      },
+      {
+        "line": 508,
+        "text": "Animations"
+      },
+      {
+        "line": 511,
+        "text": "Start"
+      },
+      {
+        "line": 512,
+        "text": "Quake+"
+      },
+      {
+        "line": 513,
+        "text": "Qwik"
+      },
+      {
+        "line": 514,
+        "text": "Suchen"
+      },
+      {
+        "line": 515,
+        "text": "Kategorien"
+      },
+      {
+        "line": 516,
+        "text": "Keine passenden Produkte"
+      },
+      {
+        "line": 517,
+        "text": "Frage zu diesem Produkt..."
+      },
+      {
+        "line": 518,
+        "text": "anmelden"
+      },
+      {
+        "line": 519,
+        "text": "Artikel"
+      },
+      {
+        "line": 521,
+        "text": "Warenkorb"
+      },
+      {
+        "line": 522,
+        "text": "Kasse"
+      },
+      {
+        "line": 523,
+        "text": "Bestellen"
+      },
+      {
+        "line": 524,
+        "text": "In den Warenkorb"
+      },
+      {
+        "line": 525,
+        "text": "Hinzugefügt"
+      },
+      {
+        "line": 526,
+        "text": "Zwischensumme"
+      },
+      {
+        "line": 527,
+        "text": "Liefergebühr"
+      },
+      {
+        "line": 528,
+        "text": "Gesamtbetrag"
+      },
+      {
+        "line": 529,
+        "text": "Lieferdetails"
+      },
+      {
+        "line": 530,
+        "text": "Lieferadresse"
+      },
+      {
+        "line": 531,
+        "text": "Bestelldatum"
+      },
+      {
+        "line": 532,
+        "text": "Lieferdatum"
+      },
+      {
+        "line": 533,
+        "text": "Bestellte Artikel"
+      },
+      {
+        "line": 534,
+        "text": "Zusammenfassung"
+      },
+      {
+        "line": 535,
+        "text": "Menge"
+      },
+      {
+        "line": 536,
+        "text": "Details"
+      },
+      {
+        "line": 537,
+        "text": "Dein Warenkorb ist leer"
+      },
+      {
+        "line": 538,
+        "text": "Keine Bestellungen gefunden"
+      },
+      {
+        "line": 539,
+        "text": "Wunschliste ist leer"
+      },
+      {
+        "line": 541,
+        "text": "Frische-Garantie"
+      },
+      {
+        "line": 542,
+        "text": "Qualitätswerte"
+      },
+      {
+        "line": 543,
+        "text": "Saisonale Verfügbarkeit"
+      },
+      {
+        "line": 544,
+        "text": "Lagerungshinweise"
+      },
+      {
+        "line": 545,
+        "text": "Produktspezifikationen"
+      },
+      {
+        "line": 546,
+        "text": "Seriennummer"
+      },
+      {
+        "line": 547,
+        "text": "Nährwertangaben"
+      },
+      {
+        "line": 548,
+        "text": "Zusammensetzung"
+      },
+      {
+        "line": 549,
+        "text": "Zertifizierungen"
+      },
+      {
+        "line": 551,
+        "text": "Profil"
+      },
+      {
+        "line": 552,
+        "text": "Bestellungen"
+      },
+      {
+        "line": 553,
+        "text": "Wunschliste"
+      },
+      {
+        "line": 554,
+        "text": "Konto"
+      },
+      {
+        "line": 555,
+        "text": "Kontoinformationen"
+      },
+      {
+        "line": 556,
+        "text": "Kontoeinstellungen"
+      },
+      {
+        "line": 557,
+        "text": "App Information"
+      },
+      {
+        "line": 558,
+        "text": "Profil bearbeiten"
+      },
+      {
+        "line": 559,
+        "text": "Design wählen"
+      },
+      {
+        "line": 560,
+        "text": "Designs ansehen"
+      },
+      {
+        "line": 561,
+        "text": "Language Settings"
+      },
+      {
+        "line": 562,
+        "text": "Sprache"
+      },
+      {
+        "line": 563,
+        "text": "Sprache auswählen"
+      },
+      {
+        "line": 564,
+        "text": "Benachrichtigungen"
+      },
+      {
+        "line": 565,
+        "text": "E-Mail-Hinweise"
+      },
+      {
+        "line": 566,
+        "text": "Über Benachrichtigungen"
+      },
+      {
+        "line": 567,
+        "text": "Abmelden"
+      },
+      {
+        "line": 568,
+        "text": "Heller Modus"
+      },
+      {
+        "line": 569,
+        "text": "Dunkler Modus"
+      },
+      {
+        "line": 570,
+        "text": "Speichern"
+      },
+      {
+        "line": 571,
+        "text": "Abbrechen"
+      },
+      {
+        "line": 573,
+        "text": "Qwik-Guthaben"
+      },
+      {
+        "line": 574,
+        "text": "Letzte Aktivität"
+      },
+      {
+        "line": 575,
+        "text": "Alle"
+      },
+      {
+        "line": 576,
+        "text": "Kontakte"
+      },
+      {
+        "line": 577,
+        "text": "Kaufen"
+      },
+      {
+        "line": 578,
+        "text": "Verkaufen"
+      },
+      {
+        "line": 579,
+        "text": "Senden"
+      },
+      {
+        "line": 580,
+        "text": "Empfangen"
+      },
+      {
+        "line": 581,
+        "text": "Send QC"
+      },
+      {
+        "line": 582,
+        "text": "Transaction History"
+      },
+      {
+        "line": 583,
+        "text": "Verification Test"
+      },
+      {
+        "line": 584,
+        "text": "Network Test"
+      },
+      {
+        "line": 585,
+        "text": "Theme Settings"
+      },
+      {
+        "line": 586,
+        "text": "Visual Product Search"
+      },
+      {
+        "line": 587,
+        "text": "Aurora Animations"
+      },
+      {
+        "line": 588,
+        "text": "Haptic Feedback"
+      },
+      {
+        "line": 589,
+        "text": "UI Style"
+      },
+      {
+        "line": 590,
+        "text": "Animations"
+      },
+      {
+        "line": 593,
+        "text": "Главная"
+      },
+      {
+        "line": 594,
+        "text": "Quake+"
+      },
+      {
+        "line": 595,
+        "text": "Qwik"
+      },
+      {
+        "line": 596,
+        "text": "Поиск"
+      },
+      {
+        "line": 597,
+        "text": "Категории"
+      },
+      {
+        "line": 598,
+        "text": "Подходящих товаров не найдено"
+      },
+      {
+        "line": 599,
+        "text": "Спросите об этом товаре..."
+      },
+      {
+        "line": 600,
+        "text": "войти"
+      },
+      {
+        "line": 601,
+        "text": "товаров"
+      },
+      {
+        "line": 603,
+        "text": "Корзина"
+      },
+      {
+        "line": 604,
+        "text": "Оформление"
+      },
+      {
+        "line": 605,
+        "text": "Заказать"
+      },
+      {
+        "line": 606,
+        "text": "В корзину"
+      },
+      {
+        "line": 607,
+        "text": "Добавлено"
+      },
+      {
+        "line": 608,
+        "text": "Подытог"
+      },
+      {
+        "line": 609,
+        "text": "Доставка"
+      },
+      {
+        "line": 610,
+        "text": "Итого"
+      },
+      {
+        "line": 611,
+        "text": "Детали доставки"
+      },
+      {
+        "line": 612,
+        "text": "Адрес доставки"
+      },
+      {
+        "line": 613,
+        "text": "Дата заказа"
+      },
+      {
+        "line": 614,
+        "text": "Дата доставки"
+      },
+      {
+        "line": 615,
+        "text": "Товары заказа"
+      },
+      {
+        "line": 616,
+        "text": "Сводка заказа"
+      },
+      {
+        "line": 617,
+        "text": "Количество"
+      },
+      {
+        "line": 618,
+        "text": "Детали"
+      },
+      {
+        "line": 619,
+        "text": "Ваша корзина пуста"
+      },
+      {
+        "line": 620,
+        "text": "История заказов пуста"
+      },
+      {
+        "line": 621,
+        "text": "Список избранного пуст"
+      },
+      {
+        "line": 623,
+        "text": "Гарантия свежести"
+      },
+      {
+        "line": 624,
+        "text": "Показатели качества"
+      },
+      {
+        "line": 625,
+        "text": "Сезонность"
+      },
+      {
+        "line": 626,
+        "text": "Советы по хранению"
+      },
+      {
+        "line": 627,
+        "text": "Характеристики"
+      },
+      {
+        "line": 628,
+        "text": "Серийный номер"
+      },
+      {
+        "line": 629,
+        "text": "Пищевая ценность"
+      },
+      {
+        "line": 630,
+        "text": "Состав"
+      },
+      {
+        "line": 631,
+        "text": "Сертификаты"
+      },
+      {
+        "line": 633,
+        "text": "Профиль"
+      },
+      {
+        "line": 634,
+        "text": "Заказы"
+      },
+      {
+        "line": 635,
+        "text": "Избранное"
+      },
+      {
+        "line": 636,
+        "text": "Аккаунт"
+      },
+      {
+        "line": 637,
+        "text": "Данные аккаунта"
+      },
+      {
+        "line": 638,
+        "text": "Настройки аккаунта"
+      },
+      {
+        "line": 639,
+        "text": "App Information"
+      },
+      {
+        "line": 640,
+        "text": "Изменить профиль"
+      },
+      {
+        "line": 641,
+        "text": "Выбор темы"
+      },
+      {
+        "line": 642,
+        "text": "Все темы"
+      },
+      {
+        "line": 643,
+        "text": "Language Settings"
+      },
+      {
+        "line": 644,
+        "text": "Язык"
+      },
+      {
+        "line": 645,
+        "text": "Выберите язык"
+      },
+      {
+        "line": 646,
+        "text": "Уведомления"
+      },
+      {
+        "line": 647,
+        "text": "Письма и оповещения"
+      },
+      {
+        "line": 648,
+        "text": "Об уведомлениях"
+      },
+      {
+        "line": 649,
+        "text": "Выйти"
+      },
+      {
+        "line": 650,
+        "text": "Светлая тема"
+      },
+      {
+        "line": 651,
+        "text": "Тёмная тема"
+      },
+      {
+        "line": 652,
+        "text": "Сохранить"
+      },
+      {
+        "line": 653,
+        "text": "Отмена"
+      },
+      {
+        "line": 655,
+        "text": "Баланс Qwik"
+      },
+      {
+        "line": 656,
+        "text": "Недавние операции"
+      },
+      {
+        "line": 657,
+        "text": "Все"
+      },
+      {
+        "line": 658,
+        "text": "Контакты"
+      },
+      {
+        "line": 659,
+        "text": "Купить"
+      },
+      {
+        "line": 660,
+        "text": "Продать"
+      },
+      {
+        "line": 661,
+        "text": "Отправить"
+      },
+      {
+        "line": 662,
+        "text": "Получить"
+      },
+      {
+        "line": 663,
+        "text": "Send QC"
+      },
+      {
+        "line": 664,
+        "text": "Transaction History"
+      },
+      {
+        "line": 665,
+        "text": "Verification Test"
+      },
+      {
+        "line": 666,
+        "text": "Network Test"
+      },
+      {
+        "line": 667,
+        "text": "Theme Settings"
+      },
+      {
+        "line": 668,
+        "text": "Visual Product Search"
+      },
+      {
+        "line": 669,
+        "text": "Aurora Animations"
+      },
+      {
+        "line": 670,
+        "text": "Haptic Feedback"
+      },
+      {
+        "line": 671,
+        "text": "UI Style"
+      },
+      {
+        "line": 672,
+        "text": "Animations"
+      },
+      {
+        "line": 679,
+        "text": "अक्सर खरीदे गए"
+      },
+      {
+        "line": 680,
+        "text": "नया संग्रह"
+      },
+      {
+        "line": 681,
+        "text": "प्रीमियम"
+      },
+      {
+        "line": 682,
+        "text": "कैज़ुअल"
+      },
+      {
+        "line": 683,
+        "text": "दैनिक"
+      },
+      {
+        "line": 684,
+        "text": "सभी"
+      },
+      {
+        "line": 686,
+        "text": "அடிக்கடி வாங்கியவை"
+      },
+      {
+        "line": 687,
+        "text": "புதிய சேகரிப்பு"
+      },
+      {
+        "line": 688,
+        "text": "பிரீமியம்"
+      },
+      {
+        "line": 689,
+        "text": "சாதாரண"
+      },
+      {
+        "line": 690,
+        "text": "தினசரி"
+      },
+      {
+        "line": 691,
+        "text": "அனைத்தும்"
+      },
+      {
+        "line": 693,
+        "text": "বেশি কেনা"
+      },
+      {
+        "line": 694,
+        "text": "নতুন সংগ্রহ"
+      },
+      {
+        "line": 695,
+        "text": "প্রিমিয়াম"
+      },
+      {
+        "line": 696,
+        "text": "ক্যাজুয়াল"
+      },
+      {
+        "line": 697,
+        "text": "দৈনন্দিন"
+      },
+      {
+        "line": 698,
+        "text": "সব"
+      },
+      {
+        "line": 700,
+        "text": "Fréquents"
+      },
+      {
+        "line": 701,
+        "text": "Nouveautés"
+      },
+      {
+        "line": 702,
+        "text": "Premium"
+      },
+      {
+        "line": 703,
+        "text": "Classiques"
+      },
+      {
+        "line": 704,
+        "text": "Quotidien"
+      },
+      {
+        "line": 705,
+        "text": "Tous"
+      },
+      {
+        "line": 707,
+        "text": "Oft gekauft"
+      },
+      {
+        "line": 708,
+        "text": "Neuheiten"
+      },
+      {
+        "line": 709,
+        "text": "Premium"
+      },
+      {
+        "line": 710,
+        "text": "Beliebt"
+      },
+      {
+        "line": 711,
+        "text": "Täglich"
+      },
+      {
+        "line": 712,
+        "text": "Alle"
+      },
+      {
+        "line": 714,
+        "text": "Частые покупки"
+      },
+      {
+        "line": 715,
+        "text": "Новинки"
+      },
+      {
+        "line": 716,
+        "text": "Премиум"
+      },
+      {
+        "line": 717,
+        "text": "Повседневные"
+      },
+      {
+        "line": 718,
+        "text": "Ежедневные"
+      },
+      {
+        "line": 719,
+        "text": "Все"
+      },
+      {
+        "line": 727,
+        "text": "प्रीमियम चयन"
+      },
+      {
+        "line": 728,
+        "text": "हमारा नया संग्रह"
+      },
+      {
+        "line": 729,
+        "text": "पसंदीदा कैज़ुअल"
+      },
+      {
+        "line": 730,
+        "text": "दैनिक ज़रूरतें"
+      },
+      {
+        "line": 731,
+        "text": "ग्राहकों की पसंद"
+      },
+      {
+        "line": 732,
+        "text": "सभी उत्पाद"
+      },
+      {
+        "line": 734,
+        "text": "பிரீமியம் தேர்வு"
+      },
+      {
+        "line": 735,
+        "text": "புதிய சேகரிப்பு"
+      },
+      {
+        "line": 736,
+        "text": "விருப்பத் தேர்வுகள்"
+      },
+      {
+        "line": 737,
+        "text": "தினசரி பொருட்கள்"
+      },
+      {
+        "line": 738,
+        "text": "வாடிக்கையாளர் விருப்பம்"
+      },
+      {
+        "line": 739,
+        "text": "அனைத்து பொருட்கள்"
+      },
+      {
+        "line": 741,
+        "text": "প্রিমিয়াম বাছাই"
+      },
+      {
+        "line": 742,
+        "text": "আমাদের নতুন সংগ্রহ"
+      },
+      {
+        "line": 743,
+        "text": "পছন্দের ক্যাজুয়াল"
+      },
+      {
+        "line": 744,
+        "text": "দৈনন্দিন প্রয়োজনীয়"
+      },
+      {
+        "line": 745,
+        "text": "গ্রাহকদের পছন্দ"
+      },
+      {
+        "line": 746,
+        "text": "সব পণ্য"
+      },
+      {
+        "line": 748,
+        "text": "Sélection Premium"
+      },
+      {
+        "line": 749,
+        "text": "Nouvelle Collection"
+      },
+      {
+        "line": 750,
+        "text": "Favoris du Moment"
+      },
+      {
+        "line": 751,
+        "text": "Essentiels Quotidiens"
+      },
+      {
+        "line": 752,
+        "text": "Préférés des Clients"
+      },
+      {
+        "line": 753,
+        "text": "Tous les Produits"
+      },
+      {
+        "line": 755,
+        "text": "Premium-Auswahl"
+      },
+      {
+        "line": 756,
+        "text": "Neue Kollektion"
+      },
+      {
+        "line": 757,
+        "text": "Beliebte Favoriten"
+      },
+      {
+        "line": 758,
+        "text": "Täglich Frisches"
+      },
+      {
+        "line": 759,
+        "text": "Kundenfavoriten"
+      },
+      {
+        "line": 760,
+        "text": "Alle Produkte"
+      },
+      {
+        "line": 762,
+        "text": "Премиум-выбор"
+      },
+      {
+        "line": 763,
+        "text": "Новая коллекция"
+      },
+      {
+        "line": 764,
+        "text": "Любимые товары"
+      },
+      {
+        "line": 765,
+        "text": "На каждый день"
+      },
+      {
+        "line": 766,
+        "text": "Выбор покупателей"
+      },
+      {
+        "line": 767,
+        "text": "Все товары"
+      },
+      {
+        "line": 769,
+        "text": "Premium Selection"
+      },
+      {
+        "line": 770,
+        "text": "Our New Collection"
+      },
+      {
+        "line": 771,
+        "text": "Casual Favorites"
+      },
+      {
+        "line": 772,
+        "text": "Daily Essentials"
+      },
+      {
+        "line": 773,
+        "text": "Customer Favourites"
+      },
+      {
+        "line": 774,
+        "text": "All Products"
+      }
+    ],
+    "src/image_loader.rs": [
+      {
+        "line": 87,
+        "text": "{IMAGE_BASE_URL}{query}"
+      },
+      {
+        "line": 91,
+        "text": "{:016x}_{max_dim}"
+      },
+      {
+        "line": 96,
+        "text": "quake_img_v2"
+      },
+      {
+        "line": 135,
+        "text": "img-worker-{idx}"
+      },
+      {
+        "line": 186,
+        "text": "img_{}"
+      },
+      {
+        "line": 363,
+        "text": "{key}.rgba"
+      },
+      {
+        "line": 364,
+        "text": "{:016x}.img"
+      },
+      {
+        "line": 410,
+        "text": "Accept"
+      },
+      {
+        "line": 410,
+        "text": "image/webp,image/jpeg,image/png,*/*"
+      },
+      {
+        "line": 411,
+        "text": "User-Agent"
+      },
+      {
+        "line": 411,
+        "text": "QuakeRust/3.2.7"
+      },
+      {
+        "line": 453,
+        "text": "rgba.tmp"
+      }
+    ],
+    "src/lib.rs": [
+      {
+        "line": 21,
+        "text": "android"
+      },
+      {
+        "line": 32,
+        "text": "/data/user/0/com.quake.rust/files"
+      },
+      {
+        "line": 33,
+        "text": "cache"
+      },
+      {
+        "line": 42,
+        "text": "Quake"
+      },
+      {
+        "line": 48,
+        "text": "android"
+      },
+      {
+        "line": 55,
+        "text": "getCacheDir"
+      },
+      {
+        "line": 55,
+        "text": "()Ljava/io/File;"
+      },
+      {
+        "line": 60,
+        "text": "getAbsolutePath"
+      },
+      {
+        "line": 60,
+        "text": "()Ljava/lang/String;"
+      }
+    ],
+    "src/main.rs": [
+      {
+        "line": 17,
+        "text": "--screenshot"
+      },
+      {
+        "line": 21,
+        "text": "--wait-ms"
+      },
+      {
+        "line": 27,
+        "text": "--tab"
+      },
+      {
+        "line": 29,
+        "text": "plus"
+      },
+      {
+        "line": 29,
+        "text": "quakeplus"
+      },
+      {
+        "line": 30,
+        "text": "qwik"
+      },
+      {
+        "line": 30,
+        "text": "wallet"
+      },
+      {
+        "line": 35,
+        "text": "--dark"
+      },
+      {
+        "line": 38,
+        "text": "--light"
+      },
+      {
+        "line": 41,
+        "text": "--design"
+      },
+      {
+        "line": 43,
+        "text": "space"
+      },
+      {
+        "line": 44,
+        "text": "cyberpunk"
+      },
+      {
+        "line": 45,
+        "text": "forest"
+      },
+      {
+        "line": 46,
+        "text": "painting"
+      },
+      {
+        "line": 47,
+        "text": "premium"
+      },
+      {
+        "line": 48,
+        "text": "ocean"
+      },
+      {
+        "line": 49,
+        "text": "desert"
+      },
+      {
+        "line": 50,
+        "text": "mountain"
+      },
+      {
+        "line": 51,
+        "text": "ai"
+      },
+      {
+        "line": 56,
+        "text": "--overlay"
+      },
+      {
+        "line": 58,
+        "text": "cart"
+      },
+      {
+        "line": 59,
+        "text": "checkout"
+      },
+      {
+        "line": 60,
+        "text": "themes"
+      },
+      {
+        "line": 61,
+        "text": "gallery"
+      },
+      {
+        "line": 62,
+        "text": "graph"
+      },
+      {
+        "line": 63,
+        "text": "verify"
+      },
+      {
+        "line": 64,
+        "text": "network"
+      },
+      {
+        "line": 65,
+        "text": "buy"
+      },
+      {
+        "line": 66,
+        "text": "sell"
+      },
+      {
+        "line": 67,
+        "text": "send"
+      },
+      {
+        "line": 68,
+        "text": "history"
+      },
+      {
+        "line": 69,
+        "text": "profile"
+      },
+      {
+        "line": 70,
+        "text": "wishlist"
+      },
+      {
+        "line": 71,
+        "text": "account"
+      },
+      {
+        "line": 72,
+        "text": "edit_profile"
+      },
+      {
+        "line": 73,
+        "text": "email_login"
+      },
+      {
+        "line": 74,
+        "text": "logout"
+      },
+      {
+        "line": 75,
+        "text": "ai_theme"
+      },
+      {
+        "line": 76,
+        "text": "order_details"
+      },
+      {
+        "line": 77,
+        "text": "language"
+      },
+      {
+        "line": 78,
+        "text": "notifications"
+      },
+      {
+        "line": 79,
+        "text": "signup"
+      },
+      {
+        "line": 80,
+        "text": "aurora"
+      },
+      {
+        "line": 81,
+        "text": "product"
+      },
+      {
+        "line": 81,
+        "text": "1p"
+      },
+      {
+        "line": 86,
+        "text": "--shot"
+      },
+      {
+        "line": 93,
+        "text": "--category"
+      },
+      {
+        "line": 95,
+        "text": "all"
+      },
+      {
+        "line": 96,
+        "text": "premium"
+      },
+      {
+        "line": 97,
+        "text": "new"
+      },
+      {
+        "line": 98,
+        "text": "casual"
+      },
+      {
+        "line": 99,
+        "text": "daily"
+      },
+      {
+        "line": 104,
+        "text": "--expand-aurora"
+      },
+      {
+        "line": 107,
+        "text": "--aurora-on"
+      },
+      {
+        "line": 110,
+        "text": "--lang"
+      },
+      {
+        "line": 112,
+        "text": "bonjio"
+      },
+      {
+        "line": 112,
+        "text": "bnj"
+      },
+      {
+        "line": 113,
+        "text": "vangla"
+      },
+      {
+        "line": 113,
+        "text": "vng"
+      },
+      {
+        "line": 114,
+        "text": "hi"
+      },
+      {
+        "line": 114,
+        "text": "hindi"
+      },
+      {
+        "line": 115,
+        "text": "ta"
+      },
+      {
+        "line": 115,
+        "text": "tamil"
+      },
+      {
+        "line": 116,
+        "text": "bn"
+      },
+      {
+        "line": 116,
+        "text": "bangla"
+      },
+      {
+        "line": 117,
+        "text": "fr"
+      },
+      {
+        "line": 117,
+        "text": "french"
+      },
+      {
+        "line": 118,
+        "text": "de"
+      },
+      {
+        "line": 118,
+        "text": "german"
+      },
+      {
+        "line": 119,
+        "text": "ru"
+      },
+      {
+        "line": 119,
+        "text": "russian"
+      },
+      {
+        "line": 124,
+        "text": "--product"
+      },
+      {
+        "line": 131,
+        "text": "--categories"
+      },
+      {
+        "line": 134,
+        "text": "--search"
+      },
+      {
+        "line": 138,
+        "text": "--insets"
+      },
+      {
+        "line": 145,
+        "text": "--demo-data"
+      },
+      {
+        "line": 146,
+        "text": "1p"
+      },
+      {
+        "line": 146,
+        "text": "2p"
+      },
+      {
+        "line": 158,
+        "text": "ORD-DEMO-101"
+      },
+      {
+        "line": 166,
+        "text": "New Delhi, India"
+      },
+      {
+        "line": 175,
+        "text": "Purchase: 2 items"
+      },
+      {
+        "line": 176,
+        "text": "QWIK-STORE"
+      },
+      {
+        "line": 183,
+        "text": "Qwik Received"
+      },
+      {
+        "line": 184,
+        "text": "@moisty"
+      },
+      {
+        "line": 197,
+        "text": "Quake (Pure Rust)"
+      },
+      {
+        "line": 202,
+        "text": "Quake"
+      }
+    ],
+    "src/nutrition.rs": [
+      {
+        "line": 33,
+        "text": "wagyu"
+      },
+      {
+        "line": 33,
+        "text": "kobe"
+      },
+      {
+        "line": 33,
+        "text": "beef"
+      },
+      {
+        "line": 33,
+        "text": "steak"
+      },
+      {
+        "line": 33,
+        "text": "ribeye"
+      },
+      {
+        "line": 33,
+        "text": "brisket"
+      },
+      {
+        "line": 33,
+        "text": "foie"
+      },
+      {
+        "line": 33,
+        "text": "duck"
+      },
+      {
+        "line": 33,
+        "text": "lamb"
+      },
+      {
+        "line": 33,
+        "text": "pork"
+      },
+      {
+        "line": 33,
+        "text": "veal"
+      },
+      {
+        "line": 33,
+        "text": "poultry"
+      },
+      {
+        "line": 33,
+        "text": "chicken"
+      },
+      {
+        "line": 37,
+        "text": "Heme Iron"
+      },
+      {
+        "line": 37,
+        "text": "2.6 mg/100g"
+      },
+      {
+        "line": 37,
+        "text": "Oxygen-Carrying Mineral"
+      },
+      {
+        "line": 38,
+        "text": "Creatine"
+      },
+      {
+        "line": 38,
+        "text": "390 mg/100g"
+      },
+      {
+        "line": 38,
+        "text": "Natural Muscle Energy"
+      },
+      {
+        "line": 39,
+        "text": "Carnosine"
+      },
+      {
+        "line": 39,
+        "text": "310 mg/100g"
+      },
+      {
+        "line": 39,
+        "text": "Cellular Antioxidant"
+      },
+      {
+        "line": 42,
+        "text": "Pasture-Raised Verified"
+      },
+      {
+        "line": 42,
+        "text": "Global Livestock Council"
+      },
+      {
+        "line": 42,
+        "text": "2027-03-31"
+      },
+      {
+        "line": 43,
+        "text": "Cold-Chain HACCP"
+      },
+      {
+        "line": 43,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 43,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 44,
+        "text": "Origin Traceable"
+      },
+      {
+        "line": 44,
+        "text": "Estate Reserve Registry"
+      },
+      {
+        "line": 44,
+        "text": "2027-06-30"
+      },
+      {
+        "line": 47,
+        "text": "caviar"
+      },
+      {
+        "line": 47,
+        "text": "roe"
+      },
+      {
+        "line": 47,
+        "text": "salmon"
+      },
+      {
+        "line": 47,
+        "text": "trout"
+      },
+      {
+        "line": 47,
+        "text": "tuna"
+      },
+      {
+        "line": 47,
+        "text": "mackerel"
+      },
+      {
+        "line": 47,
+        "text": "sardine"
+      },
+      {
+        "line": 47,
+        "text": "sea cucumber"
+      },
+      {
+        "line": 51,
+        "text": "Omega-3 EPA/DHA"
+      },
+      {
+        "line": 51,
+        "text": "2.1 g/100g"
+      },
+      {
+        "line": 51,
+        "text": "Heart & Brain Fatty Acids"
+      },
+      {
+        "line": 52,
+        "text": "Astaxanthin"
+      },
+      {
+        "line": 52,
+        "text": "3.4 mg/100g"
+      },
+      {
+        "line": 52,
+        "text": "Marine Carotenoid"
+      },
+      {
+        "line": 53,
+        "text": "Selenium"
+      },
+      {
+        "line": 53,
+        "text": "36 mcg/100g"
+      },
+      {
+        "line": 53,
+        "text": "Trace Antioxidant Mineral"
+      },
+      {
+        "line": 56,
+        "text": "MSC Sustainable Catch"
+      },
+      {
+        "line": 56,
+        "text": "Marine Stewardship Council"
+      },
+      {
+        "line": 56,
+        "text": "2027-05-31"
+      },
+      {
+        "line": 57,
+        "text": "Cold-Chain HACCP"
+      },
+      {
+        "line": 57,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 57,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 58,
+        "text": "Wild-Origin Verified"
+      },
+      {
+        "line": 58,
+        "text": "Nordic Fishery Registry"
+      },
+      {
+        "line": 58,
+        "text": "2027-02-28"
+      },
+      {
+        "line": 61,
+        "text": "lobster"
+      },
+      {
+        "line": 61,
+        "text": "shrimp"
+      },
+      {
+        "line": 61,
+        "text": "prawn"
+      },
+      {
+        "line": 61,
+        "text": "crab"
+      },
+      {
+        "line": 61,
+        "text": "scallop"
+      },
+      {
+        "line": 61,
+        "text": "oyster"
+      },
+      {
+        "line": 61,
+        "text": "clam"
+      },
+      {
+        "line": 61,
+        "text": "mussel"
+      },
+      {
+        "line": 65,
+        "text": "Marine Zinc"
+      },
+      {
+        "line": 65,
+        "text": "2.9 mg/100g"
+      },
+      {
+        "line": 65,
+        "text": "Immune Support Mineral"
+      },
+      {
+        "line": 66,
+        "text": "Omega-3 EPA/DHA"
+      },
+      {
+        "line": 66,
+        "text": "0.5 g/100g"
+      },
+      {
+        "line": 66,
+        "text": "Essential Fatty Acids"
+      },
+      {
+        "line": 67,
+        "text": "Vitamin B12"
+      },
+      {
+        "line": 67,
+        "text": "1.6 mcg/100g"
+      },
+      {
+        "line": 67,
+        "text": "Metabolic Cofactor"
+      },
+      {
+        "line": 70,
+        "text": "MSC Sustainable Catch"
+      },
+      {
+        "line": 70,
+        "text": "Marine Stewardship Council"
+      },
+      {
+        "line": 70,
+        "text": "2027-05-31"
+      },
+      {
+        "line": 71,
+        "text": "Flash-Chilled Grade A"
+      },
+      {
+        "line": 71,
+        "text": "Ocean Fresh Alliance"
+      },
+      {
+        "line": 71,
+        "text": "2026-11-30"
+      },
+      {
+        "line": 72,
+        "text": "ISO 22000"
+      },
+      {
+        "line": 72,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 72,
+        "text": "2027-04-30"
+      },
+      {
+        "line": 75,
+        "text": "cheese"
+      },
+      {
+        "line": 75,
+        "text": "brie"
+      },
+      {
+        "line": 75,
+        "text": "cheddar"
+      },
+      {
+        "line": 75,
+        "text": "parmesan"
+      },
+      {
+        "line": 75,
+        "text": "parmigiano"
+      },
+      {
+        "line": 75,
+        "text": "gouda"
+      },
+      {
+        "line": 75,
+        "text": "gruyere"
+      },
+      {
+        "line": 75,
+        "text": "feta"
+      },
+      {
+        "line": 75,
+        "text": "mozzarella"
+      },
+      {
+        "line": 75,
+        "text": "burrata"
+      },
+      {
+        "line": 75,
+        "text": "camembert"
+      },
+      {
+        "line": 75,
+        "text": "roquefort"
+      },
+      {
+        "line": 75,
+        "text": "manchego"
+      },
+      {
+        "line": 75,
+        "text": "pecorino"
+      },
+      {
+        "line": 79,
+        "text": "Bioavailable Calcium"
+      },
+      {
+        "line": 79,
+        "text": "720 mg/100g"
+      },
+      {
+        "line": 79,
+        "text": "Bone Matrix Mineral"
+      },
+      {
+        "line": 80,
+        "text": "CLA Fatty Acids"
+      },
+      {
+        "line": 80,
+        "text": "0.9 g/100g"
+      },
+      {
+        "line": 80,
+        "text": "Grass-Fed Lipid Profile"
+      },
+      {
+        "line": 81,
+        "text": "Casein Peptides"
+      },
+      {
+        "line": 81,
+        "text": "16 g/100g"
+      },
+      {
+        "line": 81,
+        "text": "Slow-Release Protein"
+      },
+      {
+        "line": 84,
+        "text": "PDO Heritage Origin"
+      },
+      {
+        "line": 84,
+        "text": "European Artisan Guild"
+      },
+      {
+        "line": 84,
+        "text": "2027-06-30"
+      },
+      {
+        "line": 85,
+        "text": "Grass-Fed Pasture Milk"
+      },
+      {
+        "line": 85,
+        "text": "Global Dairy Alliance"
+      },
+      {
+        "line": 85,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 86,
+        "text": "HACCP Aged Cellar"
+      },
+      {
+        "line": 86,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 86,
+        "text": "2027-01-31"
+      },
+      {
+        "line": 89,
+        "text": "milk"
+      },
+      {
+        "line": 89,
+        "text": "yogurt"
+      },
+      {
+        "line": 89,
+        "text": "kefir"
+      },
+      {
+        "line": 89,
+        "text": "butter"
+      },
+      {
+        "line": 89,
+        "text": "cream"
+      },
+      {
+        "line": 89,
+        "text": "curd"
+      },
+      {
+        "line": 89,
+        "text": "lassi"
+      },
+      {
+        "line": 89,
+        "text": "paneer"
+      },
+      {
+        "line": 89,
+        "text": "ricotta"
+      },
+      {
+        "line": 89,
+        "text": "skyr"
+      },
+      {
+        "line": 89,
+        "text": "whey"
+      },
+      {
+        "line": 93,
+        "text": "Calcium"
+      },
+      {
+        "line": 93,
+        "text": "280 mg/100g"
+      },
+      {
+        "line": 93,
+        "text": "Essential Mineral"
+      },
+      {
+        "line": 94,
+        "text": "Live Cultures"
+      },
+      {
+        "line": 94,
+        "text": "10^8 CFU/g"
+      },
+      {
+        "line": 94,
+        "text": "Natural Fermentation"
+      },
+      {
+        "line": 95,
+        "text": "Riboflavin B2"
+      },
+      {
+        "line": 95,
+        "text": "0.28 mg/100g"
+      },
+      {
+        "line": 95,
+        "text": "Cellular Energy Vitamin"
+      },
+      {
+        "line": 98,
+        "text": "Pasture-Fed A2 Herd"
+      },
+      {
+        "line": 98,
+        "text": "Global Dairy Alliance"
+      },
+      {
+        "line": 98,
+        "text": "2027-03-31"
+      },
+      {
+        "line": 99,
+        "text": "Antibiotic-Free Tested"
+      },
+      {
+        "line": 99,
+        "text": "Pure Farm Council"
+      },
+      {
+        "line": 99,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 100,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 100,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 100,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 103,
+        "text": "olive oil"
+      },
+      {
+        "line": 103,
+        "text": "extra virgin"
+      },
+      {
+        "line": 103,
+        "text": "oil"
+      },
+      {
+        "line": 103,
+        "text": "ghee"
+      },
+      {
+        "line": 103,
+        "text": "tallow"
+      },
+      {
+        "line": 107,
+        "text": "Oleic Acid (MUFA)"
+      },
+      {
+        "line": 107,
+        "text": "72 g/100g"
+      },
+      {
+        "line": 107,
+        "text": "Monounsaturated Lipid"
+      },
+      {
+        "line": 108,
+        "text": "Hydroxytyrosol"
+      },
+      {
+        "line": 108,
+        "text": "18 mg/100g"
+      },
+      {
+        "line": 108,
+        "text": "Polyphenol Antioxidant"
+      },
+      {
+        "line": 109,
+        "text": "Alpha-Tocopherol"
+      },
+      {
+        "line": 109,
+        "text": "14 mg/100g"
+      },
+      {
+        "line": 109,
+        "text": "Natural Vitamin E"
+      },
+      {
+        "line": 112,
+        "text": "First Cold-Pressed"
+      },
+      {
+        "line": 112,
+        "text": "Mediterranean Olive Council"
+      },
+      {
+        "line": 112,
+        "text": "2027-08-31"
+      },
+      {
+        "line": 113,
+        "text": "Single-Estate Harvest"
+      },
+      {
+        "line": 113,
+        "text": "PDO Origin Registry"
+      },
+      {
+        "line": 113,
+        "text": "2027-02-28"
+      },
+      {
+        "line": 114,
+        "text": "ISO 22000 Pure"
+      },
+      {
+        "line": 114,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 114,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 117,
+        "text": "honey"
+      },
+      {
+        "line": 117,
+        "text": "manuka"
+      },
+      {
+        "line": 117,
+        "text": "nectar"
+      },
+      {
+        "line": 117,
+        "text": "bird's nest"
+      },
+      {
+        "line": 117,
+        "text": "syrup"
+      },
+      {
+        "line": 121,
+        "text": "Methylglyoxal (MGO)"
+      },
+      {
+        "line": 121,
+        "text": "260 mg/kg"
+      },
+      {
+        "line": 121,
+        "text": "Natural Bioactive Compound"
+      },
+      {
+        "line": 122,
+        "text": "Invertase Enzymes"
+      },
+      {
+        "line": 122,
+        "text": "85 units/g"
+      },
+      {
+        "line": 122,
+        "text": "Raw Unheated Activity"
+      },
+      {
+        "line": 123,
+        "text": "Floral Polyphenols"
+      },
+      {
+        "line": 123,
+        "text": "42 mg/100g"
+      },
+      {
+        "line": 123,
+        "text": "Wild Blossom Antioxidants"
+      },
+      {
+        "line": 126,
+        "text": "Raw Unfiltered Verified"
+      },
+      {
+        "line": 126,
+        "text": "Global Apiary Alliance"
+      },
+      {
+        "line": 126,
+        "text": "2027-04-30"
+      },
+      {
+        "line": 127,
+        "text": "Pollen Purity Tested"
+      },
+      {
+        "line": 127,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 127,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 128,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 128,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 128,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 131,
+        "text": "matcha"
+      },
+      {
+        "line": 135,
+        "text": "L-Theanine"
+      },
+      {
+        "line": 135,
+        "text": "24 mg/g"
+      },
+      {
+        "line": 135,
+        "text": "Calm Focus Amino Acid"
+      },
+      {
+        "line": 136,
+        "text": "EGCG Catechins"
+      },
+      {
+        "line": 136,
+        "text": "110 mg/g"
+      },
+      {
+        "line": 136,
+        "text": "Green Leaf Polyphenol"
+      },
+      {
+        "line": 137,
+        "text": "Chlorophyll"
+      },
+      {
+        "line": 137,
+        "text": "14 mg/g"
+      },
+      {
+        "line": 137,
+        "text": "Shade-Grown Leaf Pigment"
+      },
+      {
+        "line": 140,
+        "text": "Ceremonial Grade"
+      },
+      {
+        "line": 140,
+        "text": "Uji Tea Guild"
+      },
+      {
+        "line": 140,
+        "text": "2027-05-31"
+      },
+      {
+        "line": 141,
+        "text": "JAS Organic Certified"
+      },
+      {
+        "line": 141,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 141,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 142,
+        "text": "Heavy-Metal Screened"
+      },
+      {
+        "line": 142,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 142,
+        "text": "2027-01-31"
+      },
+      {
+        "line": 145,
+        "text": "tea"
+      },
+      {
+        "line": 145,
+        "text": "oolong"
+      },
+      {
+        "line": 145,
+        "text": "sencha"
+      },
+      {
+        "line": 145,
+        "text": "earl grey"
+      },
+      {
+        "line": 145,
+        "text": "darjeeling"
+      },
+      {
+        "line": 145,
+        "text": "assam"
+      },
+      {
+        "line": 145,
+        "text": "chamomile"
+      },
+      {
+        "line": 145,
+        "text": "pu-erh"
+      },
+      {
+        "line": 145,
+        "text": "jasmine"
+      },
+      {
+        "line": 145,
+        "text": "chai"
+      },
+      {
+        "line": 145,
+        "text": "gyokuro"
+      },
+      {
+        "line": 145,
+        "text": "white tea"
+      },
+      {
+        "line": 149,
+        "text": "L-Theanine"
+      },
+      {
+        "line": 149,
+        "text": "12 mg/g"
+      },
+      {
+        "line": 149,
+        "text": "Soothing Amino Acid"
+      },
+      {
+        "line": 150,
+        "text": "Tea Polyphenols"
+      },
+      {
+        "line": 150,
+        "text": "165 mg/g"
+      },
+      {
+        "line": 150,
+        "text": "Whole-Leaf Antioxidants"
+      },
+      {
+        "line": 151,
+        "text": "Theaflavins"
+      },
+      {
+        "line": 151,
+        "text": "18 mg/g"
+      },
+      {
+        "line": 151,
+        "text": "Aromatic Brew Compound"
+      },
+      {
+        "line": 154,
+        "text": "Single-Estate Loose Leaf"
+      },
+      {
+        "line": 154,
+        "text": "Heritage Tea Council"
+      },
+      {
+        "line": 154,
+        "text": "2027-06-30"
+      },
+      {
+        "line": 155,
+        "text": "Organic Cultivation"
+      },
+      {
+        "line": 155,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 155,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 156,
+        "text": "Fair Trade Harvest"
+      },
+      {
+        "line": 156,
+        "text": "Ethical Growers Board"
+      },
+      {
+        "line": 156,
+        "text": "2027-03-31"
+      },
+      {
+        "line": 159,
+        "text": "coffee"
+      },
+      {
+        "line": 159,
+        "text": "espresso"
+      },
+      {
+        "line": 159,
+        "text": "arabica"
+      },
+      {
+        "line": 159,
+        "text": "roast"
+      },
+      {
+        "line": 159,
+        "text": "aa selection"
+      },
+      {
+        "line": 159,
+        "text": "caffeine"
+      },
+      {
+        "line": 159,
+        "text": "bourbon"
+      },
+      {
+        "line": 159,
+        "text": "geisha"
+      },
+      {
+        "line": 159,
+        "text": "typica"
+      },
+      {
+        "line": 159,
+        "text": "single-origin"
+      },
+      {
+        "line": 163,
+        "text": "Chlorogenic Acids"
+      },
+      {
+        "line": 163,
+        "text": "45 mg/g"
+      },
+      {
+        "line": 163,
+        "text": "Roast Antioxidant Complex"
+      },
+      {
+        "line": 164,
+        "text": "Trigonelline"
+      },
+      {
+        "line": 164,
+        "text": "9 mg/g"
+      },
+      {
+        "line": 164,
+        "text": "Aroma Precursor Alkaloid"
+      },
+      {
+        "line": 165,
+        "text": "Natural Caffeine"
+      },
+      {
+        "line": 165,
+        "text": "13 mg/g"
+      },
+      {
+        "line": 165,
+        "text": "Clean Energy Compound"
+      },
+      {
+        "line": 168,
+        "text": "Specialty Grade 86+"
+      },
+      {
+        "line": 168,
+        "text": "Specialty Coffee Guild"
+      },
+      {
+        "line": 168,
+        "text": "2027-04-30"
+      },
+      {
+        "line": 169,
+        "text": "Direct-Trade Estate"
+      },
+      {
+        "line": 169,
+        "text": "Ethical Growers Board"
+      },
+      {
+        "line": 169,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 170,
+        "text": "Shade-Grown Organic"
+      },
+      {
+        "line": 170,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 170,
+        "text": "2027-02-28"
+      },
+      {
+        "line": 173,
+        "text": "chocolate"
+      },
+      {
+        "line": 173,
+        "text": "cacao"
+      },
+      {
+        "line": 173,
+        "text": "couverture"
+      },
+      {
+        "line": 173,
+        "text": "cocoa"
+      },
+      {
+        "line": 173,
+        "text": "ganache"
+      },
+      {
+        "line": 173,
+        "text": "praline"
+      },
+      {
+        "line": 173,
+        "text": "cognac"
+      },
+      {
+        "line": 177,
+        "text": "Cacao Flavanols"
+      },
+      {
+        "line": 177,
+        "text": "620 mg/100g"
+      },
+      {
+        "line": 177,
+        "text": "Heart-Healthy Polyphenols"
+      },
+      {
+        "line": 178,
+        "text": "Theobromine"
+      },
+      {
+        "line": 178,
+        "text": "480 mg/100g"
+      },
+      {
+        "line": 178,
+        "text": "Gentle Mood Compound"
+      },
+      {
+        "line": 179,
+        "text": "Magnesium"
+      },
+      {
+        "line": 179,
+        "text": "210 mg/100g"
+      },
+      {
+        "line": 179,
+        "text": "Essential Relaxation Mineral"
+      },
+      {
+        "line": 182,
+        "text": "Single-Origin Cacao"
+      },
+      {
+        "line": 182,
+        "text": "Fine Cacao Institute"
+      },
+      {
+        "line": 182,
+        "text": "2027-05-31"
+      },
+      {
+        "line": 183,
+        "text": "Fair Trade Verified"
+      },
+      {
+        "line": 183,
+        "text": "Ethical Growers Board"
+      },
+      {
+        "line": 183,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 184,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 184,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 184,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 187,
+        "text": "saffron"
+      },
+      {
+        "line": 187,
+        "text": "turmeric"
+      },
+      {
+        "line": 187,
+        "text": "pepper"
+      },
+      {
+        "line": 187,
+        "text": "cardamom"
+      },
+      {
+        "line": 187,
+        "text": "cinnamon"
+      },
+      {
+        "line": 187,
+        "text": "clove"
+      },
+      {
+        "line": 187,
+        "text": "cumin"
+      },
+      {
+        "line": 187,
+        "text": "paprika"
+      },
+      {
+        "line": 187,
+        "text": "vanilla"
+      },
+      {
+        "line": 187,
+        "text": "nutmeg"
+      },
+      {
+        "line": 187,
+        "text": "star anise"
+      },
+      {
+        "line": 187,
+        "text": "sumac"
+      },
+      {
+        "line": 187,
+        "text": "spice"
+      },
+      {
+        "line": 187,
+        "text": "masala"
+      },
+      {
+        "line": 187,
+        "text": "fennel"
+      },
+      {
+        "line": 187,
+        "text": "coriander"
+      },
+      {
+        "line": 191,
+        "text": "Volatile Essential Oils"
+      },
+      {
+        "line": 191,
+        "text": "3.8% w/w"
+      },
+      {
+        "line": 191,
+        "text": "Concentrated Aroma Terpenes"
+      },
+      {
+        "line": 192,
+        "text": "Botanical Polyphenols"
+      },
+      {
+        "line": 192,
+        "text": "290 mg/100g"
+      },
+      {
+        "line": 192,
+        "text": "Natural Antioxidant Load"
+      },
+      {
+        "line": 193,
+        "text": "Piperine / Crocin"
+      },
+      {
+        "line": 193,
+        "text": "1.4% w/w"
+      },
+      {
+        "line": 193,
+        "text": "Signature Bioactive Ester"
+      },
+      {
+        "line": 196,
+        "text": "ISO Grade-1 Purity"
+      },
+      {
+        "line": 196,
+        "text": "Spice Quality Authority"
+      },
+      {
+        "line": 196,
+        "text": "2027-06-30"
+      },
+      {
+        "line": 197,
+        "text": "Single-Region Harvest"
+      },
+      {
+        "line": 197,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 197,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 198,
+        "text": "Non-Irradiated Whole"
+      },
+      {
+        "line": 198,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 198,
+        "text": "2027-01-31"
+      },
+      {
+        "line": 201,
+        "text": "almond"
+      },
+      {
+        "line": 201,
+        "text": "walnut"
+      },
+      {
+        "line": 201,
+        "text": "cashew"
+      },
+      {
+        "line": 201,
+        "text": "pistachio"
+      },
+      {
+        "line": 201,
+        "text": "macadamia"
+      },
+      {
+        "line": 201,
+        "text": "hazelnut"
+      },
+      {
+        "line": 201,
+        "text": "pecan"
+      },
+      {
+        "line": 201,
+        "text": "pine nut"
+      },
+      {
+        "line": 201,
+        "text": "nut"
+      },
+      {
+        "line": 205,
+        "text": "Vitamin E Tocopherols"
+      },
+      {
+        "line": 205,
+        "text": "18 mg/100g"
+      },
+      {
+        "line": 205,
+        "text": "Lipid Antioxidant"
+      },
+      {
+        "line": 206,
+        "text": "Magnesium"
+      },
+      {
+        "line": 206,
+        "text": "225 mg/100g"
+      },
+      {
+        "line": 206,
+        "text": "Cellular Cofactor"
+      },
+      {
+        "line": 207,
+        "text": "Plant Sterols"
+      },
+      {
+        "line": 207,
+        "text": "145 mg/100g"
+      },
+      {
+        "line": 207,
+        "text": "Heart-Support Compound"
+      },
+      {
+        "line": 210,
+        "text": "Raw Orchard Grade"
+      },
+      {
+        "line": 210,
+        "text": "Global Nut Council"
+      },
+      {
+        "line": 210,
+        "text": "2027-04-30"
+      },
+      {
+        "line": 211,
+        "text": "Aflatoxin-Free Tested"
+      },
+      {
+        "line": 211,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 211,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 212,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 212,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 212,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 215,
+        "text": "sourdough"
+      },
+      {
+        "line": 215,
+        "text": "baguette"
+      },
+      {
+        "line": 215,
+        "text": "brioche"
+      },
+      {
+        "line": 215,
+        "text": "focaccia"
+      },
+      {
+        "line": 215,
+        "text": "ciabatta"
+      },
+      {
+        "line": 215,
+        "text": "bread"
+      },
+      {
+        "line": 215,
+        "text": "rye"
+      },
+      {
+        "line": 215,
+        "text": "loaf"
+      },
+      {
+        "line": 215,
+        "text": "boule"
+      },
+      {
+        "line": 215,
+        "text": "batard"
+      },
+      {
+        "line": 215,
+        "text": "croissant"
+      },
+      {
+        "line": 215,
+        "text": "bun"
+      },
+      {
+        "line": 219,
+        "text": "Organic Lactic Acids"
+      },
+      {
+        "line": 219,
+        "text": "0.45% w/w"
+      },
+      {
+        "line": 219,
+        "text": "Long-Ferment Digestibility"
+      },
+      {
+        "line": 220,
+        "text": "Whole-Grain Thiamine"
+      },
+      {
+        "line": 220,
+        "text": "0.32 mg/100g"
+      },
+      {
+        "line": 220,
+        "text": "Vitamin B1 Nutrient"
+      },
+      {
+        "line": 221,
+        "text": "Resistant Starch"
+      },
+      {
+        "line": 221,
+        "text": "2.6 g/100g"
+      },
+      {
+        "line": 221,
+        "text": "Prebiotic Fiber Fraction"
+      },
+      {
+        "line": 224,
+        "text": "Wild-Starter Fermented"
+      },
+      {
+        "line": 224,
+        "text": "Artisan Bakers Guild"
+      },
+      {
+        "line": 224,
+        "text": "2027-02-28"
+      },
+      {
+        "line": 225,
+        "text": "Unbleached Stone-Mill"
+      },
+      {
+        "line": 225,
+        "text": "Heritage Grain Board"
+      },
+      {
+        "line": 225,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 226,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 226,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 226,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 229,
+        "text": "spaghetti"
+      },
+      {
+        "line": 229,
+        "text": "penne"
+      },
+      {
+        "line": 229,
+        "text": "rigatoni"
+      },
+      {
+        "line": 229,
+        "text": "tagliatelle"
+      },
+      {
+        "line": 229,
+        "text": "fusilli"
+      },
+      {
+        "line": 229,
+        "text": "farfalle"
+      },
+      {
+        "line": 229,
+        "text": "fettuccine"
+      },
+      {
+        "line": 229,
+        "text": "orzo"
+      },
+      {
+        "line": 229,
+        "text": "gnocchi"
+      },
+      {
+        "line": 229,
+        "text": "linguine"
+      },
+      {
+        "line": 229,
+        "text": "pasta"
+      },
+      {
+        "line": 229,
+        "text": "macaroni"
+      },
+      {
+        "line": 233,
+        "text": "Durum Gliadin Matrix"
+      },
+      {
+        "line": 233,
+        "text": "12.4 g/100g"
+      },
+      {
+        "line": 233,
+        "text": "Al Dente Texture Protein"
+      },
+      {
+        "line": 234,
+        "text": "Folate (Vitamin B9)"
+      },
+      {
+        "line": 234,
+        "text": "42 mcg/100g"
+      },
+      {
+        "line": 234,
+        "text": "Natural Grain Vitamin"
+      },
+      {
+        "line": 235,
+        "text": "Trace Selenium"
+      },
+      {
+        "line": 235,
+        "text": "48 mcg/100g"
+      },
+      {
+        "line": 235,
+        "text": "Antioxidant Mineral"
+      },
+      {
+        "line": 238,
+        "text": "Bronze-Die Extruded"
+      },
+      {
+        "line": 238,
+        "text": "Italian Pasta Guild"
+      },
+      {
+        "line": 238,
+        "text": "2027-06-30"
+      },
+      {
+        "line": 239,
+        "text": "Slow Air-Dried 36h"
+      },
+      {
+        "line": 239,
+        "text": "Heritage Grain Board"
+      },
+      {
+        "line": 239,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 240,
+        "text": "Non-GMO Semolina"
+      },
+      {
+        "line": 240,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 240,
+        "text": "2027-03-31"
+      },
+      {
+        "line": 243,
+        "text": "cookie"
+      },
+      {
+        "line": 243,
+        "text": "biscuit"
+      },
+      {
+        "line": 243,
+        "text": "shortbread"
+      },
+      {
+        "line": 243,
+        "text": "snap"
+      },
+      {
+        "line": 243,
+        "text": "macaron"
+      },
+      {
+        "line": 243,
+        "text": "wafer"
+      },
+      {
+        "line": 243,
+        "text": "brownie"
+      },
+      {
+        "line": 243,
+        "text": "sable"
+      },
+      {
+        "line": 243,
+        "text": "madeleine"
+      },
+      {
+        "line": 247,
+        "text": "Cultured Butterfat"
+      },
+      {
+        "line": 247,
+        "text": "14 g/100g"
+      },
+      {
+        "line": 247,
+        "text": "Natural Rich Flavor"
+      },
+      {
+        "line": 248,
+        "text": "Vanilla Vanillin"
+      },
+      {
+        "line": 248,
+        "text": "12 mg/100g"
+      },
+      {
+        "line": 248,
+        "text": "Real Bean Aromatic"
+      },
+      {
+        "line": 249,
+        "text": "Whole-Grain Minerals"
+      },
+      {
+        "line": 249,
+        "text": "1.1 g/100g"
+      },
+      {
+        "line": 249,
+        "text": "Trace Iron & Potassium"
+      },
+      {
+        "line": 252,
+        "text": "Small-Batch Baked"
+      },
+      {
+        "line": 252,
+        "text": "Artisan Confectionery Guild"
+      },
+      {
+        "line": 252,
+        "text": "2027-02-28"
+      },
+      {
+        "line": 253,
+        "text": "No Artificial Flavors"
+      },
+      {
+        "line": 253,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 253,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 254,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 254,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 254,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 257,
+        "text": "chip"
+      },
+      {
+        "line": 257,
+        "text": "puff"
+      },
+      {
+        "line": 257,
+        "text": "popcorn"
+      },
+      {
+        "line": 257,
+        "text": "crisp"
+      },
+      {
+        "line": 257,
+        "text": "seaweed"
+      },
+      {
+        "line": 257,
+        "text": "cracker"
+      },
+      {
+        "line": 257,
+        "text": "pretzel"
+      },
+      {
+        "line": 257,
+        "text": "nacho"
+      },
+      {
+        "line": 257,
+        "text": "snack"
+      },
+      {
+        "line": 261,
+        "text": "Sea-Salt Electrolytes"
+      },
+      {
+        "line": 261,
+        "text": "410 mg/100g"
+      },
+      {
+        "line": 261,
+        "text": "Balanced Trace Minerals"
+      },
+      {
+        "line": 262,
+        "text": "Resistant Starch"
+      },
+      {
+        "line": 262,
+        "text": "3.8 g/100g"
+      },
+      {
+        "line": 262,
+        "text": "Slow-Release Crisp Base"
+      },
+      {
+        "line": 263,
+        "text": "Natural Iodine/Fiber"
+      },
+      {
+        "line": 263,
+        "text": "42 mcg/100g"
+      },
+      {
+        "line": 263,
+        "text": "Clean Savory Micronutrients"
+      },
+      {
+        "line": 266,
+        "text": "Kettle-Crafted Small Lot"
+      },
+      {
+        "line": 266,
+        "text": "Clean Snack Alliance"
+      },
+      {
+        "line": 266,
+        "text": "2027-01-31"
+      },
+      {
+        "line": 267,
+        "text": "Zero Trans Fat"
+      },
+      {
+        "line": 267,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 267,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 268,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 268,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 268,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 271,
+        "text": "oats"
+      },
+      {
+        "line": 271,
+        "text": "granola"
+      },
+      {
+        "line": 271,
+        "text": "muesli"
+      },
+      {
+        "line": 271,
+        "text": "crunch"
+      },
+      {
+        "line": 271,
+        "text": "bran"
+      },
+      {
+        "line": 271,
+        "text": "flake"
+      },
+      {
+        "line": 275,
+        "text": "Beta-Glucan Fiber"
+      },
+      {
+        "line": 275,
+        "text": "4.2 g/100g"
+      },
+      {
+        "line": 275,
+        "text": "Heart-Healthy Soluble Fiber"
+      },
+      {
+        "line": 276,
+        "text": "Avenanthramides"
+      },
+      {
+        "line": 276,
+        "text": "26 mg/100g"
+      },
+      {
+        "line": 276,
+        "text": "Oat-Specific Antioxidants"
+      },
+      {
+        "line": 277,
+        "text": "Manganese"
+      },
+      {
+        "line": 277,
+        "text": "3.6 mg/100g"
+      },
+      {
+        "line": 277,
+        "text": "Energy Metabolism Mineral"
+      },
+      {
+        "line": 280,
+        "text": "Whole-Grain Certified"
+      },
+      {
+        "line": 280,
+        "text": "Heritage Grain Board"
+      },
+      {
+        "line": 280,
+        "text": "2027-05-31"
+      },
+      {
+        "line": 281,
+        "text": "Glyphosate-Free Tested"
+      },
+      {
+        "line": 281,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 281,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 282,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 282,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 282,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 285,
+        "text": "rice"
+      },
+      {
+        "line": 285,
+        "text": "quinoa"
+      },
+      {
+        "line": 285,
+        "text": "dal"
+      },
+      {
+        "line": 285,
+        "text": "lentil"
+      },
+      {
+        "line": 285,
+        "text": "millet"
+      },
+      {
+        "line": 285,
+        "text": "barley"
+      },
+      {
+        "line": 285,
+        "text": "farro"
+      },
+      {
+        "line": 285,
+        "text": "buckwheat"
+      },
+      {
+        "line": 285,
+        "text": "chickpea"
+      },
+      {
+        "line": 285,
+        "text": "bean"
+      },
+      {
+        "line": 285,
+        "text": "rajma"
+      },
+      {
+        "line": 285,
+        "text": "moong"
+      },
+      {
+        "line": 285,
+        "text": "chana"
+      },
+      {
+        "line": 285,
+        "text": "grain"
+      },
+      {
+        "line": 289,
+        "text": "Complex Polysaccharides"
+      },
+      {
+        "line": 289,
+        "text": "24 g/100g"
+      },
+      {
+        "line": 289,
+        "text": "Sustained Energy Fuel"
+      },
+      {
+        "line": 290,
+        "text": "Essential Amino Acids"
+      },
+      {
+        "line": 290,
+        "text": "5.8 g/100g"
+      },
+      {
+        "line": 290,
+        "text": "Complete Plant Protein"
+      },
+      {
+        "line": 291,
+        "text": "Plant Iron & Folate"
+      },
+      {
+        "line": 291,
+        "text": "2.1 mg/100g"
+      },
+      {
+        "line": 291,
+        "text": "Blood & Energy Support"
+      },
+      {
+        "line": 294,
+        "text": "Organic Heritage Seed"
+      },
+      {
+        "line": 294,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 294,
+        "text": "2027-04-30"
+      },
+      {
+        "line": 295,
+        "text": "Unpolished Whole Bran"
+      },
+      {
+        "line": 295,
+        "text": "Heritage Grain Board"
+      },
+      {
+        "line": 295,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 296,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 296,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 296,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 299,
+        "text": "jam"
+      },
+      {
+        "line": 299,
+        "text": "spread"
+      },
+      {
+        "line": 299,
+        "text": "marmalade"
+      },
+      {
+        "line": 299,
+        "text": "compote"
+      },
+      {
+        "line": 299,
+        "text": "conserve"
+      },
+      {
+        "line": 299,
+        "text": "preserve"
+      },
+      {
+        "line": 299,
+        "text": "jelly"
+      },
+      {
+        "line": 299,
+        "text": "chutney"
+      },
+      {
+        "line": 303,
+        "text": "Fruit Pectin"
+      },
+      {
+        "line": 303,
+        "text": "1.4 g/100g"
+      },
+      {
+        "line": 303,
+        "text": "Natural Gel Fiber"
+      },
+      {
+        "line": 304,
+        "text": "Fruit Anthocyanins"
+      },
+      {
+        "line": 304,
+        "text": "38 mg/100g"
+      },
+      {
+        "line": 304,
+        "text": "Rich Jewel Antioxidants"
+      },
+      {
+        "line": 305,
+        "text": "Organic Fruit Acids"
+      },
+      {
+        "line": 305,
+        "text": "0.8% w/w"
+      },
+      {
+        "line": 305,
+        "text": "Balanced Tart Brightness"
+      },
+      {
+        "line": 308,
+        "text": "70% Whole Fruit Verified"
+      },
+      {
+        "line": 308,
+        "text": "Artisan Preserves Guild"
+      },
+      {
+        "line": 308,
+        "text": "2027-03-31"
+      },
+      {
+        "line": 309,
+        "text": "Zero Corn Syrup"
+      },
+      {
+        "line": 309,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 309,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 310,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 310,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 310,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 313,
+        "text": "juice"
+      },
+      {
+        "line": 313,
+        "text": "elixir"
+      },
+      {
+        "line": 313,
+        "text": "press"
+      },
+      {
+        "line": 313,
+        "text": "smoothie"
+      },
+      {
+        "line": 313,
+        "text": "cider"
+      },
+      {
+        "line": 313,
+        "text": "kombucha"
+      },
+      {
+        "line": 313,
+        "text": "tonic"
+      },
+      {
+        "line": 313,
+        "text": "drink"
+      },
+      {
+        "line": 313,
+        "text": "soda"
+      },
+      {
+        "line": 313,
+        "text": "sparkling"
+      },
+      {
+        "line": 317,
+        "text": "Vitamin C (Ascorbic)"
+      },
+      {
+        "line": 317,
+        "text": "44 mg/100ml"
+      },
+      {
+        "line": 317,
+        "text": "Immune Antioxidant"
+      },
+      {
+        "line": 318,
+        "text": "Citrus Bioflavonoids"
+      },
+      {
+        "line": 318,
+        "text": "28 mg/100ml"
+      },
+      {
+        "line": 318,
+        "text": "Cold-Press Phytonutrients"
+      },
+      {
+        "line": 319,
+        "text": "Potassium Electrolytes"
+      },
+      {
+        "line": 319,
+        "text": "185 mg/100ml"
+      },
+      {
+        "line": 319,
+        "text": "Natural Hydration Mineral"
+      },
+      {
+        "line": 322,
+        "text": "Hydraulic Cold-Pressed"
+      },
+      {
+        "line": 322,
+        "text": "Fresh Beverage Council"
+      },
+      {
+        "line": 322,
+        "text": "2027-02-28"
+      },
+      {
+        "line": 323,
+        "text": "Zero Concentrate Added"
+      },
+      {
+        "line": 323,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 323,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 324,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 324,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 324,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 327,
+        "text": "truffle"
+      },
+      {
+        "line": 327,
+        "text": "mushroom"
+      },
+      {
+        "line": 327,
+        "text": "shiitake"
+      },
+      {
+        "line": 327,
+        "text": "porcini"
+      },
+      {
+        "line": 327,
+        "text": "chanterelle"
+      },
+      {
+        "line": 327,
+        "text": "morel"
+      },
+      {
+        "line": 327,
+        "text": "enoki"
+      },
+      {
+        "line": 327,
+        "text": "oyster"
+      },
+      {
+        "line": 327,
+        "text": "fungi"
+      },
+      {
+        "line": 327,
+        "text": "matsutake"
+      },
+      {
+        "line": 331,
+        "text": "Ergothioneine"
+      },
+      {
+        "line": 331,
+        "text": "14 mg/100g"
+      },
+      {
+        "line": 331,
+        "text": "Rare Fungal Antioxidant"
+      },
+      {
+        "line": 332,
+        "text": "Beta-Glucan"
+      },
+      {
+        "line": 332,
+        "text": "2.4 g/100g"
+      },
+      {
+        "line": 332,
+        "text": "Immune Support Fiber"
+      },
+      {
+        "line": 333,
+        "text": "Umami Guanylate"
+      },
+      {
+        "line": 333,
+        "text": "95 mg/100g"
+      },
+      {
+        "line": 333,
+        "text": "Deep Savory Nucleotide"
+      },
+      {
+        "line": 336,
+        "text": "Wild-Foraged Inspected"
+      },
+      {
+        "line": 336,
+        "text": "Mycology Quality Guild"
+      },
+      {
+        "line": 336,
+        "text": "2027-01-31"
+      },
+      {
+        "line": 337,
+        "text": "Cold-Packed Fresh"
+      },
+      {
+        "line": 337,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 337,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 338,
+        "text": "Organic Forest Origin"
+      },
+      {
+        "line": 338,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 338,
+        "text": "2027-04-30"
+      },
+      {
+        "line": 341,
+        "text": "avocado"
+      },
+      {
+        "line": 345,
+        "text": "Oleic Monounsaturates"
+      },
+      {
+        "line": 345,
+        "text": "9.8 g/100g"
+      },
+      {
+        "line": 345,
+        "text": "Heart-Healthy Cream Fat"
+      },
+      {
+        "line": 346,
+        "text": "Potassium"
+      },
+      {
+        "line": 346,
+        "text": "485 mg/100g"
+      },
+      {
+        "line": 346,
+        "text": "Electrolyte Balance"
+      },
+      {
+        "line": 347,
+        "text": "Lutein & Zeaxanthin"
+      },
+      {
+        "line": 347,
+        "text": "270 mcg/100g"
+      },
+      {
+        "line": 347,
+        "text": "Eye Health Carotenoids"
+      },
+      {
+        "line": 350,
+        "text": "Single-Orchard Harvest"
+      },
+      {
+        "line": 350,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 350,
+        "text": "2027-03-31"
+      },
+      {
+        "line": 351,
+        "text": "Ripeness-Checked Lot"
+      },
+      {
+        "line": 351,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 351,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 352,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 352,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 352,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 355,
+        "text": "berry"
+      },
+      {
+        "line": 355,
+        "text": "strawberry"
+      },
+      {
+        "line": 355,
+        "text": "blueberry"
+      },
+      {
+        "line": 355,
+        "text": "raspberry"
+      },
+      {
+        "line": 355,
+        "text": "blackberry"
+      },
+      {
+        "line": 355,
+        "text": "currant"
+      },
+      {
+        "line": 355,
+        "text": "cranberry"
+      },
+      {
+        "line": 355,
+        "text": "cherry"
+      },
+      {
+        "line": 359,
+        "text": "Anthocyanins"
+      },
+      {
+        "line": 359,
+        "text": "160 mg/100g"
+      },
+      {
+        "line": 359,
+        "text": "Deep Berry Polyphenols"
+      },
+      {
+        "line": 360,
+        "text": "Vitamin C"
+      },
+      {
+        "line": 360,
+        "text": "38 mg/100g"
+      },
+      {
+        "line": 360,
+        "text": "Natural Immunity Vitamin"
+      },
+      {
+        "line": 361,
+        "text": "Ellagic Acid"
+      },
+      {
+        "line": 361,
+        "text": "22 mg/100g"
+      },
+      {
+        "line": 361,
+        "text": "Cellular Protection"
+      },
+      {
+        "line": 364,
+        "text": "Dawn-Picked Organic"
+      },
+      {
+        "line": 364,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 364,
+        "text": "2027-03-31"
+      },
+      {
+        "line": 365,
+        "text": "Residue-Free Tested"
+      },
+      {
+        "line": 365,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 365,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 366,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 366,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 366,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 369,
+        "text": "lemon"
+      },
+      {
+        "line": 369,
+        "text": "lime"
+      },
+      {
+        "line": 369,
+        "text": "orange"
+      },
+      {
+        "line": 369,
+        "text": "grapefruit"
+      },
+      {
+        "line": 369,
+        "text": "yuzu"
+      },
+      {
+        "line": 369,
+        "text": "mandarin"
+      },
+      {
+        "line": 369,
+        "text": "clementine"
+      },
+      {
+        "line": 369,
+        "text": "tangerine"
+      },
+      {
+        "line": 369,
+        "text": "pomelo"
+      },
+      {
+        "line": 369,
+        "text": "citrus"
+      },
+      {
+        "line": 373,
+        "text": "Ascorbic Acid (Vit C)"
+      },
+      {
+        "line": 373,
+        "text": "53 mg/100g"
+      },
+      {
+        "line": 373,
+        "text": "Bright Citrus Antioxidant"
+      },
+      {
+        "line": 374,
+        "text": "Hesperidin"
+      },
+      {
+        "line": 374,
+        "text": "42 mg/100g"
+      },
+      {
+        "line": 374,
+        "text": "Vascular Bioflavonoid"
+      },
+      {
+        "line": 375,
+        "text": "Citric Acid"
+      },
+      {
+        "line": 375,
+        "text": "1.1 g/100g"
+      },
+      {
+        "line": 375,
+        "text": "Natural Zesty Brightness"
+      },
+      {
+        "line": 378,
+        "text": "Wax-Free Orchard Peel"
+      },
+      {
+        "line": 378,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 378,
+        "text": "2027-04-30"
+      },
+      {
+        "line": 379,
+        "text": "Peak Brix Tested"
+      },
+      {
+        "line": 379,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 379,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 380,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 380,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 380,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 383,
+        "text": "mango"
+      },
+      {
+        "line": 383,
+        "text": "dragon fruit"
+      },
+      {
+        "line": 383,
+        "text": "mangosteen"
+      },
+      {
+        "line": 383,
+        "text": "papaya"
+      },
+      {
+        "line": 383,
+        "text": "pineapple"
+      },
+      {
+        "line": 383,
+        "text": "lychee"
+      },
+      {
+        "line": 383,
+        "text": "passion"
+      },
+      {
+        "line": 383,
+        "text": "rambutan"
+      },
+      {
+        "line": 383,
+        "text": "guava"
+      },
+      {
+        "line": 383,
+        "text": "kiwi"
+      },
+      {
+        "line": 387,
+        "text": "Beta-Carotene"
+      },
+      {
+        "line": 387,
+        "text": "640 mcg/100g"
+      },
+      {
+        "line": 387,
+        "text": "Tropical Vitamin A Precursor"
+      },
+      {
+        "line": 388,
+        "text": "Vitamin C"
+      },
+      {
+        "line": 388,
+        "text": "42 mg/100g"
+      },
+      {
+        "line": 388,
+        "text": "Fresh Bright Immunity"
+      },
+      {
+        "line": 389,
+        "text": "Digestive Enzymes"
+      },
+      {
+        "line": 389,
+        "text": "32 mg/100g"
+      },
+      {
+        "line": 389,
+        "text": "Natural Fruit Proteases"
+      },
+      {
+        "line": 392,
+        "text": "Tree-Ripened Estate"
+      },
+      {
+        "line": 392,
+        "text": "Tropical Growers Council"
+      },
+      {
+        "line": 392,
+        "text": "2027-05-31"
+      },
+      {
+        "line": 393,
+        "text": "Organic Certification"
+      },
+      {
+        "line": 393,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 393,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 394,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 394,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 394,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 397,
+        "text": "melon"
+      },
+      {
+        "line": 397,
+        "text": "watermelon"
+      },
+      {
+        "line": 397,
+        "text": "cantaloupe"
+      },
+      {
+        "line": 397,
+        "text": "honeydew"
+      },
+      {
+        "line": 401,
+        "text": "Lycopene / Carotene"
+      },
+      {
+        "line": 401,
+        "text": "4.5 mg/100g"
+      },
+      {
+        "line": 401,
+        "text": "Hydrating Antioxidant"
+      },
+      {
+        "line": 402,
+        "text": "L-Citrulline"
+      },
+      {
+        "line": 402,
+        "text": "180 mg/100g"
+      },
+      {
+        "line": 402,
+        "text": "Natural Recovery Amino Acid"
+      },
+      {
+        "line": 403,
+        "text": "Bound Water"
+      },
+      {
+        "line": 403,
+        "text": "91% w/w"
+      },
+      {
+        "line": 403,
+        "text": "Electrolyte Hydration"
+      },
+      {
+        "line": 406,
+        "text": "Field-Ripened Brix 12+"
+      },
+      {
+        "line": 406,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 406,
+        "text": "2027-06-30"
+      },
+      {
+        "line": 407,
+        "text": "Quality Assurance"
+      },
+      {
+        "line": 407,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 407,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 408,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 408,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 408,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 411,
+        "text": "apple"
+      },
+      {
+        "line": 411,
+        "text": "pear"
+      },
+      {
+        "line": 411,
+        "text": "peach"
+      },
+      {
+        "line": 411,
+        "text": "plum"
+      },
+      {
+        "line": 411,
+        "text": "fig"
+      },
+      {
+        "line": 411,
+        "text": "apricot"
+      },
+      {
+        "line": 411,
+        "text": "nectarine"
+      },
+      {
+        "line": 411,
+        "text": "pomegranate"
+      },
+      {
+        "line": 411,
+        "text": "grape"
+      },
+      {
+        "line": 411,
+        "text": "date"
+      },
+      {
+        "line": 415,
+        "text": "Quercetin"
+      },
+      {
+        "line": 415,
+        "text": "14 mg/100g"
+      },
+      {
+        "line": 415,
+        "text": "Orchard Skin Polyphenol"
+      },
+      {
+        "line": 416,
+        "text": "Soluble Pectin"
+      },
+      {
+        "line": 416,
+        "text": "1.6 g/100g"
+      },
+      {
+        "line": 416,
+        "text": "Gut-Friendly Fiber"
+      },
+      {
+        "line": 417,
+        "text": "Potassium"
+      },
+      {
+        "line": 417,
+        "text": "145 mg/100g"
+      },
+      {
+        "line": 417,
+        "text": "Balanced Mineral"
+      },
+      {
+        "line": 420,
+        "text": "Organic Orchard"
+      },
+      {
+        "line": 420,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 420,
+        "text": "2027-04-30"
+      },
+      {
+        "line": 421,
+        "text": "Cold-Stored Crisp"
+      },
+      {
+        "line": 421,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 421,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 422,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 422,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 422,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 430,
+        "text": "Chlorophyll & Lutein"
+      },
+      {
+        "line": 430,
+        "text": "4.2 mg/100g"
+      },
+      {
+        "line": 430,
+        "text": "Fresh Leaf Phytonutrients"
+      },
+      {
+        "line": 431,
+        "text": "Vitamin K & Folate"
+      },
+      {
+        "line": 431,
+        "text": "115 mcg/100g"
+      },
+      {
+        "line": 431,
+        "text": "Essential Micronutrients"
+      },
+      {
+        "line": 432,
+        "text": "Natural Nitrates"
+      },
+      {
+        "line": 432,
+        "text": "28 mg/100g"
+      },
+      {
+        "line": 432,
+        "text": "Soil-Nourished Vitality"
+      },
+      {
+        "line": 435,
+        "text": "Organic Harvest"
+      },
+      {
+        "line": 435,
+        "text": "Global Organic Alliance"
+      },
+      {
+        "line": 435,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 436,
+        "text": "Pesticide-Free Tested"
+      },
+      {
+        "line": 436,
+        "text": "International Food Safety Board"
+      },
+      {
+        "line": 436,
+        "text": "2027-02-28"
+      },
+      {
+        "line": 437,
+        "text": "Halal Certified"
+      },
+      {
+        "line": 437,
+        "text": "Halal Certification Authority"
+      },
+      {
+        "line": 437,
+        "text": "2026-12-31"
+      },
+      {
+        "line": 459,
+        "text": "{}-{serial_hash:08}"
+      }
+    ],
+    "src/platform.rs": [
+      {
+        "line": 15,
+        "text": "Off"
+      },
+      {
+        "line": 16,
+        "text": "Light"
+      },
+      {
+        "line": 17,
+        "text": "Medium"
+      },
+      {
+        "line": 18,
+        "text": "Strong"
+      },
+      {
+        "line": 24,
+        "text": "Disabled"
+      },
+      {
+        "line": 25,
+        "text": "Subtle taps"
+      },
+      {
+        "line": 26,
+        "text": "Balanced"
+      },
+      {
+        "line": 27,
+        "text": "Crisp & firm"
+      },
+      {
+        "line": 68,
+        "text": "android"
+      },
+      {
+        "line": 71,
+        "text": "android"
+      },
+      {
+        "line": 78,
+        "text": "android"
+      },
+      {
+        "line": 84,
+        "text": "android"
+      },
+      {
+        "line": 87,
+        "text": "android"
+      },
+      {
+        "line": 93,
+        "text": "android"
+      },
+      {
+        "line": 150,
+        "text": "android/os/Build$VERSION"
+      },
+      {
+        "line": 150,
+        "text": "SDK_INT"
+      },
+      {
+        "line": 150,
+        "text": "I"
+      },
+      {
+        "line": 160,
+        "text": "vibrator_manager"
+      },
+      {
+        "line": 164,
+        "text": "getSystemService"
+      },
+      {
+        "line": 165,
+        "text": "(Ljava/lang/String;)Ljava/lang/Object;"
+      },
+      {
+        "line": 173,
+        "text": "getDefaultVibrator"
+      },
+      {
+        "line": 173,
+        "text": "()Landroid/os/Vibrator;"
+      },
+      {
+        "line": 183,
+        "text": "vibrator"
+      },
+      {
+        "line": 187,
+        "text": "getSystemService"
+      },
+      {
+        "line": 188,
+        "text": "(Ljava/lang/String;)Ljava/lang/Object;"
+      },
+      {
+        "line": 224,
+        "text": "status_bar_height"
+      },
+      {
+        "line": 230,
+        "text": "navigation_bar_height"
+      },
+      {
+        "line": 243,
+        "text": "getWindow"
+      },
+      {
+        "line": 243,
+        "text": "()Landroid/view/Window;"
+      },
+      {
+        "line": 251,
+        "text": "getDecorView"
+      },
+      {
+        "line": 251,
+        "text": "()Landroid/view/View;"
+      },
+      {
+        "line": 259,
+        "text": "getRootWindowInsets"
+      },
+      {
+        "line": 259,
+        "text": "()Landroid/view/WindowInsets;"
+      },
+      {
+        "line": 267,
+        "text": "android/view/WindowInsets$Type"
+      },
+      {
+        "line": 267,
+        "text": "systemBars"
+      },
+      {
+        "line": 267,
+        "text": "()I"
+      },
+      {
+        "line": 272,
+        "text": "android/view/WindowInsets$Type"
+      },
+      {
+        "line": 272,
+        "text": "displayCutout"
+      },
+      {
+        "line": 272,
+        "text": "()I"
+      },
+      {
+        "line": 280,
+        "text": "getInsets"
+      },
+      {
+        "line": 281,
+        "text": "(I)Landroid/graphics/Insets;"
+      },
+      {
+        "line": 290,
+        "text": "top"
+      },
+      {
+        "line": 290,
+        "text": "I"
+      },
+      {
+        "line": 291,
+        "text": "bottom"
+      },
+      {
+        "line": 291,
+        "text": "I"
+      },
+      {
+        "line": 297,
+        "text": "getResources"
+      },
+      {
+        "line": 297,
+        "text": "()Landroid/content/res/Resources;"
+      },
+      {
+        "line": 302,
+        "text": "dimen"
+      },
+      {
+        "line": 303,
+        "text": "android"
+      },
+      {
+        "line": 307,
+        "text": "getIdentifier"
+      },
+      {
+        "line": 308,
+        "text": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I"
+      },
+      {
+        "line": 317,
+        "text": "getDimensionPixelSize"
+      },
+      {
+        "line": 317,
+        "text": "(I)I"
+      },
+      {
+        "line": 325,
+        "text": "getResources"
+      },
+      {
+        "line": 325,
+        "text": "()Landroid/content/res/Resources;"
+      },
+      {
+        "line": 334,
+        "text": "config_showNavigationBar"
+      },
+      {
+        "line": 335,
+        "text": "bool"
+      },
+      {
+        "line": 336,
+        "text": "android"
+      },
+      {
+        "line": 340,
+        "text": "getIdentifier"
+      },
+      {
+        "line": 341,
+        "text": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I"
+      },
+      {
+        "line": 351,
+        "text": "getBoolean"
+      },
+      {
+        "line": 351,
+        "text": "(I)Z"
+      },
+      {
+        "line": 391,
+        "text": "hasVibrator"
+      },
+      {
+        "line": 391,
+        "text": "()Z"
+      },
+      {
+        "line": 425,
+        "text": "android/os/VibrationEffect"
+      },
+      {
+        "line": 426,
+        "text": "createOneShot"
+      },
+      {
+        "line": 427,
+        "text": "(JI)Landroid/os/VibrationEffect;"
+      },
+      {
+        "line": 438,
+        "text": "vibrate"
+      },
+      {
+        "line": 439,
+        "text": "(Landroid/os/VibrationEffect;)V"
+      },
+      {
+        "line": 459,
+        "text": "vibrate"
+      },
+      {
+        "line": 459,
+        "text": "(J)V"
+      },
+      {
+        "line": 469,
+        "text": "android/os/VibrationEffect"
+      },
+      {
+        "line": 470,
+        "text": "createWaveform"
+      },
+      {
+        "line": 471,
+        "text": "([J[II)Landroid/os/VibrationEffect;"
+      },
+      {
+        "line": 479,
+        "text": "android"
+      },
+      {
+        "line": 484,
+        "text": "android"
+      },
+      {
+        "line": 489,
+        "text": "android"
+      },
+      {
+        "line": 494,
+        "text": "android"
+      }
+    ],
+    "src/state.rs": [
+      {
+        "line": 36,
+        "text": "1H"
+      },
+      {
+        "line": 37,
+        "text": "24H"
+      },
+      {
+        "line": 38,
+        "text": "7D"
+      },
+      {
+        "line": 39,
+        "text": "30D"
+      },
+      {
+        "line": 40,
+        "text": "1Y"
+      },
+      {
+        "line": 229,
+        "text": "x00__init"
+      },
+      {
+        "line": 240,
+        "text": "UPI"
+      },
+      {
+        "line": 307,
+        "text": "UPI"
+      },
+      {
+        "line": 388,
+        "text": "Cart"
+      },
+      {
+        "line": 388,
+        "text": "Removed {}"
+      },
+      {
+        "line": 391,
+        "text": "Added to Cart"
+      },
+      {
+        "line": 391,
+        "text": "{} — ₹{}"
+      },
+      {
+        "line": 402,
+        "text": "Added to Cart"
+      },
+      {
+        "line": 402,
+        "text": "{} (₹{})"
+      },
+      {
+        "line": 428,
+        "text": "Wishlist"
+      },
+      {
+        "line": 428,
+        "text": "Removed {}"
+      },
+      {
+        "line": 431,
+        "text": "Wishlist"
+      },
+      {
+        "line": 431,
+        "text": "Saved {}"
+      },
+      {
+        "line": 472,
+        "text": "Your cart is empty"
+      },
+      {
+        "line": 475,
+        "text": "Please enter a delivery address"
+      },
+      {
+        "line": 482,
+        "text": "Insufficient Qwik Coin balance. Top up or pick another method."
+      },
+      {
+        "line": 486,
+        "text": "ORDER-{}"
+      },
+      {
+        "line": 509,
+        "text": "Purchase: {count} {}"
+      },
+      {
+        "line": 509,
+        "text": "item"
+      },
+      {
+        "line": 509,
+        "text": "items"
+      },
+      {
+        "line": 522,
+        "text": "Enter a valid positive amount"
+      },
+      {
+        "line": 523,
+        "text": "CARD"
+      },
+      {
+        "line": 527,
+        "text": "Insufficient Qwik Coin balance"
+      },
+      {
+        "line": 529,
+        "text": "BANK"
+      },
+      {
+        "line": 530,
+        "text": "Enter your bank account number and IFSC code"
+      },
+      {
+        "line": 541,
+        "text": "Qwik Received"
+      },
+      {
+        "line": 541,
+        "text": "Qwik Sold"
+      },
+      {
+        "line": 542,
+        "text": "Qwik Purchase"
+      },
+      {
+        "line": 542,
+        "text": "Qwik Sale"
+      },
+      {
+        "line": 551,
+        "text": "Enter a valid recipient wallet address"
+      },
+      {
+        "line": 553,
+        "text": "Enter a valid positive amount"
+      },
+      {
+        "line": 555,
+        "text": "Insufficient balance"
+      },
+      {
+        "line": 565,
+        "text": "Qwik Sent"
+      },
+      {
+        "line": 575,
+        "text": "b{seed}"
+      },
+      {
+        "line": 576,
+        "text": "n{seed}"
+      },
+      {
+        "line": 577,
+        "text": "p{seed}"
+      },
+      {
+        "line": 625,
+        "text": "Hashmelons"
+      },
+      {
+        "line": 633,
+        "text": "Logged Out"
+      },
+      {
+        "line": 633,
+        "text": "Your account details and cart were cleared."
+      }
+    ],
+    "src/storage.rs": [
+      {
+        "line": 22,
+        "text": "data"
+      },
+      {
+        "line": 31,
+        "text": "cache"
+      },
+      {
+        "line": 37,
+        "text": "HOME"
+      },
+      {
+        "line": 38,
+        "text": ".quake-rust"
+      },
+      {
+        "line": 40,
+        "text": "quake-rust"
+      },
+      {
+        "line": 44,
+        "text": "quake_state.json"
+      },
+      {
+        "line": 59,
+        "text": "RUST-{code:04X}"
+      },
+      {
+        "line": 68,
+        "text": "json.tmp"
+      }
+    ],
+    "src/theme.rs": [
+      {
+        "line": 21,
+        "text": "AI Theme"
+      },
+      {
+        "line": 22,
+        "text": "Create custom themes using AI"
+      },
+      {
+        "line": 37,
+        "text": "Farm"
+      },
+      {
+        "line": 38,
+        "text": "Natural & organic design with earthy tones"
+      },
+      {
+        "line": 53,
+        "text": "Space"
+      },
+      {
+        "line": 54,
+        "text": "Futuristic design with cosmic elements"
+      },
+      {
+        "line": 68,
+        "text": "Cyberpunk"
+      },
+      {
+        "line": 69,
+        "text": "Neon-lit futuristic urban aesthetic"
+      },
+      {
+        "line": 84,
+        "text": "Forest"
+      },
+      {
+        "line": 85,
+        "text": "Lush woodland inspired design"
+      },
+      {
+        "line": 100,
+        "text": "Painting"
+      },
+      {
+        "line": 101,
+        "text": "Artistic watercolor inspired theme"
+      },
+      {
+        "line": 116,
+        "text": "Premium"
+      },
+      {
+        "line": 117,
+        "text": "Luxury focused elegant design"
+      },
+      {
+        "line": 131,
+        "text": "Ocean"
+      },
+      {
+        "line": 132,
+        "text": "Calming underwater inspired theme"
+      },
+      {
+        "line": 147,
+        "text": "Desert"
+      },
+      {
+        "line": 148,
+        "text": "Warm desert sunset aesthetics"
+      },
+      {
+        "line": 163,
+        "text": "Mountain"
+      },
+      {
+        "line": 164,
+        "text": "Majestic mountain landscapes"
+      }
+    ],
+    "src/ui/analytics_tests.rs": [
+      {
+        "line": 44,
+        "text": "qg_back"
+      },
+      {
+        "line": 49,
+        "text": "Qwik Analytics"
+      },
+      {
+        "line": 54,
+        "text": "qg_share"
+      },
+      {
+        "line": 56,
+        "text": "Qwik Coin (QC) live price: ₹{:.5}"
+      },
+      {
+        "line": 57,
+        "text": "Copied"
+      },
+      {
+        "line": 57,
+        "text": "Qwik price copied to clipboard."
+      },
+      {
+        "line": 65,
+        "text": "Overview"
+      },
+      {
+        "line": 66,
+        "text": "Analytics"
+      },
+      {
+        "line": 67,
+        "text": "Network"
+      },
+      {
+        "line": 84,
+        "text": "qgt"
+      },
+      {
+        "line": 90,
+        "text": "qg_scroll"
+      },
+      {
+        "line": 99,
+        "text": "Current Price"
+      },
+      {
+        "line": 100,
+        "text": "₹{disp_price:.5}"
+      },
+      {
+        "line": 103,
+        "text": "Tap any point on the chart to inspect"
+      },
+      {
+        "line": 107,
+        "text": "qg_periods"
+      },
+      {
+        "line": 195,
+        "text": "Volume 24h"
+      },
+      {
+        "line": 195,
+        "text": "₹1.2M"
+      },
+      {
+        "line": 195,
+        "text": "Market Cap"
+      },
+      {
+        "line": 195,
+        "text": "₹125M"
+      },
+      {
+        "line": 195,
+        "text": "Volatility"
+      },
+      {
+        "line": 195,
+        "text": "3.2%"
+      },
+      {
+        "line": 195,
+        "text": "Holders"
+      },
+      {
+        "line": 195,
+        "text": "52,345"
+      },
+      {
+        "line": 210,
+        "text": "Advanced Market Insights"
+      },
+      {
+        "line": 213,
+        "text": "Trading Pairs"
+      },
+      {
+        "line": 213,
+        "text": "18"
+      },
+      {
+        "line": 214,
+        "text": "Avg Transaction Size"
+      },
+      {
+        "line": 214,
+        "text": "₹1,250"
+      },
+      {
+        "line": 215,
+        "text": "Circulating Supply"
+      },
+      {
+        "line": 215,
+        "text": "125M QC"
+      },
+      {
+        "line": 216,
+        "text": "All-Time High"
+      },
+      {
+        "line": 216,
+        "text": "₹1.00"
+      },
+      {
+        "line": 238,
+        "text": "Token Distribution"
+      },
+      {
+        "line": 244,
+        "text": "Network Statistics"
+      },
+      {
+        "line": 247,
+        "text": "Network Status"
+      },
+      {
+        "line": 247,
+        "text": "Operational"
+      },
+      {
+        "line": 248,
+        "text": "Response Time"
+      },
+      {
+        "line": 248,
+        "text": "12ms"
+      },
+      {
+        "line": 249,
+        "text": "Packet Loss"
+      },
+      {
+        "line": 249,
+        "text": "0.001%"
+      },
+      {
+        "line": 250,
+        "text": "Node Count"
+      },
+      {
+        "line": 250,
+        "text": "1,245"
+      },
+      {
+        "line": 251,
+        "text": "Network Load"
+      },
+      {
+        "line": 251,
+        "text": "42%"
+      },
+      {
+        "line": 255,
+        "text": "Block Time"
+      },
+      {
+        "line": 255,
+        "text": "3s"
+      },
+      {
+        "line": 256,
+        "text": "Uptime"
+      },
+      {
+        "line": 256,
+        "text": "99.99%"
+      },
+      {
+        "line": 257,
+        "text": "Consensus"
+      },
+      {
+        "line": 257,
+        "text": "Proof of Stake (PoS)"
+      },
+      {
+        "line": 258,
+        "text": "Hash Rate"
+      },
+      {
+        "line": 258,
+        "text": "128.5 TH/s"
+      },
+      {
+        "line": 259,
+        "text": "Validators"
+      },
+      {
+        "line": 259,
+        "text": "1,024"
+      },
+      {
+        "line": 282,
+        "text": "Geographic Node Distribution"
+      },
+      {
+        "line": 310,
+        "text": "{pct}%"
+      },
+      {
+        "line": 348,
+        "text": "vt_scroll"
+      },
+      {
+        "line": 368,
+        "text": "{:.2}ms"
+      },
+      {
+        "line": 368,
+        "text": "Run Test"
+      },
+      {
+        "line": 379,
+        "text": "Verification passed target threshold"
+      },
+      {
+        "line": 379,
+        "text": "Above 20ms threshold — try again"
+      },
+      {
+        "line": 392,
+        "text": "Test Metrics"
+      },
+      {
+        "line": 396,
+        "text": "Average Time"
+      },
+      {
+        "line": 396,
+        "text": "{avg:.2}ms"
+      },
+      {
+        "line": 396,
+        "text": "Fastest"
+      },
+      {
+        "line": 396,
+        "text": "{fast:.2}ms"
+      },
+      {
+        "line": 397,
+        "text": "Success Rate"
+      },
+      {
+        "line": 397,
+        "text": "{ok_pct:.1}%"
+      },
+      {
+        "line": 397,
+        "text": "Total Tests"
+      },
+      {
+        "line": 424,
+        "text": "Test History"
+      },
+      {
+        "line": 435,
+        "text": "{:.2}ms"
+      },
+      {
+        "line": 438,
+        "text": "Base: {:.2}ms  |  Net: {:.2}ms  |  Proc: {:.2}ms"
+      },
+      {
+        "line": 449,
+        "text": "Network Status"
+      },
+      {
+        "line": 453,
+        "text": "Active Nodes"
+      },
+      {
+        "line": 453,
+        "text": "1,245"
+      },
+      {
+        "line": 454,
+        "text": "Uptime"
+      },
+      {
+        "line": 454,
+        "text": "99.99%"
+      },
+      {
+        "line": 455,
+        "text": "Latency"
+      },
+      {
+        "line": 455,
+        "text": "12ms"
+      },
+      {
+        "line": 456,
+        "text": "Success Rate"
+      },
+      {
+        "line": 456,
+        "text": "99.999%"
+      },
+      {
+        "line": 457,
+        "text": "Current Load"
+      },
+      {
+        "line": 457,
+        "text": "38%"
+      },
+      {
+        "line": 458,
+        "text": "Error Rate"
+      },
+      {
+        "line": 458,
+        "text": "0.001%"
+      },
+      {
+        "line": 487,
+        "text": "About This Test"
+      },
+      {
+        "line": 489,
+        "text": "This test simulates a micro-transaction where two accounts exchange 0.0000001 Qwik.\nThe timer measures three components:\n• Base transaction time\n• Network latency\n• Processing time\n\nFor optimal performance, total verification should complete within 20ms."
+      },
+      {
+        "line": 523,
+        "text": "Testing..."
+      },
+      {
+        "line": 526,
+        "text": "Network Active"
+      },
+      {
+        "line": 527,
+        "text": "Network Error"
+      },
+      {
+        "line": 528,
+        "text": "Start Test"
+      },
+      {
+        "line": 543,
+        "text": "Network is functioning properly"
+      },
+      {
+        "line": 543,
+        "text": "Network test failed. Please try again."
+      }
+    ],
+    "src/ui/cart_checkout.rs": [
+      {
+        "line": 27,
+        "text": "cart_bg"
+      },
+      {
+        "line": 32,
+        "text": "cart_drag"
+      },
+      {
+        "line": 85,
+        "text": "{n} {}"
+      },
+      {
+        "line": 85,
+        "text": "item"
+      },
+      {
+        "line": 85,
+        "text": "items"
+      },
+      {
+        "line": 115,
+        "text": "Your cart is empty"
+      },
+      {
+        "line": 116,
+        "text": "Add items from the store to start shopping"
+      },
+      {
+        "line": 119,
+        "text": "cart_items_scroll"
+      },
+      {
+        "line": 137,
+        "text": "₹{}"
+      },
+      {
+        "line": 190,
+        "text": "Subtotal"
+      },
+      {
+        "line": 192,
+        "text": "₹{}"
+      },
+      {
+        "line": 199,
+        "text": "Proceed to Checkout"
+      },
+      {
+        "line": 228,
+        "text": "checkout_scroll"
+      },
+      {
+        "line": 255,
+        "text": "Qty: {}"
+      },
+      {
+        "line": 257,
+        "text": "₹{}"
+      },
+      {
+        "line": 283,
+        "text": "Order Details"
+      },
+      {
+        "line": 287,
+        "text": "{} {}"
+      },
+      {
+        "line": 287,
+        "text": "item"
+      },
+      {
+        "line": 287,
+        "text": "items"
+      },
+      {
+        "line": 289,
+        "text": "Items"
+      },
+      {
+        "line": 290,
+        "text": "Category"
+      },
+      {
+        "line": 291,
+        "text": "Storage"
+      },
+      {
+        "line": 291,
+        "text": "Keep items cool"
+      },
+      {
+        "line": 292,
+        "text": "Origin"
+      },
+      {
+        "line": 293,
+        "text": "Delivery"
+      },
+      {
+        "line": 293,
+        "text": "Express Delivery"
+      },
+      {
+        "line": 294,
+        "text": "Estimated Time"
+      },
+      {
+        "line": 294,
+        "text": "30-45 minutes"
+      },
+      {
+        "line": 328,
+        "text": "Payment Method"
+      },
+      {
+        "line": 436,
+        "text": "Enter your delivery address"
+      },
+      {
+        "line": 445,
+        "text": "delivery_dates"
+      },
+      {
+        "line": 478,
+        "text": "₹{sub}"
+      },
+      {
+        "line": 479,
+        "text": "₹{DELIVERY_FEE}"
+      },
+      {
+        "line": 483,
+        "text": "Total"
+      },
+      {
+        "line": 483,
+        "text": "₹{}"
+      },
+      {
+        "line": 495,
+        "text": "place_order_btn"
+      },
+      {
+        "line": 502,
+        "text": "Order Placed"
+      },
+      {
+        "line": 502,
+        "text": "Order #{id} placed successfully!"
+      },
+      {
+        "line": 508,
+        "text": "Checkout Error"
+      },
+      {
+        "line": 548,
+        "text": "od_back"
+      },
+      {
+        "line": 554,
+        "text": "Order Details"
+      },
+      {
+        "line": 559,
+        "text": "od_share"
+      },
+      {
+        "line": 561,
+        "text": "Order #{} — Total ₹{} ({} items)"
+      },
+      {
+        "line": 562,
+        "text": "Copied"
+      },
+      {
+        "line": 562,
+        "text": "Order summary copied to clipboard."
+      },
+      {
+        "line": 565,
+        "text": "order_details_scroll"
+      },
+      {
+        "line": 578,
+        "text": "Order #{}"
+      },
+      {
+        "line": 604,
+        "text": "Crypto Type"
+      },
+      {
+        "line": 636,
+        "text": "{}: {}"
+      },
+      {
+        "line": 638,
+        "text": "₹{}"
+      },
+      {
+        "line": 650,
+        "text": "Order Summary"
+      },
+      {
+        "line": 652,
+        "text": "Subtotal"
+      },
+      {
+        "line": 652,
+        "text": "₹{}"
+      },
+      {
+        "line": 653,
+        "text": "Delivery Fee"
+      },
+      {
+        "line": 653,
+        "text": "₹{DELIVERY_FEE}"
+      },
+      {
+        "line": 657,
+        "text": "Total"
+      },
+      {
+        "line": 657,
+        "text": "₹{}"
+      }
+    ],
+    "src/ui/home.rs": [
+      {
+        "line": 49,
+        "text": "sign in"
+      },
+      {
+        "line": 60,
+        "text": "hdr_profile"
+      },
+      {
+        "line": 101,
+        "text": "hdr_act"
+      },
+      {
+        "line": 171,
+        "text": "home_scroll"
+      },
+      {
+        "line": 259,
+        "text": "{} {}"
+      },
+      {
+        "line": 273,
+        "text": "cat_chips"
+      },
+      {
+        "line": 293,
+        "text": "{cat_txt} ({})"
+      },
+      {
+        "line": 332,
+        "text": "cat_fab"
+      },
+      {
+        "line": 386,
+        "text": "banner_cycle"
+      },
+      {
+        "line": 435,
+        "text": "srch_clr"
+      },
+      {
+        "line": 456,
+        "text": "srch_dd"
+      },
+      {
+        "line": 463,
+        "text": "₹{}"
+      },
+      {
+        "line": 482,
+        "text": "srch_cam"
+      },
+      {
+        "line": 492,
+        "text": "srch_gal"
+      },
+      {
+        "line": 503,
+        "text": "srch_ai"
+      },
+      {
+        "line": 580,
+        "text": "₹{} ({}% off)"
+      },
+      {
+        "line": 582,
+        "text": "₹{}"
+      },
+      {
+        "line": 588,
+        "text": "pc_ai"
+      },
+      {
+        "line": 589,
+        "text": "pc_cart"
+      },
+      {
+        "line": 660,
+        "text": "ai_chat"
+      },
+      {
+        "line": 793,
+        "text": "nav"
+      }
+    ],
+    "src/ui/mod.rs": [
+      {
+        "line": 26,
+        "text": "android"
+      },
+      {
+        "line": 28,
+        "text": "android"
+      },
+      {
+        "line": 38,
+        "text": "android"
+      },
+      {
+        "line": 40,
+        "text": "android"
+      },
+      {
+        "line": 53,
+        "text": "android"
+      },
+      {
+        "line": 55,
+        "text": "android"
+      },
+      {
+        "line": 63,
+        "text": "android"
+      },
+      {
+        "line": 76,
+        "text": "noto_regular"
+      },
+      {
+        "line": 76,
+        "text": "../../assets/fonts/NotoSans-Regular.ttf"
+      },
+      {
+        "line": 77,
+        "text": "noto_bold"
+      },
+      {
+        "line": 77,
+        "text": "../../assets/fonts/NotoSans-Bold.ttf"
+      },
+      {
+        "line": 78,
+        "text": "noto_deva"
+      },
+      {
+        "line": 78,
+        "text": "../../assets/fonts/NotoSansDevanagari-Regular.ttf"
+      },
+      {
+        "line": 79,
+        "text": "noto_tamil"
+      },
+      {
+        "line": 79,
+        "text": "../../assets/fonts/NotoSansTamil-Regular.ttf"
+      },
+      {
+        "line": 80,
+        "text": "noto_beng"
+      },
+      {
+        "line": 80,
+        "text": "../../assets/fonts/NotoSansBengali-Regular.ttf"
+      },
+      {
+        "line": 88,
+        "text": "noto_regular"
+      },
+      {
+        "line": 89,
+        "text": "noto_deva"
+      },
+      {
+        "line": 90,
+        "text": "noto_tamil"
+      },
+      {
+        "line": 91,
+        "text": "noto_beng"
+      },
+      {
+        "line": 94,
+        "text": "bold"
+      },
+      {
+        "line": 96,
+        "text": "noto_bold"
+      },
+      {
+        "line": 97,
+        "text": "noto_deva"
+      },
+      {
+        "line": 98,
+        "text": "noto_tamil"
+      },
+      {
+        "line": 99,
+        "text": "noto_beng"
+      },
+      {
+        "line": 103,
+        "text": "noto_regular"
+      },
+      {
+        "line": 344,
+        "text": "android"
+      },
+      {
+        "line": 363,
+        "text": "screenshot save error: {e}"
+      },
+      {
+        "line": 365,
+        "text": "saved screenshot: {out_path} ({w}x{h})"
+      }
+    ],
+    "src/ui/product_details.rs": [
+      {
+        "line": 50,
+        "text": "prod_details_scroll"
+      },
+      {
+        "line": 128,
+        "text": "pd_prev"
+      },
+      {
+        "line": 132,
+        "text": "pd_next"
+      },
+      {
+        "line": 139,
+        "text": "pd_back"
+      },
+      {
+        "line": 148,
+        "text": "{}/{} • {}"
+      },
+      {
+        "line": 168,
+        "text": "pd_dot"
+      },
+      {
+        "line": 248,
+        "text": "₹{price_val}"
+      },
+      {
+        "line": 251,
+        "text": "₹{}"
+      },
+      {
+        "line": 252,
+        "text": "{}% off"
+      },
+      {
+        "line": 271,
+        "text": "{} days until expiry"
+      },
+      {
+        "line": 306,
+        "text": "{} ({}) — ₹{}\n{}"
+      },
+      {
+        "line": 307,
+        "text": "Copied to Share"
+      },
+      {
+        "line": 307,
+        "text": "Product details copied to clipboard."
+      },
+      {
+        "line": 352,
+        "text": "Freshness"
+      },
+      {
+        "line": 352,
+        "text": "98%"
+      },
+      {
+        "line": 352,
+        "text": "Harvested within 24 hours"
+      },
+      {
+        "line": 353,
+        "text": "Quality"
+      },
+      {
+        "line": 353,
+        "text": "95%"
+      },
+      {
+        "line": 353,
+        "text": "Premium grade selection"
+      },
+      {
+        "line": 354,
+        "text": "Purity"
+      },
+      {
+        "line": 354,
+        "text": "99%"
+      },
+      {
+        "line": 354,
+        "text": "Zero contaminants"
+      },
+      {
+        "line": 380,
+        "text": "season_months"
+      },
+      {
+        "line": 413,
+        "text": "Best availability from April to September"
+      },
+      {
+        "line": 422,
+        "text": "Storage Temperature"
+      },
+      {
+        "line": 423,
+        "text": "Best Consumed Within"
+      },
+      {
+        "line": 423,
+        "text": "3 days of purchase"
+      },
+      {
+        "line": 466,
+        "text": "Volume"
+      },
+      {
+        "line": 467,
+        "text": "Expiry"
+      },
+      {
+        "line": 468,
+        "text": "Origin"
+      },
+      {
+        "line": 469,
+        "text": "Storage"
+      },
+      {
+        "line": 470,
+        "text": "Category"
+      },
+      {
+        "line": 471,
+        "text": "SKU"
+      },
+      {
+        "line": 539,
+        "text": "Copied!"
+      },
+      {
+        "line": 539,
+        "text": "Serial number copied to clipboard"
+      },
+      {
+        "line": 554,
+        "text": "Calories"
+      },
+      {
+        "line": 554,
+        "text": "kcal"
+      },
+      {
+        "line": 555,
+        "text": "Protein"
+      },
+      {
+        "line": 555,
+        "text": "g"
+      },
+      {
+        "line": 556,
+        "text": "Carbohydrates"
+      },
+      {
+        "line": 556,
+        "text": "g"
+      },
+      {
+        "line": 557,
+        "text": "Fat"
+      },
+      {
+        "line": 557,
+        "text": "g"
+      },
+      {
+        "line": 558,
+        "text": "Fiber"
+      },
+      {
+        "line": 558,
+        "text": "g"
+      },
+      {
+        "line": 572,
+        "text": "{val:.0} {unit}"
+      },
+      {
+        "line": 682,
+        "text": "Valid: {}"
+      }
+    ],
+    "src/ui/profile.rs": [
+      {
+        "line": 67,
+        "text": "prof_back"
+      },
+      {
+        "line": 105,
+        "text": "prof_edit"
+      },
+      {
+        "line": 153,
+        "text": "ptab"
+      },
+      {
+        "line": 172,
+        "text": "profile_tab_scroll"
+      },
+      {
+        "line": 184,
+        "text": "ep_bg"
+      },
+      {
+        "line": 185,
+        "text": "ep_drag_y"
+      },
+      {
+        "line": 190,
+        "text": "ep_drag"
+      },
+      {
+        "line": 221,
+        "text": "Edit Profile"
+      },
+      {
+        "line": 224,
+        "text": "Change Name"
+      },
+      {
+        "line": 224,
+        "text": "Update your display name"
+      },
+      {
+        "line": 225,
+        "text": "Change Profile Picture"
+      },
+      {
+        "line": 225,
+        "text": "Set an avatar image URL"
+      },
+      {
+        "line": 226,
+        "text": "Change Profile Video"
+      },
+      {
+        "line": 226,
+        "text": "Upload a new profile video"
+      },
+      {
+        "line": 256,
+        "text": "Coming Soon"
+      },
+      {
+        "line": 256,
+        "text": "Video avatars are coming soon on Rust native."
+      },
+      {
+        "line": 294,
+        "text": "Order #{}"
+      },
+      {
+        "line": 302,
+        "text": "ord_strip"
+      },
+      {
+        "line": 328,
+        "text": "₹{}"
+      },
+      {
+        "line": 359,
+        "text": "Add items to your wishlist by tapping the heart icon on products you love"
+      },
+      {
+        "line": 382,
+        "text": "₹{}"
+      },
+      {
+        "line": 387,
+        "text": "Remove"
+      },
+      {
+        "line": 391,
+        "text": "Move to Cart"
+      },
+      {
+        "line": 438,
+        "text": "No email set"
+      },
+      {
+        "line": 453,
+        "text": "Orders"
+      },
+      {
+        "line": 454,
+        "text": "Wishlist"
+      },
+      {
+        "line": 455,
+        "text": "Transactions"
+      },
+      {
+        "line": 476,
+        "text": "Login or Sign Up"
+      },
+      {
+        "line": 481,
+        "text": "Login"
+      },
+      {
+        "line": 495,
+        "text": "Sign Up"
+      },
+      {
+        "line": 506,
+        "text": "Setup Email"
+      },
+      {
+        "line": 506,
+        "text": "Active"
+      },
+      {
+        "line": 508,
+        "text": "Edit Profile"
+      },
+      {
+        "line": 508,
+        "text": "Change your name and profile picture"
+      },
+      {
+        "line": 508,
+        "text": "Basic Info"
+      },
+      {
+        "line": 509,
+        "text": "Manage your notification preferences"
+      },
+      {
+        "line": 510,
+        "text": "Security"
+      },
+      {
+        "line": 510,
+        "text": "Password and authentication settings"
+      },
+      {
+        "line": 510,
+        "text": "Protected"
+      },
+      {
+        "line": 511,
+        "text": "Change app language"
+      },
+      {
+        "line": 512,
+        "text": "Privacy"
+      },
+      {
+        "line": 512,
+        "text": "Manage your privacy settings"
+      },
+      {
+        "line": 512,
+        "text": "Standard"
+      },
+      {
+        "line": 566,
+        "text": "Security"
+      },
+      {
+        "line": 566,
+        "text": "Account security settings are protected."
+      },
+      {
+        "line": 568,
+        "text": "Privacy"
+      },
+      {
+        "line": 568,
+        "text": "Standard privacy policy active."
+      },
+      {
+        "line": 591,
+        "text": "Version"
+      },
+      {
+        "line": 592,
+        "text": "Build"
+      },
+      {
+        "line": 593,
+        "text": "Device ID"
+      },
+      {
+        "line": 594,
+        "text": "Engine"
+      },
+      {
+        "line": 594,
+        "text": "Pure Rust (egui/eframe)"
+      },
+      {
+        "line": 597,
+        "text": "Image Cache"
+      },
+      {
+        "line": 598,
+        "text": "{} L1 | {} L2 ({:.1} MB, {:.0}% hit)"
+      },
+      {
+        "line": 606,
+        "text": "Retry Failed"
+      },
+      {
+        "line": 609,
+        "text": "Image Loader"
+      },
+      {
+        "line": 609,
+        "text": "Queued failed images for retry."
+      },
+      {
+        "line": 611,
+        "text": "Clear Cache"
+      },
+      {
+        "line": 614,
+        "text": "Cache Cleared"
+      },
+      {
+        "line": 614,
+        "text": "Freed L1 GPU and L2 disk caches."
+      },
+      {
+        "line": 688,
+        "text": "Display Name"
+      },
+      {
+        "line": 690,
+        "text": "Your name"
+      },
+      {
+        "line": 692,
+        "text": "Avatar Image URL (optional)"
+      },
+      {
+        "line": 696,
+        "text": "Save Changes"
+      },
+      {
+        "line": 700,
+        "text": "Invalid Name"
+      },
+      {
+        "line": 700,
+        "text": "Display name cannot be empty."
+      },
+      {
+        "line": 707,
+        "text": "Saved"
+      },
+      {
+        "line": 707,
+        "text": "Profile updated."
+      },
+      {
+        "line": 723,
+        "text": "Are you sure you want to logout?"
+      },
+      {
+        "line": 725,
+        "text": "This will clear your email and account settings."
+      },
+      {
+        "line": 730,
+        "text": "Yes"
+      },
+      {
+        "line": 736,
+        "text": "No"
+      },
+      {
+        "line": 754,
+        "text": "su_close"
+      },
+      {
+        "line": 767,
+        "text": "Create Account"
+      },
+      {
+        "line": 769,
+        "text": "Join our community and discover amazing products"
+      },
+      {
+        "line": 774,
+        "text": "Continue with Google"
+      },
+      {
+        "line": 775,
+        "text": "Continue with Email"
+      },
+      {
+        "line": 776,
+        "text": "Continue with Phone"
+      },
+      {
+        "line": 794,
+        "text": "Coming Soon"
+      },
+      {
+        "line": 794,
+        "text": "Google sign up will be available soon!"
+      },
+      {
+        "line": 795,
+        "text": "Coming Soon"
+      },
+      {
+        "line": 795,
+        "text": "Phone number sign up will be available soon!"
+      },
+      {
+        "line": 804,
+        "text": "or"
+      },
+      {
+        "line": 808,
+        "text": "Continue as Guest"
+      },
+      {
+        "line": 810,
+        "text": "Guest"
+      },
+      {
+        "line": 811,
+        "text": "guest@quake.local"
+      },
+      {
+        "line": 813,
+        "text": "Welcome!"
+      },
+      {
+        "line": 813,
+        "text": "Signed in as Guest."
+      },
+      {
+        "line": 819,
+        "text": "By continuing, you agree to our Terms of Service and acknowledge that you have read our Privacy Policy"
+      },
+      {
+        "line": 836,
+        "text": "el_back"
+      },
+      {
+        "line": 852,
+        "text": "Welcome"
+      },
+      {
+        "line": 854,
+        "text": "Sign up with your email to continue"
+      },
+      {
+        "line": 857,
+        "text": "Email address"
+      },
+      {
+        "line": 859,
+        "text": "Sign Up"
+      },
+      {
+        "line": 862,
+        "text": "Error"
+      },
+      {
+        "line": 862,
+        "text": "Please enter a valid email address"
+      },
+      {
+        "line": 868,
+        "text": "OTP Sent"
+      },
+      {
+        "line": 868,
+        "text": "Demo mode OTP: {code}"
+      },
+      {
+        "line": 878,
+        "text": "Enter OTP"
+      },
+      {
+        "line": 880,
+        "text": "Please enter the OTP sent to {} (Demo: {})"
+      },
+      {
+        "line": 883,
+        "text": "Enter OTP"
+      },
+      {
+        "line": 885,
+        "text": "Verify OTP"
+      },
+      {
+        "line": 891,
+        "text": "Error"
+      },
+      {
+        "line": 891,
+        "text": "Invalid OTP. Please try again."
+      },
+      {
+        "line": 902,
+        "text": "Setup Page"
+      },
+      {
+        "line": 904,
+        "text": "Choose a name and profile picture"
+      },
+      {
+        "line": 907,
+        "text": "Enter your name"
+      },
+      {
+        "line": 909,
+        "text": "Avatar URL (optional)"
+      },
+      {
+        "line": 911,
+        "text": "Complete Setup"
+      },
+      {
+        "line": 914,
+        "text": "Error"
+      },
+      {
+        "line": 914,
+        "text": "Please enter your name"
+      },
+      {
+        "line": 922,
+        "text": "Welcome!"
+      },
+      {
+        "line": 922,
+        "text": "Signed in as {}"
+      }
+    ],
+    "src/ui/quake_plus.rs": [
+      {
+        "line": 23,
+        "text": "quake_plus_scroll"
+      },
+      {
+        "line": 32,
+        "text": "QUAKE+"
+      },
+      {
+        "line": 39,
+        "text": "QUAKE+"
+      },
+      {
+        "line": 46,
+        "text": "Coming Soon"
+      }
+    ],
+    "src/ui/qwik_wallet.rs": [
+      {
+        "line": 25,
+        "text": "qwik_scroll"
+      },
+      {
+        "line": 68,
+        "text": " QC"
+      },
+      {
+        "line": 73,
+        "text": "~ ₹{fiat:.2}"
+      },
+      {
+        "line": 77,
+        "text": "+"
+      },
+      {
+        "line": 77,
+        "text": "-"
+      },
+      {
+        "line": 80,
+        "text": "{sign}{:.1}%"
+      },
+      {
+        "line": 133,
+        "text": "Coming Soon"
+      },
+      {
+        "line": 133,
+        "text": "Receive feature will be available soon!"
+      },
+      {
+        "line": 144,
+        "text": "qwik_contacts"
+      },
+      {
+        "line": 187,
+        "text": "No Qwik activity yet. Try buying, selling, or sending QC."
+      },
+      {
+        "line": 198,
+        "text": "Purchase"
+      },
+      {
+        "line": 216,
+        "text": "+{} QC"
+      },
+      {
+        "line": 218,
+        "text": "-{} QC"
+      },
+      {
+        "line": 252,
+        "text": "Market Statistics"
+      },
+      {
+        "line": 300,
+        "text": "Blockchain Insights"
+      },
+      {
+        "line": 313,
+        "text": "<20ms"
+      },
+      {
+        "line": 313,
+        "text": "Avg. Verification"
+      },
+      {
+        "line": 318,
+        "text": "Active"
+      },
+      {
+        "line": 318,
+        "text": "Network Status"
+      },
+      {
+        "line": 323,
+        "text": "99.9%"
+      },
+      {
+        "line": 323,
+        "text": "Uptime"
+      },
+      {
+        "line": 360,
+        "text": "Network Capacity"
+      },
+      {
+        "line": 362,
+        "text": "82%"
+      },
+      {
+        "line": 376,
+        "text": "Active Validators"
+      },
+      {
+        "line": 378,
+        "text": "1,024"
+      },
+      {
+        "line": 388,
+        "text": "Token Utility"
+      },
+      {
+        "line": 424,
+        "text": "Qwik Coin Benefits"
+      }
+    ],
+    "src/ui/settings.rs": [
+      {
+        "line": 18,
+        "text": "to_bg"
+      },
+      {
+        "line": 50,
+        "text": "theme_opts_scroll"
+      },
+      {
+        "line": 65,
+        "text": "Dark Mode Only"
+      },
+      {
+        "line": 65,
+        "text": "Currently Active"
+      },
+      {
+        "line": 65,
+        "text": "Tap to Activate"
+      },
+      {
+        "line": 71,
+        "text": "Theme Restriction"
+      },
+      {
+        "line": 71,
+        "text": "Space theme is only available in dark mode."
+      },
+      {
+        "line": 87,
+        "text": "Currently Active"
+      },
+      {
+        "line": 87,
+        "text": "Tap to Activate"
+      },
+      {
+        "line": 137,
+        "text": "Natural & organic"
+      },
+      {
+        "line": 137,
+        "text": "Cosmic elements"
+      },
+      {
+        "line": 144,
+        "text": "Theme Restriction"
+      },
+      {
+        "line": 144,
+        "text": "Space theme is only available in dark mode."
+      },
+      {
+        "line": 172,
+        "text": "Tap a level to set and preview button vibration strength."
+      },
+      {
+        "line": 218,
+        "text": "Clean"
+      },
+      {
+        "line": 218,
+        "text": "Minimalist and focused design"
+      },
+      {
+        "line": 223,
+        "text": "Pro"
+      },
+      {
+        "line": 223,
+        "text": "Advanced features and rich UI"
+      },
+      {
+        "line": 239,
+        "text": "Choose your preferred theme design and UI style. The Farm theme offers a natural, organic feel while the Space theme provides a futuristic experience."
+      },
+      {
+        "line": 250,
+        "text": "Default"
+      },
+      {
+        "line": 251,
+        "text": "Clean and simple animations"
+      },
+      {
+        "line": 252,
+        "text": "Smooth transitions"
+      },
+      {
+        "line": 252,
+        "text": "Optimized speed"
+      },
+      {
+        "line": 264,
+        "text": "Aurora"
+      },
+      {
+        "line": 265,
+        "text": "Fluid and calm micro-motion"
+      },
+      {
+        "line": 266,
+        "text": "540 toggleable QOL anims"
+      },
+      {
+        "line": 266,
+        "text": "Zero dizzying motion"
+      },
+      {
+        "line": 296,
+        "text": "Customize Aurora Animations"
+      },
+      {
+        "line": 298,
+        "text": "{active_n} / {total_n} small QOL animations enabled"
+      },
+      {
+        "line": 414,
+        "text": "theme_gallery_scroll"
+      },
+      {
+        "line": 416,
+        "text": "Available Themes"
+      },
+      {
+        "line": 463,
+        "text": "Theme Applied"
+      },
+      {
+        "line": 463,
+        "text": "{} theme is now active."
+      },
+      {
+        "line": 486,
+        "text": "Create AI Theme"
+      },
+      {
+        "line": 491,
+        "text": "Describe your dream theme..."
+      },
+      {
+        "line": 499,
+        "text": "Cancel"
+      },
+      {
+        "line": 505,
+        "text": "Generate"
+      },
+      {
+        "line": 512,
+        "text": "abstract cosmic neon waves"
+      },
+      {
+        "line": 517,
+        "text": "AI Theme Ready"
+      },
+      {
+        "line": 517,
+        "text": "Applied {hex} custom theme."
+      },
+      {
+        "line": 536,
+        "text": "vis_search_scroll"
+      },
+      {
+        "line": 538,
+        "text": "Describe the item you see"
+      },
+      {
+        "line": 539,
+        "text": "Matches across all 3,000 catalog items by name, origin, category, and description."
+      },
+      {
+        "line": 541,
+        "text": "e.g., yellow sour lemon, honey, truffle..."
+      },
+      {
+        "line": 546,
+        "text": "lemon"
+      },
+      {
+        "line": 546,
+        "text": "honey"
+      },
+      {
+        "line": 546,
+        "text": "saffron"
+      },
+      {
+        "line": 546,
+        "text": "matcha"
+      },
+      {
+        "line": 546,
+        "text": "truffle"
+      },
+      {
+        "line": 546,
+        "text": "apple"
+      },
+      {
+        "line": 554,
+        "text": "No matching products found."
+      },
+      {
+        "line": 569,
+        "text": "{} • {}"
+      },
+      {
+        "line": 610,
+        "text": "lang_scroll"
+      },
+      {
+        "line": 622,
+        "text": "System Languages"
+      },
+      {
+        "line": 629,
+        "text": "Full System"
+      },
+      {
+        "line": 635,
+        "text": "Full intensity: changes system headings, buttons, tabs, settings, labels, and catalog text across the entire app."
+      },
+      {
+        "line": 647,
+        "text": "Translation Pack Pending"
+      },
+      {
+        "line": 648,
+        "text": "{} selected. Showing English until its pack is added."
+      },
+      {
+        "line": 669,
+        "text": "Other Languages"
+      },
+      {
+        "line": 677,
+        "text": "Standard"
+      },
+      {
+        "line": 683,
+        "text": "Standard intensity: translates core content, buttons, and shopping labels while keeping system headings and brand terms in English."
+      },
+      {
+        "line": 739,
+        "text": "Pending"
+      },
+      {
+        "line": 774,
+        "text": "notif_scroll"
+      },
+      {
+        "line": 794,
+        "text": "Please set up your email address in account settings to receive notifications"
+      },
+      {
+        "line": 807,
+        "text": "Order Updates"
+      },
+      {
+        "line": 807,
+        "text": "Get notifications about your orders"
+      },
+      {
+        "line": 808,
+        "text": "Qwik Balance"
+      },
+      {
+        "line": 808,
+        "text": "Updates about your Qwik balance changes"
+      },
+      {
+        "line": 809,
+        "text": "Promotions"
+      },
+      {
+        "line": 809,
+        "text": "Receive promotional offers and deals"
+      },
+      {
+        "line": 810,
+        "text": "New Products"
+      },
+      {
+        "line": 810,
+        "text": "Be the first to know about new items"
+      },
+      {
+        "line": 811,
+        "text": "Price Alerts"
+      },
+      {
+        "line": 811,
+        "text": "Get notified about price changes"
+      },
+      {
+        "line": 812,
+        "text": "Stock Alerts"
+      },
+      {
+        "line": 812,
+        "text": "Updates about item availability"
+      },
+      {
+        "line": 813,
+        "text": "Delivery Updates"
+      },
+      {
+        "line": 813,
+        "text": "Track your delivery status"
+      },
+      {
+        "line": 814,
+        "text": "Security Alerts"
+      },
+      {
+        "line": 814,
+        "text": "Essential account safety alerts (locked ON)"
+      },
+      {
+        "line": 815,
+        "text": "Weekly Digest"
+      },
+      {
+        "line": 815,
+        "text": "Get a weekly summary of updates"
+      },
+      {
+        "line": 816,
+        "text": "Special Offers"
+      },
+      {
+        "line": 816,
+        "text": "Exclusive deals and offers"
+      },
+      {
+        "line": 830,
+        "text": "We'll send you email notifications based on your preferences above. You can change these settings at any time. Some notifications, like security alerts, are essential for your account's safety and cannot be disabled."
+      },
+      {
+        "line": 843,
+        "text": "Locked Setting"
+      },
+      {
+        "line": 843,
+        "text": "Security alerts are required and stay enabled."
+      },
+      {
+        "line": 929,
+        "text": "aurora_settings_scroll"
+      },
+      {
+        "line": 951,
+        "text": "{active_n} / {total_n} Active"
+      },
+      {
+        "line": 953,
+        "text": "{active_n} / {total_n} Paused"
+      },
+      {
+        "line": 978,
+        "text": "Calm, subtle micro-motion tuned to avoid eye fatigue. Toggle entire groups or individual animations below."
+      },
+      {
+        "line": 1013,
+        "text": "Strength:"
+      },
+      {
+        "line": 1058,
+        "text": "Search 540 animations (press, toast, hero)..."
+      },
+      {
+        "line": 1086,
+        "text": "{} matching animations"
+      },
+      {
+        "line": 1102,
+        "text": "Refine search to see remaining matches."
+      },
+      {
+        "line": 1146,
+        "text": "{g_active}/{g_total} • {}"
+      },
+      {
+        "line": 1239,
+        "text": "{desc} ({:.1}s)"
+      },
+      {
+        "line": 1241,
+        "text": "{desc} ({dur_ms}ms)"
+      }
+    ],
+    "src/ui/wallet_flows.rs": [
+      {
+        "line": 36,
+        "text": "Buy Qwik"
+      },
+      {
+        "line": 36,
+        "text": "Sell Qwik"
+      },
+      {
+        "line": 48,
+        "text": "trade_qwik_scroll"
+      },
+      {
+        "line": 58,
+        "text": "Current Balance"
+      },
+      {
+        "line": 58,
+        "text": "Available Balance"
+      },
+      {
+        "line": 59,
+        "text": "{} QC"
+      },
+      {
+        "line": 63,
+        "text": "Amount (QC)"
+      },
+      {
+        "line": 63,
+        "text": "Amount to Sell (QC)"
+      },
+      {
+        "line": 75,
+        "text": "Enter amount"
+      },
+      {
+        "line": 88,
+        "text": "Payment Method"
+      },
+      {
+        "line": 88,
+        "text": "Receive Method"
+      },
+      {
+        "line": 98,
+        "text": "CARD"
+      },
+      {
+        "line": 99,
+        "text": "BANK"
+      },
+      {
+        "line": 100,
+        "text": "CRYPTO"
+      },
+      {
+        "line": 101,
+        "text": "WALLET"
+      },
+      {
+        "line": 102,
+        "text": "NETBANKING"
+      },
+      {
+        "line": 124,
+        "text": "CARD"
+      },
+      {
+        "line": 128,
+        "text": "BANK"
+      },
+      {
+        "line": 132,
+        "text": "Bank Account Details"
+      },
+      {
+        "line": 136,
+        "text": "ACCOUNT NUMBER"
+      },
+      {
+        "line": 137,
+        "text": "Enter account number"
+      },
+      {
+        "line": 139,
+        "text": "IFSC CODE"
+      },
+      {
+        "line": 140,
+        "text": "Enter IFSC code"
+      },
+      {
+        "line": 142,
+        "text": "ACCOUNT HOLDER NAME"
+      },
+      {
+        "line": 143,
+        "text": "Enter account holder name"
+      },
+      {
+        "line": 151,
+        "text": "Summary"
+      },
+      {
+        "line": 153,
+        "text": "Amount"
+      },
+      {
+        "line": 153,
+        "text": "Amount to Sell"
+      },
+      {
+        "line": 153,
+        "text": "{disp_amt} QC"
+      },
+      {
+        "line": 154,
+        "text": "Rate"
+      },
+      {
+        "line": 154,
+        "text": "₹1.00 = 1 QC"
+      },
+      {
+        "line": 158,
+        "text": "Total"
+      },
+      {
+        "line": 158,
+        "text": "You Receive"
+      },
+      {
+        "line": 158,
+        "text": "₹{disp_amt}"
+      },
+      {
+        "line": 165,
+        "text": "Buy Now"
+      },
+      {
+        "line": 165,
+        "text": "Sell Now"
+      },
+      {
+        "line": 179,
+        "text": "Purchase Complete!"
+      },
+      {
+        "line": 179,
+        "text": "Sale Complete!"
+      },
+      {
+        "line": 180,
+        "text": "{a_txt} QC added to your balance"
+      },
+      {
+        "line": 180,
+        "text": "{a_txt} QC sold successfully"
+      },
+      {
+        "line": 187,
+        "text": "Error"
+      },
+      {
+        "line": 196,
+        "text": "Instant Transfer"
+      },
+      {
+        "line": 196,
+        "text": "Transfer funds instantly with no limits"
+      },
+      {
+        "line": 197,
+        "text": "Zero Fees"
+      },
+      {
+        "line": 197,
+        "text": "No hidden charges or transaction fees"
+      },
+      {
+        "line": 198,
+        "text": "Secure"
+      },
+      {
+        "line": 198,
+        "text": "256-bit encryption for maximum security"
+      },
+      {
+        "line": 199,
+        "text": "Rewards"
+      },
+      {
+        "line": 199,
+        "text": "Earn rewards on every transaction"
+      },
+      {
+        "line": 203,
+        "text": "Instant Transfer"
+      },
+      {
+        "line": 203,
+        "text": "Receive funds instantly in your account"
+      },
+      {
+        "line": 204,
+        "text": "Market Rate"
+      },
+      {
+        "line": 204,
+        "text": "Get the best market rate for your Qwik"
+      },
+      {
+        "line": 205,
+        "text": "Secure"
+      },
+      {
+        "line": 205,
+        "text": "256-bit encryption for maximum security"
+      },
+      {
+        "line": 206,
+        "text": "Support"
+      },
+      {
+        "line": 206,
+        "text": "24/7 customer support available"
+      },
+      {
+        "line": 211,
+        "text": "Benefits"
+      },
+      {
+        "line": 211,
+        "text": "Important Information"
+      },
+      {
+        "line": 256,
+        "text": "Available Balance"
+      },
+      {
+        "line": 258,
+        "text": "{} QC"
+      },
+      {
+        "line": 262,
+        "text": "Recipient's Wallet Address"
+      },
+      {
+        "line": 268,
+        "text": "Enter wallet address"
+      },
+      {
+        "line": 273,
+        "text": "Amount (QC)"
+      },
+      {
+        "line": 279,
+        "text": "0.00"
+      },
+      {
+        "line": 289,
+        "text": "Send"
+      },
+      {
+        "line": 301,
+        "text": "Transfer Complete!"
+      },
+      {
+        "line": 302,
+        "text": "{amt} QC sent successfully"
+      },
+      {
+        "line": 309,
+        "text": "Error"
+      },
+      {
+        "line": 335,
+        "text": "No Qwik transactions yet"
+      },
+      {
+        "line": 340,
+        "text": "tx_hist_scroll"
+      },
+      {
+        "line": 353,
+        "text": "Purchase"
+      },
+      {
+        "line": 376,
+        "text": "+{} QC"
+      },
+      {
+        "line": 376,
+        "text": "-{} QC"
+      },
+      {
+        "line": 384,
+        "text": "{}..."
+      },
+      {
+        "line": 391,
+        "text": "Completed"
+      }
+    ],
+    "src/ui/widgets.rs": [
+      {
+        "line": 13,
+        "text": "bold"
+      },
+      {
+        "line": 22,
+        "text": "safe_top_inset"
+      },
+      {
+        "line": 23,
+        "text": "safe_bottom_inset"
+      },
+      {
+        "line": 29,
+        "text": "safe_top_inset"
+      },
+      {
+        "line": 35,
+        "text": "safe_bottom_inset"
+      },
+      {
+        "line": 353,
+        "text": "hdr_back"
+      },
+      {
+        "line": 372,
+        "text": "hdr_right"
+      },
+      {
+        "line": 417,
+        "text": "Card Details"
+      },
+      {
+        "line": 420,
+        "text": "Card Number"
+      },
+      {
+        "line": 423,
+        "text": "1234 5678 9012 3456"
+      },
+      {
+        "line": 433,
+        "text": "Cardholder Name"
+      },
+      {
+        "line": 436,
+        "text": "JOHN DOE"
+      },
+      {
+        "line": 444,
+        "text": "Expiry Date"
+      },
+      {
+        "line": 447,
+        "text": "MM/YY"
+      },
+      {
+        "line": 456,
+        "text": "CVV"
+      },
+      {
+        "line": 459,
+        "text": "123"
+      },
+      {
+        "line": 474,
+        "text": "Your card details are validated locally and kept safe"
+      },
+      {
+        "line": 487,
+        "text": "**"
+      },
+      {
+        "line": 488,
+        "text": "**"
+      }
+    ]
+  }
+}

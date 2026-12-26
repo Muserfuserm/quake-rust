@@ -450,10 +450,16 @@ pub struct PersistedData {
     pub aurora_config: crate::animations::AuroraConfig,
     #[serde(default = "default_true")]
     pub sticky_product_bar: bool,
+    #[serde(default = "default_scroll_speed")]
+    pub scroll_speed: f32,
 }
 
 fn default_true() -> bool {
     true
+}
+
+fn default_scroll_speed() -> f32 {
+    1.8
 }
 
 impl Default for PersistedData {
@@ -483,6 +489,7 @@ impl Default for PersistedData {
             haptic_strength: crate::platform::HapticStrength::Medium,
             aurora_config: crate::animations::AuroraConfig::default(),
             sticky_product_bar: true,
+            scroll_speed: default_scroll_speed(),
         }
     }
 }

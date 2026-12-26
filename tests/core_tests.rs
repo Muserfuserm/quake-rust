@@ -251,23 +251,26 @@ fn all_themes_and_languages_present() {
 #[test]
 fn v3_3_defaults_dark_default_anim_and_sticky_bar_on() {
     let data = quake_rust::data::PersistedData::default();
-    assert!(data.is_dark_theme, "dark mode must default to ON in v3.3");
-    assert_eq!(data.selected_animation, quake_rust::data::AnimationStyle::Default, "Default animation must be default in v3.3");
-    assert!(data.sticky_product_bar, "sticky product bottom bar must default to ON in v3.3");
-    assert_eq!(quake_rust::data::constants::APP_VERSION, "3.3");
-    // Ensure old JSON missing sticky_product_bar deserializes with default true
+    assert!(data.is_dark_theme, "dark mode must default to ON in v3.3.1");
+    assert_eq!(data.selected_animation, quake_rust::data::AnimationStyle::Default, "Default animation must be default in v3.3.1");
+    assert!(data.sticky_product_bar, "sticky product bottom bar must default to ON in v3.3.1");
+    assert!((data.scroll_speed - 1.8).abs() < 0.01, "scroll_speed must default to snappier 1.8x");
+    assert_eq!(quake_rust::data::constants::APP_VERSION, "3.3.1");
+    // Ensure old JSON missing sticky_product_bar / scroll_speed deserializes with new defaults
     let j = serde_json::to_value(&data).unwrap();
     let mut obj = j.as_object().unwrap().clone();
     obj.remove("sticky_product_bar");
+    obj.remove("scroll_speed");
     let decoded: quake_rust::data::PersistedData = serde_json::from_value(serde_json::Value::Object(obj)).unwrap();
     assert!(decoded.sticky_product_bar);
+    assert!((decoded.scroll_speed - 1.8).abs() < 0.01);
 }
 
 #[test]
 fn auth_validation_lockout_and_constant_time_eq() {
     use quake_rust::auth::{
         AuthConfig, AuthRateLimiter, constant_time_eq, password_strength_score,
-        validate_email, validate_password_strong,
+        validate_email, validate_https_domain_url, validate_password_strong,
     };
 
     assert_eq!(validate_email("  Alice@Example.COM ").unwrap(), "alice@example.com");
@@ -275,6 +278,13 @@ fn auth_validation_lockout_and_constant_time_eq() {
     assert!(validate_email("a..b@example.com").is_err());
     assert!(validate_email("alice@example.c").is_err());
     assert!(validate_email("alice bob@example.com").is_err());
+
+    assert!(validate_https_domain_url("https://images.pexels.com/photos/123.jpg"));
+    assert!(!validate_https_domain_url("http://images.pexels.com/photos/123.jpg"));
+    assert!(!validate_https_domain_url("https://127.0.0.1/secret"));
+    assert!(!validate_https_domain_url("https://user:pass@example.com/a"));
+    assert!(!validate_https_domain_url("https://example.com/has space"));
+    assert!(!validate_https_domain_url("https://"));
 
     assert!(validate_password_strong("StrongPass1").is_ok());
     assert!(validate_password_strong("weak").is_err());

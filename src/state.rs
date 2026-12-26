@@ -889,6 +889,11 @@ impl AppState {
                     self.show_toast("Not Verified Yet", "Open the link in your email inbox, then check again.", true);
                 }
             }
+            crate::auth::AuthOutcome::ProfileSynced => {
+                self.auth_last_error.clear();
+                self.haptic(crate::platform::HapticEvent::Success);
+                self.show_toast("Cloud Synced", "Verified profile & preferences saved to Firestore.", false);
+            }
             crate::auth::AuthOutcome::Error { message, counts_as_failure } => {
                 if counts_as_failure {
                     self.auth_limiter.record_failure(now_secs());
@@ -899,6 +904,53 @@ impl AppState {
                 self.show_toast("Auth Error", message, true);
             }
         }
+    }
+
+    pub fn sync_cloud_profile(&mut self) {
+        let Some(sess) = self.auth_session.clone() else {
+            return;
+        };
+        if !sess.email_verified {
+            self.show_toast("Verify Email", "Verify your email before cloud syncing.", true);
+            return;
+        }
+        let design = format!("{:?}", self.data.selected_design);
+        let lang = format!("{:?}", self.data.selected_language);
+        let anim = format!("{:?}", self.data.selected_animation);
+        let haptic = format!("{:?}", self.data.haptic_strength);
+        let design_s: &'static str = match design.as_str() {
+            "Ai" => "Ai", "Space" => "Space", "Cyberpunk" => "Cyberpunk", "Forest" => "Forest",
+            "Painting" => "Painting", "Premium" => "Premium", "Ocean" => "Ocean",
+            "Desert" => "Desert", "Mountain" => "Mountain", _ => "Farm",
+        };
+        let lang_s: &'static str = match lang.as_str() {
+            "Bonjio" => "Bonjio", "Vangla" => "Vangla", "Hindi" => "Hindi", "Tamil" => "Tamil",
+            "Bangla" => "Bangla", "French" => "French", "German" => "German", "Russian" => "Russian",
+            _ => "English",
+        };
+        let anim_s: &'static str = match anim.as_str() {
+            "Aurora" => "Aurora", _ => "Default",
+        };
+        let haptic_s: &'static str = match haptic.as_str() {
+            "Off" => "Off", "Light" => "Light", "Strong" => "Strong", _ => "Medium",
+        };
+        let prefs = crate::auth::VerifiedPrefsPayload {
+            is_dark_theme: self.data.is_dark_theme,
+            selected_design: design_s,
+            selected_language: lang_s,
+            selected_animation: anim_s,
+            haptic_strength: haptic_s,
+            sticky_product_bar: self.data.sticky_product_bar,
+            scroll_speed: self.data.scroll_speed,
+        };
+        self.auth_pending = Some(crate::auth::spawn_sync_verified_profile(
+            self.auth_config.clone(),
+            sess,
+            self.data.account_name.clone(),
+            self.data.avatar_url.clone(),
+            self.data.delivery_location.clone(),
+            prefs,
+        ));
     }
 
     pub fn tick_timers(&mut self) {

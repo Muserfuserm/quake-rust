@@ -1,6 +1,6 @@
 [package]
 name = "quake-rust"
-version = "3.3.0"
+version = "3.3.1"
 edition = "2024"
 description = "Clean, zero-bloat pure Rust rewrite of Quake & Qwik Coin"
 

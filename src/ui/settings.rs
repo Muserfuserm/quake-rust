@@ -47,7 +47,11 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
         });
         ui.add_space(12.0);
 
-        ScrollArea::vertical().id_salt("theme_opts_scroll").show(ui, |ui| {
+        let mut theme_scroll = ScrollArea::vertical().id_salt("theme_opts_scroll");
+        if let Some(target_y) = state.details_pending_scroll_y.take() {
+            theme_scroll = theme_scroll.vertical_scroll_offset(target_y.max(0.0));
+        }
+        theme_scroll.show(ui, |ui| {
             // Light / Dark big cards with 60x60 sun/moon circles
             let cw = ((ui.available_width() - 12.0) * 0.5).max(120.0);
             ui.horizontal(|ui| {
@@ -322,17 +326,25 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                 .inner_margin(14.0)
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
+                    let row_w = ui.available_width();
+                    let text_w = (row_w - 30.0 - 8.0 - 62.0).max(110.0);
                     ui.horizontal(|ui| {
                         let (ir, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
                         ui.painter().circle_filled(ir.center(), 15.0, palette.accent_tint20);
                         paint_icon(ui.painter(), Icon::Cart, ir.center(), 16.0, palette.accent);
-                        ui.vertical(|ui| {
-                            ui.label(bold_text("Sticky Product Bottom Bar", 14.5, palette.text_strong));
-                            ui.label(
-                                RichText::new("Pin price & Add to Cart when scrolling long product pages")
-                                    .size(11.0)
-                                    .color(palette.text_subtle),
-                            );
+                        ui.allocate_ui(vec2(text_w, 36.0), |ui| {
+                            ui.vertical(|ui| {
+                                ui.set_width(text_w);
+                                ui.label(bold_text("Sticky Product Bottom Bar", 14.5, palette.text_strong));
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new("Pin price & Add to Cart when scrolling long product pages")
+                                            .size(11.0)
+                                            .color(palette.text_subtle),
+                                    )
+                                    .wrap(),
+                                );
+                            });
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let sw = toggle_switch(
@@ -348,6 +360,74 @@ pub fn render_theme_options(ui: &mut Ui, state: &mut AppState, loader: &mut Imag
                                 state.persist();
                             }
                         });
+                    });
+                });
+            ui.add_space(12.0);
+
+            // Scroll Speed Slider card (controls both touch drag/fling & wheel scrolling!)
+            egui::Frame::new()
+                .fill(if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 15) } else { Color32::from_rgb(245, 245, 245) })
+                .corner_radius(20.0)
+                .inner_margin(14.0)
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    let s_text_w = (ui.available_width() - 30.0 - 8.0 - 58.0).max(110.0);
+                    ui.horizontal(|ui| {
+                        let (ir, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
+                        ui.painter().circle_filled(ir.center(), 15.0, palette.accent_tint20);
+                        paint_icon(ui.painter(), Icon::Flash, ir.center(), 16.0, palette.accent);
+                        ui.allocate_ui(vec2(s_text_w, 36.0), |ui| {
+                            ui.vertical(|ui| {
+                                ui.set_width(s_text_w);
+                                ui.label(bold_text("Scrolling Speed", 14.5, palette.text_strong));
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new("Adjust touch-drag, flick, and wheel scroll speed")
+                                            .size(11.0)
+                                            .color(palette.text_subtle),
+                                    )
+                                    .wrap(),
+                                );
+                            });
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            egui::Frame::new()
+                                .fill(palette.accent_tint20)
+                                .corner_radius(10.0)
+                                .inner_margin(egui::Margin::symmetric(8, 3))
+                                .show(ui, |ui| {
+                                    ui.label(bold_text(format!("{:.1}×", state.data.scroll_speed), 12.5, palette.accent));
+                                });
+                        });
+                    });
+                    ui.add_space(10.0);
+                    let mut speed = state.data.scroll_speed.clamp(0.5, 4.0);
+                    ui.spacing_mut().slider_width = (ui.available_width() - 12.0).max(120.0);
+                    let sl = ui.add(
+                        egui::Slider::new(&mut speed, 0.5..=4.0)
+                            .step_by(0.1)
+                            .show_value(false),
+                    );
+                    if sl.changed() {
+                        state.data.scroll_speed = (speed * 10.0).round() / 10.0;
+                    }
+                    if sl.drag_stopped() {
+                        state.haptic(HapticEvent::Selection);
+                        state.persist();
+                    }
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+                        for (lbl, val) in [("Normal 1.0×", 1.0f32), ("Fast 1.8×", 1.8), ("Swift 2.5×", 2.5), ("Turbo 3.5×", 3.5)] {
+                            let active = (state.data.scroll_speed - val).abs() < 0.08;
+                            let fill = if active { palette.accent } else if palette.is_dark { Color32::from_rgba_unmultiplied(255, 255, 255, 20) } else { Color32::WHITE };
+                            let fg = if active { Color32::WHITE } else { palette.text };
+                            if ui.add(egui::Button::new(bold_text(lbl, 11.0, fg)).fill(fill).corner_radius(10.0).min_size(vec2(0.0, 28.0))).clicked() {
+                                state.haptic(HapticEvent::Tick);
+                                state.data.scroll_speed = val;
+                                state.persist();
+                            }
+                        }
                     });
                 });
             ui.add_space(8.0);

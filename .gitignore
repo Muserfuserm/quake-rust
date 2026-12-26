@@ -4,3 +4,5 @@
 *.keystore
 *.idsig
 /screenshots/
+/verify_*/
+firebase-applet-config.json

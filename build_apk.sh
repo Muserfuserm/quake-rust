@@ -7,8 +7,16 @@ BUILD_TOOLS="${SDK_DIR}/build-tools/35.0.0"
 PLATFORM_JAR="${SDK_DIR}/platforms/android-35/android.jar"
 NDK_DIR="${SDK_DIR}/ndk/27.1.12297006"
 OUT_DIR="${PROJECT_DIR}/android/build"
-FINAL_APK="${1:-/home/antigravity/Quake-Rust-v3.3.apk}"
+FINAL_APK="${1:-/home/antigravity/Quake-Rust-v3.3.1.apk}"
 KEYSTORE="${OUT_DIR}/debug.keystore"
+
+# Inject public Firebase client config at build time (never echoes API key).
+if [ -f "${PROJECT_DIR}/firebase-applet-config.json" ]; then
+  export QUAKE_FIREBASE_API_KEY="${QUAKE_FIREBASE_API_KEY:-$(python3 -c "import json; print(json.load(open('${PROJECT_DIR}/firebase-applet-config.json')).get('apiKey',''))")}"
+  export QUAKE_FIREBASE_PROJECT_ID="${QUAKE_FIREBASE_PROJECT_ID:-$(python3 -c "import json; print(json.load(open('${PROJECT_DIR}/firebase-applet-config.json')).get('projectId',''))")}"
+  export QUAKE_FIRESTORE_DB_ID="${QUAKE_FIRESTORE_DB_ID:-$(python3 -c "import json; print(json.load(open('${PROJECT_DIR}/firebase-applet-config.json')).get('firestoreDatabaseId','quake-rust-db'))")}"
+  echo "==> Firebase Auth config loaded for project ${QUAKE_FIREBASE_PROJECT_ID} (DB: ${QUAKE_FIRESTORE_DB_ID})"
+fi
 
 echo "==> [1/6] Building Rust native libraries (arm64-v8a + armeabi-v7a)..."
 cd "${PROJECT_DIR}"
@@ -38,8 +46,8 @@ echo "==> [3/6] Compiling & linking resources with aapt2..."
   --manifest "${PROJECT_DIR}/android/AndroidManifest.xml" \
   --min-sdk-version 24 \
   --target-sdk-version 35 \
-  --version-code 2 \
-  --version-name "3.3" \
+  --version-code 3 \
+  --version-name "3.3.1" \
   --auto-add-overlay \
   "${OUT_DIR}/res_compiled/resources.zip"
 

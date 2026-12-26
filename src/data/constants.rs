@@ -1,6 +1,6 @@
 pub const APP_NAME: &str = "Quake";
-pub const APP_VERSION: &str = "3.3";
-pub const APP_BUILD: &str = "2026.12.25";
+pub const APP_VERSION: &str = "3.3.1";
+pub const APP_BUILD: &str = "2026.12.26";
 pub const DELIVERY_FEE: u32 = 50;
 pub const INITIAL_QWIK_BALANCE: i64 = 1250;
 pub const IMAGE_BASE_URL: &str = "https://images.pexels.com/photos/";

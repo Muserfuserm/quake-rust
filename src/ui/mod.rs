@@ -23,6 +23,8 @@ pub struct QuakeApp {
     pub state: AppState,
     pub loader: ImageLoader,
     fonts_loaded: bool,
+    scroll_fling_vy: f32,
+    drag_last_vy: f32,
     #[cfg(not(target_os = "android"))]
     screenshot_target: Option<(String, std::time::Duration, bool)>,
     #[cfg(not(target_os = "android"))]
@@ -35,6 +37,8 @@ impl QuakeApp {
             state: AppState::load(),
             loader: ImageLoader::new(),
             fonts_loaded: false,
+            scroll_fling_vy: 0.0,
+            drag_last_vy: 0.0,
             #[cfg(not(target_os = "android"))]
             screenshot_target: None,
             #[cfg(not(target_os = "android"))]
@@ -50,6 +54,8 @@ impl QuakeApp {
             state,
             loader: ImageLoader::new(),
             fonts_loaded: false,
+            scroll_fling_vy: 0.0,
+            drag_last_vy: 0.0,
             #[cfg(not(target_os = "android"))]
             screenshot_target: None,
             #[cfg(not(target_os = "android"))]
@@ -108,10 +114,57 @@ impl QuakeApp {
 }
 
 impl eframe::App for QuakeApp {
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        let speed = self.state.data.scroll_speed.clamp(0.5, 4.0);
+        for ev in &mut raw_input.events {
+            if let egui::Event::MouseWheel { delta, .. } = ev {
+                *delta *= speed;
+            }
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.loader.drain_uploads(&ctx);
         self.state.tick_timers();
+
+        // Boost vertical touch-drag & flick momentum scrolling using user's Scroll Speed slider.
+        let scroll_speed = self.state.data.scroll_speed.clamp(0.5, 4.0);
+        let toast_dragging = self.state.toast.as_ref().is_some_and(|t| t.drag_y > 0.5);
+        if !toast_dragging && self.state.swipe_back_progress.is_none() {
+            let (pressed, is_down, released, delta, dt) = ctx.input(|i| {
+                (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.primary_released(), i.pointer.delta(), i.stable_dt.max(0.008))
+            });
+            if pressed {
+                self.scroll_fling_vy = 0.0;
+            }
+            let active_vertical = is_down && delta.y.abs() > 1.2 && delta.y.abs() > delta.x.abs() * 1.35;
+            if active_vertical {
+                let extra = delta.y * (scroll_speed - 1.0);
+                if extra.abs() > 0.1 {
+                    ctx.input_mut(|i| {
+                        i.smooth_scroll_delta.y += extra;
+                    });
+                }
+                self.drag_last_vy = (delta.y / dt).clamp(-4500.0, 4500.0);
+                self.scroll_fling_vy = 0.0;
+            } else if released && scroll_speed > 1.05 && self.drag_last_vy.abs() > 260.0 {
+                self.scroll_fling_vy = self.drag_last_vy * (scroll_speed - 0.85).min(2.6);
+                self.drag_last_vy = 0.0;
+            } else if !is_down {
+                self.drag_last_vy *= 0.5;
+            }
+            if !is_down && self.scroll_fling_vy.abs() > 12.0 {
+                let step = self.scroll_fling_vy * dt;
+                ctx.input_mut(|i| {
+                    i.smooth_scroll_delta.y += step;
+                });
+                self.scroll_fling_vy *= (-4.6 * dt).exp();
+                ctx.request_repaint();
+            } else if !is_down {
+                self.scroll_fling_vy = 0.0;
+            }
+        }
 
         let (top_in, bot_in) = crate::platform::system_insets_pt(ctx.pixels_per_point());
         self.state.top_inset = top_in;
@@ -134,6 +187,7 @@ impl eframe::App for QuakeApp {
                     | Overlay::NetworkTest
                     | Overlay::ProductDetails(_)
                     | Overlay::AuroraSettings
+                    | Overlay::Security
             );
         crate::platform::sync_status_bar_theme(dark_status_bar);
 

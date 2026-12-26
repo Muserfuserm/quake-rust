@@ -844,10 +844,11 @@ fn render_provider_config_card(ui: &mut Ui, state: &mut AppState, fw: f32, palet
     let configured = state.auth_config.is_configured();
     let status_col = if configured { GREEN } else { Color32::from_rgb(245, 158, 11) };
     let status_text = if configured {
-        "Live Email Auth Connected (HTTPS)"
+        "Live Firebase Auth Connected (HTTPS)"
     } else {
         "Auth Provider Not Connected"
     };
+    let proj_info = state.auth_config.effective_project_id();
 
     egui::Frame::new()
         .fill(alpha(status_col, 24))
@@ -861,13 +862,19 @@ fn render_provider_config_card(ui: &mut Ui, state: &mut AppState, fw: f32, palet
                 paint_icon(ui.painter(), if configured { Icon::Shield } else { Icon::Warning }, ir.center(), 16.0, status_col);
                 ui.vertical(|ui| {
                     ui.label(bold_text(status_text, 12.5, status_col));
-                    if !configured {
+                    if configured {
+                        let detail = match proj_info {
+                            Some(ref pid) => format!("Project: {pid} • DB: {} • Enumeration protection & password policy enforced.", state.auth_config.effective_firestore_db()),
+                            None => "Custom HTTPS Auth provider active.".to_owned(),
+                        };
+                        ui.add(egui::Label::new(RichText::new(detail).size(11.0).color(palette.text_muted)).wrap());
+                    } else {
                         ui.add(egui::Label::new(RichText::new("Real verification links & login require a Firebase Web API Key (saved privately with 0600 permissions). No fake OTPs are used.").size(11.0).color(palette.text_muted)).wrap());
                     }
                 });
             });
             ui.add_space(6.0);
-            let toggle_lbl = if state.auth_show_config { "Hide Provider Setup" } else if configured { "Edit Provider Config" } else { "Configure Firebase Web API Key" };
+            let toggle_lbl = if state.auth_show_config { "Hide Provider Setup" } else if configured { "Override Provider Key" } else { "Configure Firebase Web API Key" };
             if ui.add(egui::Button::new(bold_text(toggle_lbl, 11.5, palette.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::new(1.0, alpha(palette.accent, 110))).corner_radius(8.0)).clicked() {
                 state.haptic(HapticEvent::Selection);
                 state.auth_show_config = !state.auth_show_config;
@@ -1161,6 +1168,9 @@ pub fn render_email_login(ui: &mut Ui, state: &mut AppState, palette: &Palette) 
                                     let av = state.login_avatar_url.trim();
                                     state.data.avatar_url = if av.is_empty() { None } else { Some(av.to_owned()) };
                                     state.persist();
+                                    if state.auth_session.as_ref().is_some_and(|s| s.email_verified) {
+                                        state.sync_cloud_profile();
+                                    }
                                     state.show_toast_with_details(
                                         "Welcome!",
                                         "",
@@ -1231,19 +1241,24 @@ pub fn render_security_screen(ui: &mut Ui, state: &mut AppState, palette: &Palet
                             ui.label(bold_text(if sess.email_verified { "Verified" } else { "Pending Inbox Verification" }, 13.0, s_col));
                         });
                         ui.add_space(12.0);
+                        let is_verified = sess.email_verified;
+                        let email_addr = sess.email.clone();
                         let sess_clone = sess.clone();
-                        if !sess.email_verified && icon_pill(ui, fw - 40.0, 44.0, palette.accent, Color32::WHITE, None, Icon::CheckCircle, "Check Verification Status", 13.5) && !pending_busy {
+                        if !is_verified && icon_pill(ui, fw - 40.0, 44.0, palette.accent, Color32::WHITE, None, Icon::CheckCircle, "Check Verification Status", 13.5) && !pending_busy {
                             state.auth_pending = Some(auth::spawn_refresh_account(state.auth_config.clone(), sess_clone.clone()));
                         }
-                        if !sess.email_verified {
+                        if !is_verified {
                             ui.add_space(8.0);
                             if icon_pill(ui, fw - 40.0, 42.0, Color32::TRANSPARENT, palette.accent, Some(palette.accent), Icon::Mail, "Resend Verification Email", 13.0) && !pending_busy {
-                                state.auth_pending = Some(auth::spawn_send_verification(state.auth_config.clone(), sess_clone.id_token, sess_clone.email));
+                                state.auth_pending = Some(auth::spawn_send_verification(state.auth_config.clone(), sess_clone.id_token, email_addr.clone()));
                             }
+                        } else if icon_pill(ui, fw - 40.0, 44.0, palette.accent, Color32::WHITE, None, Icon::Shield, if pending_busy { "Syncing…" } else { "Sync Profile & Preferences" }, 13.5) && !pending_busy {
+                            state.haptic(HapticEvent::Medium);
+                            state.sync_cloud_profile();
                         }
                         ui.add_space(8.0);
                         if icon_pill(ui, fw - 40.0, 42.0, Color32::TRANSPARENT, palette.text, Some(palette.border), Icon::Key, "Send Password Reset Email", 13.0) && !pending_busy {
-                            state.auth_pending = Some(auth::spawn_password_reset(state.auth_config.clone(), sess.email.clone()));
+                            state.auth_pending = Some(auth::spawn_password_reset(state.auth_config.clone(), email_addr));
                         }
                         ui.add_space(8.0);
                         if icon_pill(ui, fw - 40.0, 42.0, Color32::from_rgba_unmultiplied(239, 68, 68, 28), Color32::from_rgb(248, 113, 113), Some(Color32::from_rgba_unmultiplied(248, 113, 113, 120)), Icon::Logout, "Sign Out & Revoke Session", 13.0) {
@@ -1283,7 +1298,9 @@ pub fn render_security_screen(ui: &mut Ui, state: &mut AppState, palette: &Palet
                         "• HTTPS-only auth endpoints (plaintext HTTP rejected)",
                         "• Zero plaintext passwords saved or cached",
                         "• Zero fake or demo OTP bypasses",
-                        "• 0600 private POSIX permissions on session & key files",
+                        "• Email Enumeration Protection & Password Policy enforced server-side",
+                        "• Firestore Enterprise rules: default-deny, verified-owner, server-only orders",
+                        "• Android allowBackup=false & 0600 private session files",
                         "• Exponential lockout (5 failed tries -> 60s/120s/300s)",
                     ] {
                         ui.add(egui::Label::new(RichText::new(bullet).size(12.0).color(palette.text_muted)).wrap());

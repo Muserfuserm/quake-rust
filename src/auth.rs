@@ -69,6 +69,26 @@ impl AuthConfig {
     pub fn is_configured(&self) -> bool {
         self.effective_api_key().is_some() && self.effective_base_url().is_ok()
     }
+
+    pub fn is_builtin_configured(&self) -> bool {
+        self.api_key.trim().is_empty()
+            && option_env!("QUAKE_FIREBASE_API_KEY").is_some_and(|k| !k.trim().is_empty())
+    }
+
+    pub fn effective_project_id(&self) -> Option<String> {
+        option_env!("QUAKE_FIREBASE_PROJECT_ID")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    }
+
+    pub fn effective_firestore_db(&self) -> String {
+        option_env!("QUAKE_FIRESTORE_DB_ID")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("quake-rust-db")
+            .to_owned()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -136,6 +156,7 @@ pub enum AuthOutcome {
     VerificationSent(String),
     PasswordResetSent(String),
     AccountRefreshed(AuthSession),
+    ProfileSynced,
     Error { message: String, counts_as_failure: bool },
 }
 
@@ -339,7 +360,7 @@ fn post_json(url: &str, body: &serde_json::Value) -> Result<serde_json::Value, (
     let mut resp = agent
         .post(url)
         .header("Content-Type", "application/json")
-        .header("User-Agent", "QuakeRust/3.3")
+        .header("User-Agent", "QuakeRust/3.3.1")
         .send(payload.as_bytes())
         .map_err(|e| (format!("Network error: {e}"), false))?;
 
@@ -597,4 +618,198 @@ pub fn spawn_refresh_account(cfg: AuthConfig, mut session: AuthSession) -> Pendi
         }
     });
     PendingAuth { rx, label: "Checking verification…" }
+}
+
+/// Validates a domain-only HTTPS URL (rejects http://, credentials, whitespace, and raw IP hosts),
+/// matching the hardened 5/5 Firestore security rules.
+pub fn validate_https_domain_url(raw: &str) -> bool {
+    let u = raw.trim();
+    if u.len() < 10 || u.len() > 1024 || !u.starts_with("https://") {
+        return false;
+    }
+    if u.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return false;
+    }
+    let rest = &u["https://".len()..];
+    let authority_end = rest.find('/').unwrap_or(rest.len());
+    let authority = &rest[..authority_end];
+    if authority.contains('@') || authority.is_empty() {
+        return false;
+    }
+    let host = authority.split(':').next().unwrap_or("");
+    if !host.contains('.') || host.starts_with('.') || host.ends_with('.') || host.contains("..") {
+        return false;
+    }
+    let tld = host.rsplit('.').next().unwrap_or("");
+    if tld.len() < 2 || !tld.chars().all(|c| c.is_ascii_alphabetic()) {
+        return false;
+    }
+    host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+}
+
+#[derive(Debug, Clone)]
+pub struct VerifiedPrefsPayload {
+    pub is_dark_theme: bool,
+    pub selected_design: &'static str,
+    pub selected_language: &'static str,
+    pub selected_animation: &'static str,
+    pub haptic_strength: &'static str,
+    pub sticky_product_bar: bool,
+    pub scroll_speed: f32,
+}
+
+/// Syncs a verified user's profile and UI preferences to Firestore Enterprise (`quake-rust-db`)
+/// using server-enforced `REQUEST_TIME` transforms and omitting unset optional fields.
+pub fn spawn_sync_verified_profile(
+    cfg: AuthConfig,
+    mut session: AuthSession,
+    display_name: String,
+    photo_url: Option<String>,
+    delivery_location: String,
+    prefs: VerifiedPrefsPayload,
+) -> PendingAuth {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        if !session.email_verified {
+            let _ = tx.send(AuthOutcome::Error {
+                message: "Verify your email address before syncing to cloud.".to_owned(),
+                counts_as_failure: false,
+            });
+            return;
+        }
+        let Some(project_id) = cfg.effective_project_id() else {
+            let _ = tx.send(AuthOutcome::Error {
+                message: "Cloud database project is not configured in this build.".to_owned(),
+                counts_as_failure: false,
+            });
+            return;
+        };
+        let Some(api_key) = cfg.effective_api_key() else {
+            let _ = tx.send(AuthOutcome::Error {
+                message: "Auth provider not configured.".to_owned(),
+                counts_as_failure: false,
+            });
+            return;
+        };
+        if session.is_expired() && !session.refresh_token.is_empty() {
+            let r_url = format!("{DEFAULT_TOKEN_BASE}/token?key={api_key}");
+            let r_body = json!({
+                "grant_type": "refresh_token",
+                "refresh_token": session.refresh_token,
+            });
+            if let Ok(val) = post_json(&r_url, &r_body) {
+                if let Some(tok) = val.get("id_token").and_then(|v| v.as_str()) {
+                    session.id_token = tok.to_owned();
+                }
+                if let Some(exp) = val.get("expires_in").and_then(|v| v.as_str()).and_then(|s| s.parse::<u64>().ok()) {
+                    session.expires_at_secs = now_secs().saturating_add(exp);
+                }
+            }
+        }
+        let db = cfg.effective_firestore_db();
+        let clean_name: String = display_name.trim().chars().take(80).collect();
+        let safe_name = if clean_name.is_empty() { "Member".to_owned() } else { clean_name };
+
+        let mut user_fields = serde_json::Map::new();
+        user_fields.insert("uid".to_owned(), json!({ "stringValue": session.local_id }));
+        user_fields.insert("displayName".to_owned(), json!({ "stringValue": safe_name }));
+        user_fields.insert("email".to_owned(), json!({ "stringValue": session.email }));
+        user_fields.insert("role".to_owned(), json!({ "stringValue": "customer" }));
+        if let Some(url) = photo_url.as_deref() {
+            if validate_https_domain_url(url) {
+                user_fields.insert("photoUrl".to_owned(), json!({ "stringValue": url.trim() }));
+            }
+        }
+        let loc_flat: String = delivery_location.replace(['\n', '\r'], " ").trim().chars().take(200).collect();
+        if !loc_flat.is_empty() {
+            user_fields.insert("deliveryLocation".to_owned(), json!({ "stringValue": loc_flat }));
+        }
+
+        let user_doc = format!("projects/{project_id}/databases/{db}/documents/users/{}", session.local_id);
+        let pref_doc = format!("{user_doc}/preferences/app");
+        let commit_url = format!("https://firestore.googleapis.com/v1/projects/{project_id}/databases/{db}/documents:commit");
+
+        // Commit profile with server-enforced REQUEST_TIME (creates if absent, updates mutable fields cleanly).
+        let user_commit = json!({
+            "writes": [{
+                "update": { "name": user_doc, "fields": user_fields },
+                "updateTransforms": [
+                    { "fieldPath": "createdAt", "setToServerValue": "REQUEST_TIME" },
+                    { "fieldPath": "updatedAt", "setToServerValue": "REQUEST_TIME" }
+                ]
+            }]
+        });
+
+        let agent = http_agent();
+        let send_commit = |body: &serde_json::Value| -> Result<(), String> {
+            let payload = serde_json::to_string(body).map_err(|_| "Encode failed".to_owned())?;
+            let mut resp = agent
+                .post(&commit_url)
+                .header("Authorization", &format!("Bearer {}", session.id_token))
+                .header("Content-Type", "application/json")
+                .header("User-Agent", "QuakeRust/3.3.1")
+                .send(payload.as_bytes())
+                .map_err(|e| format!("Network error: {e}"))?;
+            let status = resp.status().as_u16();
+            if (200..300).contains(&status) {
+                Ok(())
+            } else {
+                let txt = resp.body_mut().read_to_string().unwrap_or_default();
+                Err(format!("Cloud sync rejected ({status}): {}", txt.chars().take(120).collect::<String>()))
+            }
+        };
+
+        // First write profile (parent doc); on existing profile, update mutable fields only so createdAt stays immutable.
+        let mut user_ok = send_commit(&user_commit);
+        if user_ok.is_err() {
+            let mut update_paths = vec!["displayName"];
+            if user_fields.contains_key("photoUrl") {
+                update_paths.push("photoUrl");
+            }
+            if user_fields.contains_key("deliveryLocation") {
+                update_paths.push("deliveryLocation");
+            }
+            let upd_only = json!({
+                "writes": [{
+                    "update": { "name": user_doc, "fields": user_fields },
+                    "updateMask": { "fieldPaths": update_paths },
+                    "updateTransforms": [
+                        { "fieldPath": "updatedAt", "setToServerValue": "REQUEST_TIME" }
+                    ]
+                }]
+            });
+            user_ok = send_commit(&upd_only);
+        }
+        if let Err(m) = user_ok {
+            let _ = tx.send(AuthOutcome::Error { message: m, counts_as_failure: false });
+            return;
+        }
+
+        let speed = (prefs.scroll_speed.clamp(0.5, 4.0) * 10.0).round() / 10.0;
+        let pref_commit = json!({
+            "writes": [{
+                "update": {
+                    "name": pref_doc,
+                    "fields": {
+                        "uid": { "stringValue": session.local_id },
+                        "isDarkTheme": { "booleanValue": prefs.is_dark_theme },
+                        "selectedDesign": { "stringValue": prefs.selected_design },
+                        "selectedLanguage": { "stringValue": prefs.selected_language },
+                        "selectedAnimation": { "stringValue": prefs.selected_animation },
+                        "hapticStrength": { "stringValue": prefs.haptic_strength },
+                        "stickyProductBar": { "booleanValue": prefs.sticky_product_bar },
+                        "scrollSpeed": { "doubleValue": speed as f64 }
+                    }
+                },
+                "updateTransforms": [
+                    { "fieldPath": "updatedAt", "setToServerValue": "REQUEST_TIME" }
+                ]
+            }]
+        });
+        match send_commit(&pref_commit) {
+            Ok(()) => { let _ = tx.send(AuthOutcome::ProfileSynced); }
+            Err(m) => { let _ = tx.send(AuthOutcome::Error { message: m, counts_as_failure: false }); }
+        }
+    });
+    PendingAuth { rx, label: "Syncing cloud profile…" }
 }
